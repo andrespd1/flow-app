@@ -1,0 +1,55 @@
+{
+	"name": "flow",
+	"version": "1.0.0",
+	"description": "",
+	"private": true,
+	"author": "",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/flow-events-app/flow-app.git"
+	},
+	"workspaces": [
+		"apps/*",
+		"packages/*"
+	],
+	"scripts": {
+		"dev": "npm run build:shared && concurrently \"npm run dev:shared\" \"npm run dev:backend\" \"npm run dev:mobile\"",
+		"dev:backend": "cd apps/backend && npm run dev",
+		"dev:mobile": "cd apps/mobile && npm start",
+		"dev:shared": "cd packages/shared && npm run dev",
+		"build": "npm run build:shared && npm run build:backend",
+		"build:shared": "cd packages/shared && npm run build",
+		"build:backend": "cd apps/backend && npm run build",
+		"build:all": "npm run build:shared && npm run build:backend",
+		"clean": "npm run clean:shared && npm run clean:backend",
+		"clean:shared": "cd packages/shared && npm run clean",
+		"clean:backend": "cd apps/backend && rm -rf dist",
+		"install:all": "npm install",
+		"test": "npm run test --workspaces",
+		"test:backend": "cd apps/backend && npm test",
+		"lint": "npm run lint --workspaces",
+		"lint:fix": "npm run lint:fix --workspaces",
+		"type-check": "npm run type-check --workspaces",
+		"start:backend": "cd apps/backend && npm start",
+		"deploy": "npm run build && npm run start:backend"
+	},
+	"devDependencies": {
+		"concurrently": "^8.2.2",
+		"typescript": "^5.3.3",
+		"@types/node": "^20.10.5"
+	},
+	"engines": {
+		"node": ">=20.0.0",
+		"npm": ">=10.0.0"
+	},
+	"keywords": [
+		"events",
+		"photos",
+		"social",
+		"AI",
+		"react-native",
+		"nodejs",
+		"monorepo"
+	]
+}
