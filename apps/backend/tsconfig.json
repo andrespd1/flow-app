@@ -34,7 +34,7 @@
 			"@middleware/*": ["src/middleware/*"],
 			"@utilities/*": ["src/utilities/*"],
 			"@enums/*": ["src/enums/*"],
-			"@types/*": ["src/types/*"],
+			"@app-types/*": ["src/types/*"],
 			"@flow/shared": ["../../packages/shared/src/index"]
 		}
 	},
