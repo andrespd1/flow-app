@@ -1,0 +1,72 @@
+import { Request, Response, NextFunction } from 'express';
+import { authService } from '@services/authService';
+import type { OTPChannel } from '@app-types/otp';
+
+interface SendOTPRequestBody {
+	phoneNumber: string;
+	channel: OTPChannel;
+}
+
+interface VerifyOTPRequestBody {
+	phoneNumber: string;
+	code: string;
+}
+
+export class AuthController {
+	static async sendOTP(req: Request<{}, {}, SendOTPRequestBody>, res: Response, next: NextFunction): Promise<void> {
+		try {
+			const { phoneNumber, channel = 'sms' } = req.body;
+
+			if (!phoneNumber) {
+				res.status(400).json({
+					success: false,
+					error: 'Phone number is required',
+				});
+				return;
+			}
+
+			if (!['sms', 'call', 'whatsapp'].includes(channel)) {
+				res.status(400).json({
+					success: false,
+					error: 'Invalid channel. Must be sms, call, or whatsapp',
+				});
+				return;
+			}
+
+			const result = await authService.sendOTP({ phoneNumber, channel });
+
+			if (result.success) {
+				res.status(200).json(result);
+			} else {
+				res.status(400).json(result);
+			}
+		} catch (error) {
+			next(error);
+		}
+	}
+
+	static async verifyOTP(req: Request<{}, {}, VerifyOTPRequestBody>, res: Response, next: NextFunction): Promise<void> {
+		try {
+			const { phoneNumber, code } = req.body;
+
+			if (!phoneNumber || !code) {
+				res.status(400).json({
+					success: false,
+					error: 'Phone number and code are required',
+				});
+				return;
+			}
+
+			const result = await authService.verifyOTP({ phoneNumber, code });
+
+			if (result.success) {
+				res.status(200).json(result);
+			} else {
+				res.status(400).json(result);
+			}
+		} catch (error) {
+			next(error);
+		}
+	}
+}
+

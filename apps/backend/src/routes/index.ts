@@ -1,7 +1,10 @@
 import { Router, Request, Response } from 'express';
 import { prisma } from '@config/db-client';
+import authRoutes from './auth';
 
 const router = Router();
+
+router.use('/auth', authRoutes);
 
 router.get('/health', async (_req: Request, res: Response) => {
 	let dbStatus;
