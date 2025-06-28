@@ -2,7 +2,12 @@ import jwt from 'jsonwebtoken';
 import { prisma } from '@config/db-client';
 import logger from '@config/logger';
 import { sendOTP, validateOTP } from '@config/twilio-verifier';
-import type { OTPChannel } from '@app-types/otp';
+import type {
+	OTPChannel,
+	SendOTPResponse,
+	VerifyOTPResponse,
+	CompleteProfileResponse,
+} from '@flow/shared';
 
 const JWT_SECRET = process.env.JWT_SECRET ?? '';
 const JWT_EXPIRES_IN = (process.env.JWT_EXPIRES_IN ?? '90d') as any;
@@ -11,40 +16,11 @@ if (!JWT_SECRET) {
 	throw new Error('JWT_SECRET environment variable is required');
 }
 
-export interface AuthSendOTPRequest {
-	phoneNumber: string;
-	channel: OTPChannel;
-}
-
-export interface AuthSendOTPResponse {
-	success: boolean;
-	message?: string;
-	error?: string;
-}
-
-export interface AuthVerifyOTPRequest {
-	phoneNumber: string;
-	code: string;
-}
-
-export interface AuthVerifyOTPResponse {
-	success: boolean;
-	token?: string;
-	user?: {
-		id: string;
-		phoneNumber: string;
-		name: string;
-		profilePhotoUrl: string | null;
-	};
-	isNewUser?: boolean;
-	error?: string;
-}
-
 export class AuthService {
-	async sendOTP({
-		phoneNumber,
-		channel,
-	}: AuthSendOTPRequest): Promise<AuthSendOTPResponse> {
+	async sendOTP(
+		phoneNumber: string,
+		channel: OTPChannel,
+	): Promise<SendOTPResponse> {
 		try {
 			logger.info('Sending OTP request', {
 				phoneNumber: phoneNumber.replace(/\d(?=\d{4})/g, '*'),
@@ -93,10 +69,10 @@ export class AuthService {
 		}
 	}
 
-	async verifyOTP({
-		phoneNumber,
-		code,
-	}: AuthVerifyOTPRequest): Promise<AuthVerifyOTPResponse> {
+	async verifyOTP(
+		phoneNumber: string,
+		code: string,
+	): Promise<VerifyOTPResponse> {
 		try {
 			logger.info('Verifying OTP', {
 				phoneNumber: phoneNumber.replace(/\d(?=\d{4})/g, '*'),
@@ -158,7 +134,6 @@ export class AuthService {
 				JWT_SECRET,
 				{
 					expiresIn: JWT_EXPIRES_IN,
-					algorithm: 'HS256',
 				},
 			);
 
@@ -182,6 +157,91 @@ export class AuthService {
 			return {
 				success: false,
 				error: 'Failed to verify OTP',
+			};
+		}
+	}
+
+	async completeProfile(
+		userId: string,
+		name: string,
+	): Promise<CompleteProfileResponse> {
+		try {
+			const trimmedName = name.trim();
+
+			if (!trimmedName) {
+				return {
+					success: false,
+					error: 'Name is required',
+				};
+			}
+
+			if (trimmedName.length < 2) {
+				return {
+					success: false,
+					error: 'Name must be at least 2 characters long',
+				};
+			}
+
+			if (trimmedName.length > 50) {
+				return {
+					success: false,
+					error: 'Name must be less than 50 characters',
+				};
+			}
+
+			if (!/^[a-zA-Z\s\u00C0-\u017F\u1E00-\u1EFF]+$/.test(trimmedName)) {
+				return {
+					success: false,
+					error: 'Name can only contain letters and spaces',
+				};
+			}
+
+			const user = await prisma.user.findUnique({
+				where: { id: userId },
+			});
+
+			if (!user) {
+				return {
+					success: false,
+					error: 'User not found',
+				};
+			}
+
+			if (user.name && user.name.trim() !== '') {
+				return {
+					success: false,
+					error: 'Profile already completed',
+				};
+			}
+
+			const updatedUser = await prisma.user.update({
+				where: { id: userId },
+				data: { name: trimmedName },
+			});
+
+			logger.info('User profile completed', {
+				userId: user.id,
+				phoneNumber: user.phoneNumber.replace(/\d(?=\d{4})/g, '*'),
+			});
+
+			return {
+				success: true,
+				user: {
+					id: updatedUser.id,
+					phoneNumber: updatedUser.phoneNumber,
+					name: updatedUser.name,
+					profilePhotoUrl: updatedUser.profilePhotoUrl,
+				},
+			};
+		} catch (error: any) {
+			logger.error('Error in completeProfile service', {
+				error: error.message,
+				userId,
+			});
+
+			return {
+				success: false,
+				error: 'Failed to complete profile',
 			};
 		}
 	}

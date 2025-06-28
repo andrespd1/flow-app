@@ -1,19 +1,18 @@
 import { Request, Response, NextFunction } from 'express';
 import { authService } from '@services/authService';
-import type { OTPChannel } from '@app-types/otp';
-
-interface SendOTPRequestBody {
-	phoneNumber: string;
-	channel: OTPChannel;
-}
-
-interface VerifyOTPRequestBody {
-	phoneNumber: string;
-	code: string;
-}
+import type { AuthenticatedRequest } from '@middleware/authMiddleware';
+import type { 
+	SendOTPRequestBody, 
+	VerifyOTPRequestBody, 
+	CompleteProfileRequestBody 
+} from '@flow/shared';
 
 export class AuthController {
-	static async sendOTP(req: Request<{}, {}, SendOTPRequestBody>, res: Response, next: NextFunction): Promise<void> {
+	static async sendOTP(
+		req: Request<{}, {}, SendOTPRequestBody>,
+		res: Response,
+		next: NextFunction,
+	): Promise<void> {
 		try {
 			const { phoneNumber, channel = 'sms' } = req.body;
 
@@ -33,7 +32,7 @@ export class AuthController {
 				return;
 			}
 
-			const result = await authService.sendOTP({ phoneNumber, channel });
+			const result = await authService.sendOTP(phoneNumber, channel);
 
 			if (result.success) {
 				res.status(200).json(result);
@@ -45,7 +44,11 @@ export class AuthController {
 		}
 	}
 
-	static async verifyOTP(req: Request<{}, {}, VerifyOTPRequestBody>, res: Response, next: NextFunction): Promise<void> {
+	static async verifyOTP(
+		req: Request<{}, {}, VerifyOTPRequestBody>,
+		res: Response,
+		next: NextFunction,
+	): Promise<void> {
 		try {
 			const { phoneNumber, code } = req.body;
 
@@ -57,7 +60,44 @@ export class AuthController {
 				return;
 			}
 
-			const result = await authService.verifyOTP({ phoneNumber, code });
+			const result = await authService.verifyOTP(phoneNumber, code);
+
+			if (result.success) {
+				res.status(200).json(result);
+			} else {
+				res.status(400).json(result);
+			}
+		} catch (error) {
+			next(error);
+		}
+	}
+
+
+	static async completeProfile(
+		req: AuthenticatedRequest,
+		res: Response,
+		next: NextFunction,
+	): Promise<void> {
+		try {
+			const { name } = req.body as CompleteProfileRequestBody;
+
+			if (!req.user) {
+				res.status(401).json({
+					success: false,
+					error: 'User not authenticated',
+				});
+				return;
+			}
+
+			if (!name) {
+				res.status(400).json({
+					success: false,
+					error: 'Name is required',
+				});
+				return;
+			}
+
+			const result = await authService.completeProfile(req.user.userId, name);
 
 			if (result.success) {
 				res.status(200).json(result);
@@ -69,4 +109,3 @@ export class AuthController {
 		}
 	}
 }
-
