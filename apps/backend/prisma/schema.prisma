@@ -22,6 +22,7 @@ model User {
   createdEvents    Event[]       @relation("EventCreator")
   sentInvitations  Invitation[]  @relation("InvitationSender")
   receivedInvitations Invitation[] @relation("InvitationReceiver")
+  photoPrompts     PhotoPrompt[]
   eventPhotos      EventPhoto[]
   notifications    Notification[]
   pushTokens       PushToken[]
@@ -86,16 +87,20 @@ model Invitation {
 }
 
 model PhotoPrompt {
-  id           String   @id @default(cuid())
-  eventId      String   @map("event_id")
+  id          String   @id @default(cuid())
+  eventId     String   @map("event_id")
+  userId      String   @map("user_id")
+  perspective String   // HOST, SOCIAL_CONNECTOR, etc.
   promptText  String   @map("prompt_text")
-  promptOrder Int      @map("prompt_order")
-  createdAt    DateTime @default(now()) @map("created_at")
-
-  // Relations
-  event        Event        @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  eventPhotos  EventPhoto[]
-
+  scheduledAt DateTime @map("scheduled_at")
+  isShared    Boolean  @default(false) @map("is_shared")
+  sharedWith  String[] @map("shared_with") // Array of user IDs
+  createdAt   DateTime @default(now()) @map("created_at")
+  
+  event       Event    @relation(fields: [eventId], references: [id])
+  user        User     @relation(fields: [userId], references: [id])
+  eventPhotos EventPhoto[]
+  
   @@map("photo_prompts")
 }
 
