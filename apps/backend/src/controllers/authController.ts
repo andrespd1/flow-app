@@ -1,10 +1,10 @@
 import { Request, Response, NextFunction } from 'express';
 import { authService } from '@services/authService';
 import type { AuthenticatedRequest } from '@middleware/authMiddleware';
-import type { 
-	SendOTPRequestBody, 
-	VerifyOTPRequestBody, 
-	CompleteProfileRequestBody 
+import type {
+	SendOTPRequestBody,
+	VerifyOTPRequestBody,
+	CompleteProfileRequestBody,
 } from '@flow/shared';
 
 export class AuthController {
@@ -71,7 +71,6 @@ export class AuthController {
 			next(error);
 		}
 	}
-
 
 	static async completeProfile(
 		req: AuthenticatedRequest,

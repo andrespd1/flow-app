@@ -1,0 +1,220 @@
+import { prisma } from '@config/db-client';
+import logger from '@config/logger';
+import { EventVisibility, EventStatus } from '@flow/shared';
+import type { CreateEventRequestBody, CreateEventResponse } from '@flow/shared';
+import { weatherService } from './weatherService';
+import type { WeatherData } from '@config/openweathermap';
+import { openaiService } from './openaiService';
+
+export class EventsService {
+	async createEvent(
+		userId: string,
+		eventData: CreateEventRequestBody,
+	): Promise<CreateEventResponse> {
+		try {
+			const {
+				title,
+				description,
+				startDate,
+				endDate,
+				locationName,
+				locationLat,
+				locationLng,
+				coverPhotoUrl,
+				visibility = EventVisibility.FRIENDS,
+			} = eventData;
+
+			if (!title.trim()) {
+				return {
+					success: false,
+					error: 'Event title is required',
+				};
+			}
+
+			if (title.trim().length > 100) {
+				return {
+					success: false,
+					error: 'Event title must be less than 100 characters',
+				};
+			}
+
+			const startDateTime = new Date(startDate);
+			if (isNaN(startDateTime.getTime())) {
+				return {
+					success: false,
+					error: 'Invalid start date format',
+				};
+			}
+
+			if (startDateTime < new Date()) {
+				return {
+					success: false,
+					error: 'Event start date must be in the future',
+				};
+			}
+
+			let endDateTime: Date | undefined;
+			if (endDate) {
+				endDateTime = new Date(endDate);
+				if (isNaN(endDateTime.getTime())) {
+					return {
+						success: false,
+						error: 'Invalid end date format',
+					};
+				}
+
+				if (endDateTime <= startDateTime) {
+					return {
+						success: false,
+						error: 'Event end date must be after start date',
+					};
+				}
+			}
+
+			const user = await prisma.user.findUnique({
+				where: { id: userId },
+			});
+
+			if (!user) {
+				return {
+					success: false,
+					error: 'User not found',
+				};
+			}
+
+			// Classify the event using AI
+			const eventType = await openaiService.classifyEvent(title.trim(), description?.trim());
+
+			const event = await prisma.event.create({
+				data: {
+					title: title.trim(),
+					description: description?.trim() ?? null,
+					startDate: startDateTime,
+					endDate: endDateTime,
+					locationName: locationName?.trim(),
+					locationLat: locationLat,
+					locationLng: locationLng,
+					coverPhotoUrl: coverPhotoUrl ?? null,
+					eventType,
+					visibility,
+					status: EventStatus.UPCOMING,
+					creatorId: userId,
+				},
+			});
+
+			logger.info('Event created successfully', {
+				eventId: event.id,
+				userId,
+				title: event.title,
+			});
+
+			return {
+				success: true,
+				event: {
+					id: event.id,
+					title: event.title,
+					description: event.description,
+					startDate: event.startDate.toISOString(),
+					endDate: event.endDate?.toISOString() ?? null,
+					locationName: event.locationName,
+					locationLat: event.locationLat ? Number(event.locationLat) : null,
+					locationLng: event.locationLng ? Number(event.locationLng) : null,
+					coverPhotoUrl: event.coverPhotoUrl,
+					eventType: event.eventType,
+					visibility: event.visibility as EventVisibility,
+					status: event.status as EventStatus,
+					creatorId: event.creatorId,
+					createdAt: event.createdAt.toISOString(),
+					updatedAt: event.updatedAt.toISOString(),
+				},
+			};
+		} catch (error: any) {
+			logger.error('Error creating event', {
+				error: error.message,
+				userId,
+				eventData,
+			});
+
+			return {
+				success: false,
+				error: 'Failed to create event',
+			};
+		}
+	}
+
+	async getEventWithWeather(eventId: string): Promise<{
+		success: boolean;
+		event?: any;
+		weather?: WeatherData;
+		error?: string;
+	}> {
+		try {
+			const event = await prisma.event.findUnique({
+				where: { id: eventId },
+				include: {
+					creator: {
+						select: {
+							id: true,
+							name: true,
+							profilePhotoUrl: true,
+						},
+					},
+				},
+				// Note: eventType is included by default in the base event query
+			});
+
+			if (!event) {
+				return {
+					success: false,
+					error: 'Event not found',
+				};
+			}
+
+			let weather: WeatherData | null = null;
+
+			// Fetch weather if event has location
+			if (event.locationLat && event.locationLng) {
+				weather = await weatherService.getWeatherForEvent(
+					eventId,
+					Number(event.locationLat),
+					Number(event.locationLng),
+					event.startDate,
+				);
+			}
+
+			return {
+				success: true,
+				event: {
+					id: event.id,
+					title: event.title,
+					description: event.description,
+					startDate: event.startDate.toISOString(),
+					endDate: event.endDate?.toISOString() ?? null,
+					locationName: event.locationName,
+					locationLat: event.locationLat ? Number(event.locationLat) : null,
+					locationLng: event.locationLng ? Number(event.locationLng) : null,
+					coverPhotoUrl: event.coverPhotoUrl,
+					eventType: event.eventType,
+					visibility: event.visibility as EventVisibility,
+					status: event.status as EventStatus,
+					creator: event.creator,
+					createdAt: event.createdAt.toISOString(),
+					updatedAt: event.updatedAt.toISOString(),
+				},
+				weather: weather ?? undefined,
+			};
+		} catch (error: any) {
+			logger.error('Error getting event with weather', {
+				error: error.message,
+				eventId,
+			});
+
+			return {
+				success: false,
+				error: 'Failed to get event details',
+			};
+		}
+	}
+}
+
+export const eventsService = new EventsService();
