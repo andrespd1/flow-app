@@ -14,6 +14,7 @@ model User {
   id               String   @id @default(cuid())
   phoneNumber      String   @unique @map("phone_number")
   name             String
+  language         String?
   profilePhotoUrl  String?  @map("profile_photo_url")
   createdAt        DateTime @default(now()) @map("created_at")
   updatedAt        DateTime @updatedAt @map("updated_at")
@@ -50,6 +51,7 @@ model Event {
   locationName   String?       @map("location_name")
   locationLat    Decimal?      @map("location_lat") @db.Decimal(10, 8)
   locationLng    Decimal?      @map("location_lng") @db.Decimal(11, 8)
+  country        String?
   coverPhotoUrl  String?       @map("cover_photo_url")
   eventType      String?       @map("event_type")
   visibility     EventVisibility @default(FRIENDS)

@@ -1,8 +1,8 @@
 import { Router, Request, Response } from 'express';
 import { prisma } from '@config/db-client';
-import authRoutes from './auth';
-import photoPromptsRoutes from './photoPrompts';
-import eventsRoutes from './events';
+import authRoutes from './authRoute';
+import photoPromptsRoutes from './photoPromptsRoute';
+import eventsRoutes from './eventsRoute';
 
 const router = Router();
 

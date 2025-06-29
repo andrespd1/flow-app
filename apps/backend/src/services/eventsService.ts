@@ -4,6 +4,7 @@ import { EventVisibility, EventStatus } from '@flow/shared';
 import type { CreateEventRequestBody, CreateEventResponse } from '@flow/shared';
 import { weatherService } from './weatherService';
 import type { WeatherData } from '@config/openweathermap';
+import { reverseGeocode } from '@config/openweathermap';
 import { openaiService } from './openaiService';
 
 export class EventsService {
@@ -83,7 +84,17 @@ export class EventsService {
 			}
 
 			// Classify the event using AI
-			const eventType = await openaiService.classifyEvent(title.trim(), description?.trim());
+			const eventType = await openaiService.classifyEvent(
+				title.trim(),
+				startDateTime,
+				description?.trim(),
+			);
+
+			// Resolve country from coordinates if available
+			let country: string | null = null;
+			if (locationLat && locationLng) {
+				country = await reverseGeocode(locationLat, locationLng);
+			}
 
 			const event = await prisma.event.create({
 				data: {
@@ -94,6 +105,7 @@ export class EventsService {
 					locationName: locationName?.trim(),
 					locationLat: locationLat,
 					locationLng: locationLng,
+					country: country,
 					coverPhotoUrl: coverPhotoUrl ?? null,
 					eventType,
 					visibility,
@@ -119,6 +131,7 @@ export class EventsService {
 					locationName: event.locationName,
 					locationLat: event.locationLat ? Number(event.locationLat) : null,
 					locationLng: event.locationLng ? Number(event.locationLng) : null,
+					country: event.country,
 					coverPhotoUrl: event.coverPhotoUrl,
 					eventType: event.eventType,
 					visibility: event.visibility as EventVisibility,
@@ -193,6 +206,7 @@ export class EventsService {
 					locationName: event.locationName,
 					locationLat: event.locationLat ? Number(event.locationLat) : null,
 					locationLng: event.locationLng ? Number(event.locationLng) : null,
+					country: event.country,
 					coverPhotoUrl: event.coverPhotoUrl,
 					eventType: event.eventType,
 					visibility: event.visibility as EventVisibility,

@@ -1,16 +1,5 @@
 export interface GeneratePromptsRequest {
-	promptId: string;
-	variables: {
-		title: string;
-		eventType: string;
-		location: string;
-		startDate: string;
-		endDate: string;
-		duration: string;
-		description: string; // Can be empty string but must be present
-		language: string;
-		country: string;
-	};
+	eventId: string;
 }
 
 export interface PromptItem {

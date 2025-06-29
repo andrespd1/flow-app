@@ -25,6 +25,7 @@ export interface CreateEventResponse {
 		locationName: string | null;
 		locationLat: number | null;
 		locationLng: number | null;
+		country: string | null;
 		coverPhotoUrl: string | null;
 		eventType: string | null;
 		visibility: EventVisibility;
