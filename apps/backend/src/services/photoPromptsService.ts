@@ -133,9 +133,22 @@ export class PhotoPromptsService {
 				),
 			});
 
+			// Replace user placeholders with actual participant names
+			const userMapping = await this.getUserPlaceholderMapping(eventId);
+			const perspectivesWithReplacedNames = this.replaceUserPlaceholders(
+				parsedData.perspectives,
+				userMapping,
+			);
+
+			logger.info('Replaced user placeholders in prompts', {
+				eventId,
+				perspectivesCount: perspectivesWithReplacedNames.length,
+				userMappingSize: userMapping.size,
+			});
+
 			return {
 				success: true,
-				perspectives: parsedData.perspectives,
+				perspectives: perspectivesWithReplacedNames,
 			};
 		} catch (error: any) {
 			logger.error('Error generating photo prompts', {
@@ -459,6 +472,48 @@ export class PhotoPromptsService {
 			createdPrompts: createdPromptsCount,
 			createdNotifications: createdNotificationsCount,
 		};
+	}
+
+	private async getUserPlaceholderMapping(eventId: string): Promise<Map<string, string>> {
+		const participants = await this.getEventParticipants(eventId);
+		const mapping = new Map<string, string>();
+		
+		// Shuffle participants to ensure random assignment
+		const shuffledParticipants = shuffleArray([...participants]);
+		
+		shuffledParticipants.forEach((participant, index) => {
+			mapping.set(`user_${index + 1}`, participant.name);
+		});
+		
+		logger.info('Created user placeholder mapping', {
+			eventId,
+			participantsCount: participants.length,
+			mappingSize: mapping.size,
+		});
+		
+		return mapping;
+	}
+
+	private replaceUserPlaceholders(perspectives: Perspective[], userMapping: Map<string, string>): Perspective[] {
+		return perspectives.map(perspective => ({
+			...perspective,
+			prompts: perspective.prompts.map(prompt => ({
+				...prompt,
+				prompt: this.replacePlaceholders(prompt.prompt, userMapping)
+			}))
+		}));
+	}
+
+	private replacePlaceholders(text: string, userMapping: Map<string, string>): string {
+		let result = text;
+		
+		// Replace all user_ placeholders with actual names
+		userMapping.forEach((name, placeholder) => {
+			const regex = new RegExp(`\\b${placeholder}\\b`, 'g');
+			result = result.replace(regex, name);
+		});
+		
+		return result;
 	}
 
 	private calculateScheduledTime(
