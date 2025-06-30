@@ -11,3 +11,9 @@ export enum EventStatus {
 	COMPLETED = 'COMPLETED',
 	CANCELLED = 'CANCELLED',
 }
+
+export enum InvitationStatus {
+	PENDING = 'PENDING',
+	ACCEPTED = 'ACCEPTED',
+	DECLINED = 'DECLINED',
+}

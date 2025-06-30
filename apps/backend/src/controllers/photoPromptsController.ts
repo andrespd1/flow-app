@@ -2,7 +2,6 @@ import { Response, NextFunction } from 'express';
 import { photoPromptsService } from '@services/photoPromptsService';
 import logger from '@config/logger';
 import type { AuthenticatedRequest } from '@middleware/authMiddleware';
-import type { GeneratePromptsRequest } from '@flow/shared';
 
 export class PhotoPromptsController {
 	static async generatePrompts(
@@ -13,10 +12,10 @@ export class PhotoPromptsController {
 		try {
 			logger.info('Photo prompts generation request received', {
 				userId: req.user?.userId,
-				requestBody: req.body,
+				eventId: req.params.eventId,
 			});
 
-			const { eventId }: GeneratePromptsRequest = req.body;
+			const { eventId } = req.params;
 
 			if (!eventId) {
 				logger.warn('Photo prompts request missing eventId', {
@@ -34,9 +33,7 @@ export class PhotoPromptsController {
 				eventId,
 			});
 
-			const result = await photoPromptsService.generatePhotoPrompts({
-				eventId,
-			});
+			const result = await photoPromptsService.generatePhotoPrompts(eventId);
 
 			if (result.success) {
 				logger.info('Photo prompts generated successfully', {

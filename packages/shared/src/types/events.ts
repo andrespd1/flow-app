@@ -1,4 +1,95 @@
-import { EventVisibility, EventStatus } from '../enums';
+import { EventVisibility, EventStatus, InvitationStatus } from '../enums';
+
+// Weather data interface
+export interface WeatherData {
+	provider: 'openweathermap';
+	fetchedAt: string;
+	forecast: {
+		temperature: {
+			current: number;
+			min: number;
+			max: number;
+			feelsLike: number;
+			unit: 'celsius';
+		};
+		condition: {
+			main: string;
+			description: string;
+			icon: string;
+		};
+		humidity: number;
+		pressure: number;
+		visibility: number;
+		precipitation: {
+			probability: number;
+			rain?: number;
+			snow?: number;
+		};
+		wind: {
+			speed: number;
+			direction: number;
+			gust?: number;
+		};
+		uv: number;
+		sunrise: string;
+		sunset: string;
+	};
+}
+
+// Shared types
+export interface Pagination {
+	page: number;
+	pageSize: number;
+	total: number;
+	totalPages: number;
+	hasNext: boolean;
+	hasPrev: boolean;
+}
+
+// Base Event type (full data from database)
+export interface Event {
+	id: string;
+	title: string;
+	description: string | null;
+	startDate: string;
+	endDate: string | null;
+	locationName: string | null;
+	locationLat: number | null;
+	locationLng: number | null;
+	country: string | null;
+	coverPhotoUrl: string | null;
+	eventType: string | null;
+	visibility: EventVisibility;
+	status: EventStatus;
+	creatorId: string;
+	createdAt: string;
+	updatedAt: string;
+}
+
+// Simplified Event type for list views
+export interface EventListItem {
+	id: string;
+	title: string;
+	description: string | null;
+	startDate: string;
+	endDate: string | null;
+	locationName: string | null;
+	country: string | null;
+	coverPhotoUrl: string | null;
+	visibility: EventVisibility;
+	status: EventStatus;
+	creatorId: string;
+}
+
+// Event details with weather data
+export interface EventDetails extends Event {
+	creator?: {
+		id: string;
+		name: string;
+		profilePhotoUrl: string | null;
+	};
+	weather?: WeatherData;
+}
 
 // Request types
 export interface CreateEventRequestBody {
@@ -16,23 +107,41 @@ export interface CreateEventRequestBody {
 // Response types
 export interface CreateEventResponse {
 	success: boolean;
-	event?: {
+	event?: Event;
+	error?: string;
+}
+
+export interface GetUserEventsResponse {
+	success: boolean;
+	events?: EventListItem[];
+	pagination?: Pagination;
+	error?: string;
+}
+
+export interface GetEventDetailsResponse {
+	success: boolean;
+	event?: EventDetails;
+	error?: string;
+}
+
+// Invitation with event data
+export interface EventInvitation {
+	id: string;
+	status: InvitationStatus;
+	respondedAt: string | null;
+	createdAt: string;
+	inviter: {
 		id: string;
-		title: string;
-		description: string | null;
-		startDate: string;
-		endDate: string | null;
-		locationName: string | null;
-		locationLat: number | null;
-		locationLng: number | null;
-		country: string | null;
-		coverPhotoUrl: string | null;
-		eventType: string | null;
-		visibility: EventVisibility;
-		status: EventStatus;
-		creatorId: string;
-		createdAt: string;
-		updatedAt: string;
+		name: string;
+		profilePhotoUrl: string | null;
 	};
+	event: EventListItem;
+}
+
+// Response for user invitations with optional status filter
+export interface GetUserInvitationsResponse {
+	success: boolean;
+	invitations?: EventInvitation[];
+	pagination?: Pagination;
 	error?: string;
 }

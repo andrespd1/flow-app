@@ -1,7 +1,3 @@
-export interface GeneratePromptsRequest {
-	eventId: string;
-}
-
 export interface PromptItem {
 	timestamp: string;
 	prompt: string;

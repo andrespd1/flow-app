@@ -4,7 +4,6 @@ import yaml from 'js-yaml';
 import { objectCamelToSnakeCase, shuffleArray } from '@utilities';
 import { prisma } from '@config/db-client';
 import type {
-	GeneratePromptsRequest,
 	GeneratePromptsResponse,
 	DistributePromptsResponse,
 	Perspective,
@@ -18,9 +17,9 @@ export class PhotoPromptsService {
 	private static readonly PROMPT_ID =
 		'pmpt_685f7de943cc81968b732795ca0a144c00e0e74c873fb764';
 
-	async generatePhotoPrompts({
-		eventId,
-	}: GeneratePromptsRequest): Promise<GeneratePromptsResponse> {
+	async generatePhotoPrompts(
+		eventId: string,
+	): Promise<GeneratePromptsResponse> {
 		try {
 			// Check if prompts already exist for this event
 			const existingPrompts = await prisma.photoPrompt.findFirst({

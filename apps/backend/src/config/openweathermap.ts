@@ -1,4 +1,5 @@
 import logger from './logger';
+import type { WeatherData } from '@flow/shared';
 
 const OPENWEATHER_API_KEY = process.env.OPENWEATHER_API_KEY;
 const OPENWEATHER_BASE_URL = 'https://api.openweathermap.org/data/2.5';
@@ -10,40 +11,6 @@ if (!OPENWEATHER_API_KEY) {
 	);
 }
 
-export interface WeatherData {
-	provider: 'openweathermap';
-	fetchedAt: string;
-	forecast: {
-		temperature: {
-			current: number;
-			min: number;
-			max: number;
-			feelsLike: number;
-			unit: 'celsius';
-		};
-		condition: {
-			main: string;
-			description: string;
-			icon: string;
-		};
-		humidity: number;
-		pressure: number;
-		visibility: number;
-		precipitation: {
-			probability: number;
-			rain?: number;
-			snow?: number;
-		};
-		wind: {
-			speed: number;
-			direction: number;
-			gust?: number;
-		};
-		uv: number;
-		sunrise: string;
-		sunset: string;
-	};
-}
 
 export interface OpenWeatherResponse {
 	coord: { lon: number; lat: number };
