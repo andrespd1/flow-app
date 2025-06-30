@@ -1,4 +1,4 @@
-import { Request, Response, NextFunction } from 'express';
+import { Response, NextFunction } from 'express';
 import { photoPromptsService } from '@services/photoPromptsService';
 import logger from '@config/logger';
 import type { AuthenticatedRequest } from '@middleware/authMiddleware';
@@ -19,7 +19,9 @@ export class PhotoPromptsController {
 			const { eventId }: GeneratePromptsRequest = req.body;
 
 			if (!eventId) {
-				logger.warn('Photo prompts request missing eventId', { userId: req.user?.userId });
+				logger.warn('Photo prompts request missing eventId', {
+					userId: req.user?.userId,
+				});
 				res.status(400).json({
 					success: false,
 					error: 'Event ID is required',
@@ -42,7 +44,27 @@ export class PhotoPromptsController {
 					eventId,
 					perspectivesCount: result.perspectives?.length,
 				});
-				res.status(200).json(result);
+				const response =
+					await photoPromptsService.distributePromptsToParticipants(
+						result?.perspectives ?? [],
+						eventId,
+					);
+				if (response.success) {
+					logger.info('Photo prompts distributed successfully', {
+						userId: req.user?.userId,
+						eventId,
+						createdPromptsCount: response.createdPromptsCount,
+						createdNotificationsCount: response.createdNotificationsCount,
+					});
+					res.status(200).json(response);
+				} else {
+					logger.error('Photo prompts distribution failed', {
+						userId: req.user?.userId,
+						eventId,
+						error: response.error,
+					});
+					res.status(400).json(response);
+				}
 			} else {
 				logger.error('Photo prompts generation failed', {
 					userId: req.user?.userId,

@@ -1,5 +1,6 @@
 import { openai } from '@config/openai';
 import logger from '@config/logger';
+import { objectCamelToSnakeCase } from '@utilities';
 
 export class OpenAIService {
 	async classifyEvent(
@@ -13,11 +14,11 @@ export class OpenAIService {
 			const response = await openai.responses.create({
 				prompt: {
 					id: CLASSIFY_EVENT_PROMPT_ID,
-					variables: {
+					variables: objectCamelToSnakeCase({
 						title: title.trim(),
 						description: description?.trim() ?? '',
 						startDate: startDate.toISOString(),
-					},
+					}),
 				},
 			});
 

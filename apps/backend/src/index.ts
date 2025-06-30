@@ -2,7 +2,7 @@ import express from 'express';
 import logger from '@config/logger';
 import { connectDbWithRetry } from '@config/db-client';
 import { setupMiddleware, setupErrorHandling } from '@middleware/index';
-import { setupGracefulShutdown } from '@utilities/index';
+import { setupGracefulShutdown } from '@utilities';
 import routes from '@src/routes';
 
 const app = express();

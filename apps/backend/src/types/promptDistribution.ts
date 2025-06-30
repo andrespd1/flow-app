@@ -1,0 +1,13 @@
+import type { PromptItem } from '@flow/shared';
+
+export interface EventParticipant {
+	id: string;
+	name: string;
+	isCreator: boolean;
+}
+
+export interface PromptDistribution {
+	userId: string;
+	perspective: string;
+	prompts: PromptItem[];
+}

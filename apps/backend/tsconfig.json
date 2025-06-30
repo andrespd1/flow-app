@@ -32,7 +32,7 @@
 			"@services/*": ["src/services/*"],
 			"@repositories/*": ["src/repositories/*"],
 			"@middleware/*": ["src/middleware/*"],
-			"@utilities/*": ["src/utilities/*"],
+			"@utilities": ["src/utilities/index"],
 			"@enums/*": ["src/enums/*"],
 			"@app-types/*": ["src/types/*"],
 			"@flow/shared": ["../../packages/shared/src/index"]

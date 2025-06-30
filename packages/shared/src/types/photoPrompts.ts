@@ -17,3 +17,10 @@ export interface GeneratePromptsResponse {
 	perspectives?: Perspective[];
 	error?: string;
 }
+
+export interface DistributePromptsResponse {
+	success: boolean;
+	createdPromptsCount: number;
+	createdNotificationsCount: number;
+	error?: string;
+}

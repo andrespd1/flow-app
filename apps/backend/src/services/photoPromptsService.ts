@@ -1,13 +1,18 @@
 import { openai } from '@config/openai';
 import logger from '@config/logger';
 import yaml from 'js-yaml';
-import { objectCamelToSnakeCase } from '@utilities/caseConverter';
+import { objectCamelToSnakeCase, shuffleArray } from '@utilities';
 import { prisma } from '@config/db-client';
 import type {
 	GeneratePromptsRequest,
 	GeneratePromptsResponse,
+	DistributePromptsResponse,
 	Perspective,
 } from '@flow/shared';
+import type {
+	EventParticipant,
+	PromptDistribution,
+} from '@app-types/promptDistribution';
 
 export class PhotoPromptsService {
 	private static readonly PROMPT_ID =
@@ -17,6 +22,20 @@ export class PhotoPromptsService {
 		eventId,
 	}: GeneratePromptsRequest): Promise<GeneratePromptsResponse> {
 		try {
+			// Check if prompts already exist for this event
+			const existingPrompts = await prisma.photoPrompt.findFirst({
+				where: { eventId },
+				select: { id: true },
+			});
+
+			if (existingPrompts) {
+				logger.warn('Prompts already exist for event', { eventId });
+				return {
+					success: false,
+					error: 'Prompts were already generated for this event',
+				};
+			}
+
 			// Fetch event with all required data
 			const event = await prisma.event.findUnique({
 				where: { id: eventId },
@@ -50,8 +69,8 @@ export class PhotoPromptsService {
 				(endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60),
 			);
 
-			// Get participant count (accepted invitations)
-			const participantCount = event.invitations.length;
+			// Get participant count (accepted invitations + creator/host)
+			const participantCount = event.invitations.length + 1;
 
 			// Build variables object
 			const variables = {
@@ -131,6 +150,338 @@ export class PhotoPromptsService {
 				error: error.message ?? 'Failed to generate photo prompts',
 			};
 		}
+	}
+
+	async distributePromptsToParticipants(
+		perspectives: Perspective[],
+		eventId: string,
+	): Promise<DistributePromptsResponse> {
+		try {
+			logger.info('Starting prompt distribution', {
+				eventId,
+				perspectivesCount: perspectives.length,
+				totalPrompts: perspectives.reduce(
+					(acc, p) => acc + p.prompts.length,
+					0,
+				),
+			});
+
+			const participants = await this.getEventParticipants(eventId);
+			if (participants.length === 0) {
+				return {
+					success: false,
+					createdPromptsCount: 0,
+					createdNotificationsCount: 0,
+					error: 'No participants found for event',
+				};
+			}
+
+			const distributions = this.distributePerspectivesToParticipants(
+				perspectives,
+				participants,
+			);
+
+			const event = await prisma.event.findUnique({
+				where: { id: eventId },
+				select: {
+					title: true,
+					startDate: true,
+					endDate: true,
+				},
+			});
+
+			if (!event) {
+				return {
+					success: false,
+					createdPromptsCount: 0,
+					createdNotificationsCount: 0,
+					error: 'Event not found',
+				};
+			}
+
+			const { createdPrompts, createdNotifications } =
+				await this.savePromptsAndCreateNotifications(
+					distributions,
+					eventId,
+					event.title,
+					event.startDate,
+					event.endDate,
+				);
+
+			logger.info('Prompt distribution completed successfully', {
+				eventId,
+				participantsCount: participants.length,
+				createdPromptsCount: createdPrompts,
+				createdNotificationsCount: createdNotifications,
+			});
+
+			return {
+				success: true,
+				createdPromptsCount: createdPrompts,
+				createdNotificationsCount: createdNotifications,
+			};
+		} catch (error: any) {
+			logger.error('Error distributing prompts', {
+				error: error.message,
+				eventId,
+				perspectivesCount: perspectives.length,
+			});
+
+			return {
+				success: false,
+				createdPromptsCount: 0,
+				createdNotificationsCount: 0,
+				error: error.message ?? 'Failed to distribute prompts',
+			};
+		}
+	}
+
+	private async getEventParticipants(
+		eventId: string,
+	): Promise<EventParticipant[]> {
+		try {
+			const event = await prisma.event.findUnique({
+				where: { id: eventId },
+				include: {
+					creator: {
+						select: {
+							id: true,
+							name: true,
+						},
+					},
+					invitations: {
+						where: {
+							status: 'ACCEPTED',
+						},
+						include: {
+							invitedUser: {
+								select: {
+									id: true,
+									name: true,
+								},
+							},
+						},
+					},
+				},
+			});
+
+			if (!event) {
+				logger.warn('Event not found when getting participants', { eventId });
+				return [];
+			}
+
+			const participants: EventParticipant[] = [];
+
+			participants.push({
+				id: event.creator.id,
+				name: event.creator.name,
+				isCreator: true,
+			});
+
+			event.invitations.forEach((invitation) => {
+				if (invitation.invitedUser.id !== event.creator.id) {
+					participants.push({
+						id: invitation.invitedUser.id,
+						name: invitation.invitedUser.name,
+						isCreator: false,
+					});
+				}
+			});
+
+			logger.info('Retrieved event participants', {
+				eventId,
+				participantsCount: participants.length,
+				creatorId: event.creator.id,
+			});
+
+			return participants;
+		} catch (error: any) {
+			logger.error('Error getting event participants', {
+				error: error.message,
+				eventId,
+			});
+			return [];
+		}
+	}
+
+	private distributePerspectivesToParticipants(
+		perspectives: Perspective[],
+		participants: EventParticipant[],
+	): PromptDistribution[] {
+		const distributions: PromptDistribution[] = [];
+
+		const hostPerspective = perspectives.find(
+			(p) => p.name.toUpperCase() === 'HOST',
+		);
+		const creator = participants.find((p) => p.isCreator);
+		const otherParticipants = participants.filter((p) => !p.isCreator);
+		const otherPerspectives = perspectives.filter(
+			(p) => p.name.toUpperCase() !== 'HOST',
+		);
+
+		if (hostPerspective && creator) {
+			distributions.push({
+				userId: creator.id,
+				perspective: hostPerspective.name,
+				prompts: hostPerspective.prompts,
+			});
+
+			logger.info('Assigned HOST perspective to creator', {
+				creatorId: creator.id,
+				creatorName: creator.name,
+				promptsCount: hostPerspective.prompts.length,
+			});
+		}
+
+		if (otherParticipants.length > 0 && otherPerspectives.length > 0) {
+			const shuffledParticipants = shuffleArray(otherParticipants);
+
+			otherPerspectives.forEach((perspective, perspectiveIndex) => {
+				const participantIndex = perspectiveIndex % shuffledParticipants.length;
+				const participant = shuffledParticipants[participantIndex];
+
+				distributions.push({
+					userId: participant.id,
+					perspective: perspective.name,
+					prompts: perspective.prompts,
+				});
+
+				logger.info('Assigned perspective to participant', {
+					participantId: participant.id,
+					participantName: participant.name,
+					perspective: perspective.name,
+					promptsCount: perspective.prompts.length,
+				});
+			});
+		}
+
+		if (
+			otherParticipants.length === 0 &&
+			otherPerspectives.length > 0 &&
+			creator
+		) {
+			otherPerspectives.forEach((perspective) => {
+				distributions.push({
+					userId: creator.id,
+					perspective: perspective.name,
+					prompts: perspective.prompts,
+				});
+
+				logger.info(
+					'Assigned additional perspective to creator (no other participants)',
+					{
+						creatorId: creator.id,
+						perspective: perspective.name,
+						promptsCount: perspective.prompts.length,
+					},
+				);
+			});
+		}
+
+		logger.info('Perspective distribution completed', {
+			totalDistributions: distributions.length,
+			participantsCount: participants.length,
+			perspectivesCount: perspectives.length,
+		});
+
+		return distributions;
+	}
+
+	private async savePromptsAndCreateNotifications(
+		distributions: PromptDistribution[],
+		eventId: string,
+		eventTitle: string,
+		eventStartDate: Date,
+		eventEndDate: Date | null,
+	): Promise<{ createdPrompts: number; createdNotifications: number }> {
+		let createdPromptsCount = 0;
+		let createdNotificationsCount = 0;
+
+		const eventDuration = eventEndDate
+			? eventEndDate.getTime() - eventStartDate.getTime()
+			: 3 * 60 * 60 * 1000;
+
+		for (const distribution of distributions) {
+			for (let i = 0; i < distribution.prompts.length; i++) {
+				const prompt = distribution.prompts[i];
+
+				const scheduledAt = this.calculateScheduledTime(
+					prompt.timestamp,
+					eventStartDate,
+					eventDuration,
+					i,
+					distribution.prompts.length,
+				);
+
+				try {
+					const savedPrompt = await prisma.photoPrompt.create({
+						data: {
+							eventId,
+							userId: distribution.userId,
+							perspective: distribution.perspective,
+							promptText: prompt.prompt,
+							scheduledAt,
+							isShared: false,
+							sharedWith: [],
+						},
+					});
+
+					createdPromptsCount++;
+
+					await prisma.notification.create({
+						data: {
+							userId: distribution.userId,
+							eventId: eventId,
+							type: 'PHOTO_PROMPT',
+							title: `📸 Photo Prompt for ${eventTitle}`,
+							body: `Time for a photo: ${prompt.prompt}`,
+							data: {
+								promptId: savedPrompt.id,
+								perspective: distribution.perspective,
+								scheduledAt: scheduledAt.toISOString(),
+							},
+						},
+					});
+
+					createdNotificationsCount++;
+				} catch (error: any) {
+					logger.error('Error saving prompt or creating notification', {
+						error: error.message,
+						eventId,
+						userId: distribution.userId,
+						perspective: distribution.perspective,
+						promptText: prompt.prompt.substring(0, 50),
+					});
+				}
+			}
+		}
+
+		return {
+			createdPrompts: createdPromptsCount,
+			createdNotifications: createdNotificationsCount,
+		};
+	}
+
+	private calculateScheduledTime(
+		timestamp: string,
+		eventStartDate: Date,
+		eventDurationMs: number,
+		promptIndex: number,
+		totalPrompts: number,
+	): Date {
+		try {
+			const parsedTime = new Date(timestamp);
+			if (!isNaN(parsedTime.getTime())) {
+				return parsedTime;
+			}
+		} catch {
+			// Continue to relative calculation
+		}
+
+		const intervalMs = eventDurationMs / (totalPrompts + 1);
+		const promptOffset = (promptIndex + 1) * intervalMs;
+
+		return new Date(eventStartDate.getTime() + promptOffset);
 	}
 }
 
