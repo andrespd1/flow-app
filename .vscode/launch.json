@@ -1,0 +1,21 @@
+{
+	"version": "0.2.0",
+	"configurations": [
+		{
+			"name": "Attach to Backend",
+			"type": "node",
+			"request": "attach",
+			"port": 9229,
+			"address": "localhost",
+			"localRoot": "${workspaceFolder}/apps/backend/src",
+			"remoteRoot": "${workspaceFolder}/apps/backend/src",
+			"restart": true,
+			"sourceMaps": true,
+			"resolveSourceMapLocations": [
+				"${workspaceFolder}/apps/backend/src/**",
+				"!**/node_modules/**"
+			],
+			"skipFiles": ["<node_internals>/**", "**/node_modules/**"]
+		}
+	]
+}
