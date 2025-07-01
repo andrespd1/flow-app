@@ -179,4 +179,30 @@ export class AuthController {
 			next(error);
 		}
 	}
+
+	static async deleteAccount(
+		req: AuthenticatedRequest,
+		res: Response,
+		next: NextFunction,
+	): Promise<void> {
+		try {
+			if (!req.user) {
+				res.status(401).json({
+					success: false,
+					error: 'User not authenticated',
+				});
+				return;
+			}
+
+			const result = await authService.deleteAccount(req.user.userId);
+
+			if (result.success) {
+				res.status(200).json(result);
+			} else {
+				res.status(400).json(result);
+			}
+		} catch (error) {
+			next(error);
+		}
+	}
 }

@@ -5,7 +5,7 @@ import { sendOTP, validateOTP } from '@config/twilio-verifier';
 import { validatePhoneNumber, validateLanguageCode } from '@utilities';
 import type {
 	OTPChannel,
-	SendOTPResponse,
+	SimpleResponse,
 	VerifyOTPResponse,
 	CompleteProfileResponse,
 	UpdateProfileRequestBody,
@@ -23,7 +23,7 @@ export class AuthService {
 	async sendOTP(
 		phoneNumber: string,
 		channel: OTPChannel,
-	): Promise<SendOTPResponse> {
+	): Promise<SimpleResponse> {
 		try {
 			// Validate phone number format
 			const validation = validatePhoneNumber(phoneNumber);
@@ -290,6 +290,7 @@ export class AuthService {
 					name: true,
 					profilePhotoUrl: true,
 					language: true,
+					deletedAt: true,
 					createdAt: true,
 					updatedAt: true,
 				},
@@ -311,6 +312,7 @@ export class AuthService {
 					profilePhotoUrl: user.profilePhotoUrl,
 					language: user.language,
 					hasCompletedProfile: !!(user.name && user.name.trim()),
+					isDeleted: !!user.deletedAt,
 					createdAt: user.createdAt.toISOString(),
 					updatedAt: user.updatedAt.toISOString(),
 				},
@@ -440,6 +442,56 @@ export class AuthService {
 			return {
 				success: false,
 				error: 'Failed to update profile',
+			};
+		}
+	}
+
+	async deleteAccount(userId: string): Promise<SimpleResponse> {
+		try {
+			// Check if user exists and is not already deleted
+			const existingUser = await prisma.user.findUnique({
+				where: { id: userId },
+				select: { id: true, deletedAt: true, name: true },
+			});
+
+			if (!existingUser) {
+				return {
+					success: false,
+					error: 'User not found',
+				};
+			}
+
+			if (existingUser.deletedAt) {
+				return {
+					success: false,
+					error: 'Account is already deleted',
+				};
+			}
+
+			// Soft delete the user by setting deletedAt timestamp
+			await prisma.user.update({
+				where: { id: userId },
+				data: { deletedAt: new Date() },
+			});
+
+			logger.info('User account soft deleted', {
+				userId,
+				userName: existingUser.name,
+			});
+
+			return {
+				success: true,
+				message: 'Account deleted successfully',
+			};
+		} catch (error: any) {
+			logger.error('Error in deleteAccount service', {
+				error: error.message,
+				userId,
+			});
+
+			return {
+				success: false,
+				error: 'Failed to delete account',
 			};
 		}
 	}

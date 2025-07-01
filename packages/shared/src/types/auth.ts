@@ -23,11 +23,6 @@ export interface UpdateProfileRequestBody {
 }
 
 // Response types
-export interface SendOTPResponse {
-	success: boolean;
-	message?: string;
-	error?: string;
-}
 
 export interface VerifyOTPResponse {
 	success: boolean;

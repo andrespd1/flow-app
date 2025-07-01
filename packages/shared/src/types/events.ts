@@ -1,4 +1,5 @@
 import { EventVisibility, EventStatus, InvitationStatus } from '../enums';
+import { Pagination } from './responses';
 
 // Weather data interface
 export interface WeatherData {
@@ -37,14 +38,6 @@ export interface WeatherData {
 }
 
 // Shared types
-export interface Pagination {
-	page: number;
-	pageSize: number;
-	total: number;
-	totalPages: number;
-	hasNext: boolean;
-	hasPrev: boolean;
-}
 
 // Base Event type (full data from database)
 export interface Event {

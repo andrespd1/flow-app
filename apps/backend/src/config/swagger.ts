@@ -332,6 +332,11 @@ const options: swaggerJSDoc.Options = {
 							description: 'Whether the user has completed their profile setup',
 							example: true,
 						},
+						isDeleted: {
+							type: 'boolean',
+							description: 'Whether the user account has been soft deleted',
+							example: false,
+						},
 						createdAt: {
 							type: 'string',
 							format: 'date-time',
@@ -343,7 +348,7 @@ const options: swaggerJSDoc.Options = {
 							example: '2024-07-01T09:00:00.000Z',
 						},
 					},
-					required: ['id', 'phoneNumber', 'name', 'hasCompletedProfile', 'createdAt', 'updatedAt'],
+					required: ['id', 'phoneNumber', 'name', 'hasCompletedProfile', 'isDeleted', 'createdAt', 'updatedAt'],
 				},
 			},
 		},
