@@ -1,7 +1,8 @@
 import { Response, NextFunction } from 'express';
 import { eventsService } from '@services/eventsService';
 import type { AuthenticatedRequest } from '@middleware/authMiddleware';
-import type { CreateEventRequestBody, InvitationStatus, SendInvitationsRequest } from '@flow/shared';
+import type { CreateEventRequestBody, SendInvitationsRequest } from '@flow/shared';
+import { validateAndParsePagination } from '@utilities';
 
 export class EventsController {
 	static async createEvent(
@@ -68,7 +69,7 @@ export class EventsController {
 		}
 	}
 
-	static async getUserEvents(
+	static async getHostedEvents(
 		req: AuthenticatedRequest,
 		res: Response,
 		next: NextFunction,
@@ -82,27 +83,19 @@ export class EventsController {
 				return;
 			}
 
-			const page = parseInt(req.query.page as string) || 1;
-			const pageSize = parseInt(req.query.pageSize as string) || 10;
-
-			// Validate pagination parameters
-			if (page < 1) {
+			// Validate and parse pagination parameters
+			const paginationResult = validateAndParsePagination(req.query);
+			if (!paginationResult.isValid) {
 				res.status(400).json({
 					success: false,
-					error: 'Page must be greater than 0',
+					error: paginationResult.error,
 				});
 				return;
 			}
 
-			if (pageSize < 1 || pageSize > 100) {
-				res.status(400).json({
-					success: false,
-					error: 'Page size must be between 1 and 100',
-				});
-				return;
-			}
+			const { page, pageSize } = paginationResult.params!;
 
-			const result = await eventsService.getUserEvents(req.user.userId, page, pageSize);
+			const result = await eventsService.getHostedEvents(req.user.userId, page, pageSize);
 
 			if (result.success) {
 				res.status(200).json(result);
@@ -114,7 +107,7 @@ export class EventsController {
 		}
 	}
 
-	static async getUserInvitations(
+	static async getAttendingEvents(
 		req: AuthenticatedRequest,
 		res: Response,
 		next: NextFunction,
@@ -128,37 +121,25 @@ export class EventsController {
 				return;
 			}
 
-			const page = parseInt(req.query.page as string) || 1;
-			const pageSize = parseInt(req.query.pageSize as string) || 10;
-			const status = req.query.status as InvitationStatus | undefined;
-
-			// Validate pagination parameters
-			if (page < 1) {
+			// Validate and parse pagination parameters
+			const paginationResult = validateAndParsePagination(req.query);
+			if (!paginationResult.isValid) {
 				res.status(400).json({
 					success: false,
-					error: 'Page must be greater than 0',
+					error: paginationResult.error,
 				});
 				return;
 			}
 
-			if (pageSize < 1 || pageSize > 100) {
-				res.status(400).json({
-					success: false,
-					error: 'Page size must be between 1 and 100',
-				});
-				return;
-			}
+			const { page, pageSize } = paginationResult.params!;
+			const status = req.query.status as any; // EventStatus
 
-			// Validate status if provided
-			if (status && !['PENDING', 'ACCEPTED', 'DECLINED'].includes(status)) {
-				res.status(400).json({
-					success: false,
-					error: 'Invalid invitation status. Must be PENDING, ACCEPTED, or DECLINED',
-				});
-				return;
-			}
-
-			const result = await eventsService.getUserInvitations(req.user.userId, page, pageSize, status);
+			const result = await eventsService.getAttendingEvents(
+				req.user.userId,
+				page,
+				pageSize,
+				status,
+			);
 
 			if (result.success) {
 				res.status(200).json(result);

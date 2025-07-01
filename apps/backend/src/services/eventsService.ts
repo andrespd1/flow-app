@@ -1,14 +1,13 @@
 import { prisma } from '@config/db-client';
 import logger from '@config/logger';
-import { EventVisibility, EventStatus } from '@flow/shared';
+import { EventVisibility, EventStatus, InvitationStatus } from '@flow/shared';
 import type {
 	CreateEventRequestBody,
 	CreateEventResponse,
-	GetUserEventsResponse,
+	GetHostedEventsResponse,
 	GetEventDetailsResponse,
-	GetUserInvitationsResponse,
+	GetAttendingEventsResponse,
 	WeatherData,
-	InvitationStatus,
 	SendInvitationsRequest,
 	SendInvitationsResponse,
 } from '@flow/shared';
@@ -16,7 +15,7 @@ import { weatherService } from './weatherService';
 import { reverseGeocode } from '@config/openweathermap';
 import { openaiService } from './openaiService';
 import { sendSMS } from '@config/twilio-verifier';
-import { validatePhoneNumber } from '@utilities';
+import { calculatePagination, validatePhoneNumber } from '@utilities';
 
 export class EventsService {
 	async createEvent(
@@ -237,28 +236,27 @@ export class EventsService {
 		}
 	}
 
-	async getUserEvents(
+	async getHostedEvents(
 		userId: string,
 		page: number = 1,
 		pageSize: number = 10,
-	): Promise<GetUserEventsResponse> {
+	): Promise<GetHostedEventsResponse> {
 		try {
-			const skip = (page - 1) * pageSize;
-
 			// Get total count for pagination
 			const total = await prisma.event.count({
 				where: { creatorId: userId },
 			});
 
+			// Calculate pagination
+			const pagination = calculatePagination(page, pageSize, total);
+
 			// Get events with pagination
 			const events = await prisma.event.findMany({
 				where: { creatorId: userId },
 				orderBy: { createdAt: 'desc' },
-				skip,
-				take: pageSize,
+				skip: pagination.skip,
+				take: pagination.take,
 			});
-
-			const totalPages = Math.ceil(total / pageSize);
 
 			return {
 				success: true,
@@ -275,17 +273,10 @@ export class EventsService {
 					status: event.status as EventStatus,
 					creatorId: event.creatorId,
 				})),
-				pagination: {
-					page,
-					pageSize,
-					total,
-					totalPages,
-					hasNext: page < totalPages,
-					hasPrev: page > 1,
-				},
+				pagination,
 			};
 		} catch (error: any) {
-			logger.error('Error getting user events', {
+			logger.error('Error getting hosted events', {
 				error: error.message,
 				userId,
 				page,
@@ -295,93 +286,6 @@ export class EventsService {
 			return {
 				success: false,
 				error: 'Failed to get user events',
-			};
-		}
-	}
-
-	async getUserInvitations(
-		userId: string,
-		page: number = 1,
-		pageSize: number = 10,
-		status?: InvitationStatus,
-	): Promise<GetUserInvitationsResponse> {
-		try {
-			const skip = (page - 1) * pageSize;
-
-			// Build where clause with optional status filter
-			const whereClause: any = { invitedUserId: userId };
-			if (status) {
-				whereClause.status = status;
-			}
-
-			// Get total count for pagination
-			const total = await prisma.invitation.count({
-				where: whereClause,
-			});
-
-			// Get invitations with pagination
-			const invitations = await prisma.invitation.findMany({
-				where: whereClause,
-				include: {
-					event: true,
-					inviterUser: {
-						select: {
-							id: true,
-							name: true,
-							profilePhotoUrl: true,
-						},
-					},
-				},
-				orderBy: { createdAt: 'desc' },
-				skip,
-				take: pageSize,
-			});
-
-			const totalPages = Math.ceil(total / pageSize);
-
-			return {
-				success: true,
-				invitations: invitations.map((invitation) => ({
-					id: invitation.id,
-					status: invitation.status as InvitationStatus,
-					respondedAt: invitation.respondedAt?.toISOString() ?? null,
-					createdAt: invitation.createdAt.toISOString(),
-					inviter: invitation.inviterUser,
-					event: {
-						id: invitation.event.id,
-						title: invitation.event.title,
-						description: invitation.event.description,
-						startDate: invitation.event.startDate.toISOString(),
-						endDate: invitation.event.endDate?.toISOString() ?? null,
-						locationName: invitation.event.locationName,
-						country: invitation.event.country,
-						coverPhotoUrl: invitation.event.coverPhotoUrl,
-						visibility: invitation.event.visibility as EventVisibility,
-						status: invitation.event.status as EventStatus,
-						creatorId: invitation.event.creatorId,
-					},
-				})),
-				pagination: {
-					page,
-					pageSize,
-					total,
-					totalPages,
-					hasNext: page < totalPages,
-					hasPrev: page > 1,
-				},
-			};
-		} catch (error: any) {
-			logger.error('Error getting user invitations', {
-				error: error.message,
-				userId,
-				page,
-				pageSize,
-				status,
-			});
-
-			return {
-				success: false,
-				error: 'Failed to get user invitations',
 			};
 		}
 	}
@@ -562,15 +466,15 @@ export class EventsService {
 
 					let user = await prisma.user.findUnique({
 						where: { phoneNumber },
-						select: { 
-							id: true, 
+						select: {
+							id: true,
 							name: true,
 							profilePhotoUrl: true,
 							_count: {
 								select: {
-									pushTokens: true
-								}
-							}
+									pushTokens: true,
+								},
+							},
 						},
 					});
 
@@ -584,15 +488,15 @@ export class EventsService {
 								phoneNumber,
 								name: '', // Empty name for unregistered users
 							},
-							select: { 
-								id: true, 
+							select: {
+								id: true,
 								name: true,
 								profilePhotoUrl: true,
 								_count: {
 									select: {
-										pushTokens: true
-									}
-								}
+										pushTokens: true,
+									},
+								},
 							},
 						});
 						userCreated = true;
@@ -602,7 +506,11 @@ export class EventsService {
 						});
 					} else {
 						// Check if user is registered (has name or profile photo or push tokens)
-						isRegisteredUser = !!(user.name.trim() || user.profilePhotoUrl || user._count.pushTokens > 0);
+						isRegisteredUser = !!(
+							user.name.trim() ||
+							user.profilePhotoUrl ||
+							user._count.pushTokens > 0
+						);
 					}
 
 					// Check if invitation already exists
@@ -745,6 +653,114 @@ export class EventsService {
 			return {
 				success: false,
 				error: 'Failed to send invitations',
+			};
+		}
+	}
+
+	async getAttendingEvents(
+		userId: string,
+		page: number = 1,
+		pageSize: number = 10,
+		status?: EventStatus,
+	): Promise<GetAttendingEventsResponse> {
+		try {
+			// Build where clause for accepted invitations
+			const whereClause: any = {
+				invitedUserId: userId,
+				status: InvitationStatus.ACCEPTED,
+			};
+
+			// Filter by event status - no need for includePast since status determines if event is past
+			const eventWhereClause: any = {};
+			if (status) {
+				eventWhereClause.status = status;
+			} else {
+				// Default: exclude completed and cancelled events (these are "past" events)
+				eventWhereClause.status = {
+					notIn: [EventStatus.COMPLETED, EventStatus.CANCELLED],
+				};
+			}
+
+			if (Object.keys(eventWhereClause).length > 0) {
+				whereClause.event = eventWhereClause;
+			}
+
+			// Get total count for pagination
+			const total = await prisma.invitation.count({
+				where: whereClause,
+			});
+
+			// Calculate pagination
+			const pagination = calculatePagination(page, pageSize, total);
+
+			// Get attending events with detailed data
+			const invitations = await prisma.invitation.findMany({
+				where: whereClause,
+				include: {
+					event: {
+						include: {
+							creator: {
+								select: {
+									name: true,
+									profilePhotoUrl: true,
+								},
+							},
+							_count: {
+								select: {
+									invitations: {
+										where: {
+											status: InvitationStatus.ACCEPTED,
+										},
+									},
+								},
+							},
+						},
+					},
+				},
+				orderBy: {
+					event: {
+						startDate: 'asc',
+					},
+				},
+				skip: pagination.skip,
+				take: pagination.take,
+			});
+
+			return {
+				success: true,
+				events: invitations.map((invitation) => ({
+					id: invitation.event.id,
+					title: invitation.event.title,
+					description: invitation.event.description,
+					startDate: invitation.event.startDate.toISOString(),
+					endDate: invitation.event.endDate?.toISOString() ?? null,
+					locationName: invitation.event.locationName,
+					country: invitation.event.country,
+					coverPhotoUrl: invitation.event.coverPhotoUrl,
+					status: invitation.event.status as EventStatus,
+					host: {
+						name: invitation.event.creator.name,
+						profilePhotoUrl: invitation.event.creator.profilePhotoUrl,
+					},
+					attendanceInfo: {
+						acceptedAt: invitation.respondedAt!.toISOString(),
+						totalAttendees: invitation.event._count.invitations,
+					},
+				})),
+				pagination,
+			};
+		} catch (error) {
+			logger.error('Error getting attending events', {
+				userId,
+				page,
+				pageSize,
+				status,
+				error,
+			});
+
+			return {
+				success: false,
+				error: 'Failed to get attending events',
 			};
 		}
 	}

@@ -111,7 +111,7 @@ export interface CreateEventResponse {
 	error?: string;
 }
 
-export interface GetUserEventsResponse {
+export interface GetHostedEventsResponse {
 	success: boolean;
 	events?: EventListItem[];
 	pagination?: Pagination;
@@ -124,27 +124,6 @@ export interface GetEventDetailsResponse {
 	error?: string;
 }
 
-// Invitation with event data
-export interface EventInvitation {
-	id: string;
-	status: InvitationStatus;
-	respondedAt: string | null;
-	createdAt: string;
-	inviter: {
-		id: string;
-		name: string;
-		profilePhotoUrl: string | null;
-	};
-	event: EventListItem;
-}
-
-// Response for user invitations with optional status filter
-export interface GetUserInvitationsResponse {
-	success: boolean;
-	invitations?: EventInvitation[];
-	pagination?: Pagination;
-	error?: string;
-}
 
 // Send invitations types
 export interface SendInvitationsRequest {
@@ -188,5 +167,59 @@ export interface RespondToInvitationResponse {
 		status: InvitationStatus;
 		respondedAt: string;
 	};
+	error?: string;
+}
+
+// Invitation list types (for invitation management)
+export interface InvitationListItem {
+	id: string;
+	status: InvitationStatus;
+	respondedAt: string | null;
+	createdAt: string;
+	inviter: {
+		name: string;
+		profilePhotoUrl: string | null;
+	};
+	event: {
+		id: string;
+		title: string;
+		startDate: string;
+		locationName: string | null;
+		coverPhotoUrl: string | null;
+	};
+}
+
+export interface GetInvitationsResponse {
+	success: boolean;
+	invitations?: InvitationListItem[];
+	pagination?: Pagination;
+	error?: string;
+}
+
+// Attending events types (for schedule/calendar view)
+export interface AttendingEventItem {
+	id: string;
+	title: string;
+	description: string | null;
+	startDate: string;
+	endDate: string | null;
+	locationName: string | null;
+	country: string | null;
+	coverPhotoUrl: string | null;
+	status: EventStatus;
+	host: {
+		name: string;
+		profilePhotoUrl: string | null;
+	};
+	attendanceInfo: {
+		acceptedAt: string;
+		totalAttendees: number;
+	};
+}
+
+export interface GetAttendingEventsResponse {
+	success: boolean;
+	events?: AttendingEventItem[];
+	pagination?: Pagination;
 	error?: string;
 }
