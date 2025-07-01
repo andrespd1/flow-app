@@ -179,3 +179,14 @@ export interface SendInvitationsResponse {
 	};
 	error?: string;
 }
+
+// Respond to invitation types
+export interface RespondToInvitationResponse {
+	success: boolean;
+	invitation?: {
+		id: string;
+		status: InvitationStatus;
+		respondedAt: string;
+	};
+	error?: string;
+}

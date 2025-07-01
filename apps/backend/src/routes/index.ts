@@ -3,12 +3,14 @@ import { prisma } from '@config/db-client';
 import authRoutes from './authRoute';
 import photoPromptsRoutes from './photoPromptsRoute';
 import eventsRoutes from './eventsRoute';
+import invitationsRoutes from './invitationsRoute';
 
 const router = Router();
 
 router.use('/auth', authRoutes);
 router.use('/photo-prompts', photoPromptsRoutes);
 router.use('/events', eventsRoutes);
+router.use('/invitations', invitationsRoutes);
 
 router.get('/health', async (_req: Request, res: Response) => {
 	let dbStatus;
