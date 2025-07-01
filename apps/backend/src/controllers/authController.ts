@@ -78,7 +78,7 @@ export class AuthController {
 		next: NextFunction,
 	): Promise<void> {
 		try {
-			const { name } = req.body as CompleteProfileRequestBody;
+			const { name, language } = req.body as CompleteProfileRequestBody;
 
 			if (!req.user) {
 				res.status(401).json({
@@ -96,7 +96,15 @@ export class AuthController {
 				return;
 			}
 
-			const result = await authService.completeProfile(req.user.userId, name);
+			if (!language) {
+				res.status(400).json({
+					success: false,
+					error: 'Language is required',
+				});
+				return;
+			}
+
+			const result = await authService.completeProfile(req.user.userId, name, language);
 
 			if (result.success) {
 				res.status(200).json(result);

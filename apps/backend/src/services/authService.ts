@@ -2,6 +2,7 @@ import jwt from 'jsonwebtoken';
 import { prisma } from '@config/db-client';
 import logger from '@config/logger';
 import { sendOTP, validateOTP } from '@config/twilio-verifier';
+import { validatePhoneNumber, validateLanguageCode } from '@utilities';
 import type {
 	OTPChannel,
 	SendOTPResponse,
@@ -17,44 +18,13 @@ if (!JWT_SECRET) {
 }
 
 export class AuthService {
-	private validatePhoneNumber(phoneNumber: string): { isValid: boolean; error?: string } {
-		if (!phoneNumber) {
-			return { isValid: false, error: 'Phone number is required' };
-		}
-
-		// Must start with +
-		if (!phoneNumber.startsWith('+')) {
-			return { isValid: false, error: 'Phone number must include country calling code (e.g., +57310769170)' };
-		}
-
-		// Remove + for further validation
-		const numberWithoutPlus = phoneNumber.slice(1);
-
-		// Must contain only digits after +
-		if (!/^\d+$/.test(numberWithoutPlus)) {
-			return { isValid: false, error: 'Phone number can only contain digits after the + symbol' };
-		}
-
-		// Must be between 8 and 15 digits (international standard)
-		if (numberWithoutPlus.length < 8 || numberWithoutPlus.length > 15) {
-			return { isValid: false, error: 'Phone number must be between 8 and 15 digits long' };
-		}
-
-		// Valid country codes start with 1-9 (no country code starts with 0)
-		if (numberWithoutPlus.startsWith('0')) {
-			return { isValid: false, error: 'Invalid country calling code' };
-		}
-
-		return { isValid: true };
-	}
-
 	async sendOTP(
 		phoneNumber: string,
 		channel: OTPChannel,
 	): Promise<SendOTPResponse> {
 		try {
 			// Validate phone number format
-			const validation = this.validatePhoneNumber(phoneNumber);
+			const validation = validatePhoneNumber(phoneNumber);
 			if (!validation.isValid) {
 				return {
 					success: false,
@@ -115,7 +85,7 @@ export class AuthService {
 	): Promise<VerifyOTPResponse> {
 		try {
 			// Validate phone number format
-			const validation = this.validatePhoneNumber(phoneNumber);
+			const validation = validatePhoneNumber(phoneNumber);
 			if (!validation.isValid) {
 				return {
 					success: false,
@@ -213,6 +183,7 @@ export class AuthService {
 	async completeProfile(
 		userId: string,
 		name: string,
+		language: string,
 	): Promise<CompleteProfileResponse> {
 		try {
 			const trimmedName = name.trim();
@@ -221,6 +192,15 @@ export class AuthService {
 				return {
 					success: false,
 					error: 'Name is required',
+				};
+			}
+
+			// Validate language code
+			const languageValidation = validateLanguageCode(language);
+			if (!languageValidation.isValid) {
+				return {
+					success: false,
+					error: languageValidation.error!,
 				};
 			}
 
@@ -265,7 +245,10 @@ export class AuthService {
 
 			const updatedUser = await prisma.user.update({
 				where: { id: userId },
-				data: { name: trimmedName },
+				data: { 
+					name: trimmedName,
+					language: language.trim(),
+				},
 			});
 
 			logger.info('User profile completed', {

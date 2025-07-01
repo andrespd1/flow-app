@@ -6,7 +6,7 @@ const globalForPrisma = globalThis as unknown as { prisma: PrismaClient };
 export const prisma =
 	globalForPrisma.prisma ?? new PrismaClient({ errorFormat: 'pretty' });
 
-if (process.env.NODE_ENV !== 'prd') globalForPrisma.prisma = prisma;
+if (process.env.CURRENT_ENV !== 'production') globalForPrisma.prisma = prisma;
 
 export async function connectDbWithRetry(maxRetries = 5, delayMs = 2000) {
 	for (let attempt = 1; attempt <= maxRetries; attempt++) {

@@ -145,3 +145,37 @@ export interface GetUserInvitationsResponse {
 	pagination?: Pagination;
 	error?: string;
 }
+
+// Send invitations types
+export interface SendInvitationsRequest {
+	userIds?: string[]; // Registered users to invite
+	phoneNumbers?: string[]; // Unregistered users to invite via phone/SMS
+}
+
+export interface SendInvitationsResponse {
+	success: boolean;
+	results?: {
+		registeredUsers: {
+			total: number;
+			successful: number;
+			failed: number;
+			details: {
+				userId: string;
+				success: boolean;
+				error?: string;
+			}[];
+		};
+		phoneNumbers: {
+			total: number;
+			successful: number;
+			failed: number;
+			details: {
+				phoneNumber: string;
+				success: boolean;
+				error?: string;
+				userCreated?: boolean; // If we created a user for this phone number
+			}[];
+		};
+	};
+	error?: string;
+}

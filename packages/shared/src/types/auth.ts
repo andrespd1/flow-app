@@ -13,6 +13,7 @@ export interface VerifyOTPRequestBody {
 
 export interface CompleteProfileRequestBody {
 	name: string;
+	language: string;
 }
 
 // Response types

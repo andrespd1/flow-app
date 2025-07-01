@@ -24,7 +24,7 @@ router.get('/health', async (_req: Request, res: Response) => {
 		status: 'ok',
 		timestamp: new Date().toISOString(),
 		uptime: process.uptime(),
-		environment: process.env.NODE_ENV ?? 'development',
+		environment: process.env.CURRENT_ENV ?? 'development',
 		version: process.env.npm_package_version ?? '1.0.0',
 		database: {
 			status: dbStatus,

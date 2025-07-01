@@ -9,7 +9,7 @@ import type {
 
 const accountSid = process.env.TWILIO_ACCOUNT_SID;
 const authToken = process.env.TWILIO_AUTH_TOKEN;
-const serviceSid = process.env.TWILIO_SERVICE_SID;
+const serviceSid = process.env.TWILIO_VERIFY_SERVICE_SID;
 
 if (!accountSid || !authToken || !serviceSid) {
 	throw new Error('Missing required Twilio environment variables');
@@ -97,6 +97,42 @@ export const validateOTP = async ({
 		return {
 			success: false,
 			error: error.message ?? 'Failed to validate OTP',
+		};
+	}
+};
+
+export const sendSMS = async (
+	to: string,
+	body: string,
+): Promise<{ success: boolean; error?: string }> => {
+	try {
+		logger.info('Sending SMS', {
+			to: to.replace(/\d(?=\d{4})/g, '*'),
+			bodyLength: body.length,
+		});
+
+		await client.messages.create({
+			body,
+			messagingServiceSid: process.env.TWILIO_MESSAGING_SERVICE_SID,
+			to,
+		});
+
+		logger.info('SMS sent successfully', {
+			to: to.replace(/\d(?=\d{4})/g, '*'),
+		});
+
+		return { success: true };
+	} catch (error: any) {
+		logger.error('Failed to send SMS', {
+			error: error.message,
+			code: error.code,
+			status: error.status,
+			to: to.replace(/\d(?=\d{4})/g, '*'),
+		});
+
+		return {
+			success: false,
+			error: error.message ?? 'Failed to send SMS',
 		};
 	}
 };
