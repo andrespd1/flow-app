@@ -16,6 +16,12 @@ export interface CompleteProfileRequestBody {
 	language: string;
 }
 
+export interface UpdateProfileRequestBody {
+	name?: string;
+	profilePhotoUrl?: string;
+	language?: string;
+}
+
 // Response types
 export interface SendOTPResponse {
 	success: boolean;
@@ -43,6 +49,21 @@ export interface CompleteProfileResponse {
 		phoneNumber: string;
 		name: string;
 		profilePhotoUrl: string | null;
+	};
+	error?: string;
+}
+
+export interface UpdateProfileResponse {
+	success: boolean;
+	user?: {
+		id: string;
+		phoneNumber: string;
+		name: string;
+		profilePhotoUrl: string | null;
+		language: string | null;
+		hasCompletedProfile: boolean;
+		createdAt: string;
+		updatedAt: string;
 	};
 	error?: string;
 }

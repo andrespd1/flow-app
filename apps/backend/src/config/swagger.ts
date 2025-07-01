@@ -302,6 +302,49 @@ const options: swaggerJSDoc.Options = {
 						'attendanceInfo',
 					],
 				},
+				User: {
+					type: 'object',
+					properties: {
+						id: {
+							type: 'string',
+							example: 'usr_123456',
+						},
+						phoneNumber: {
+							type: 'string',
+							example: '+1234567890',
+						},
+						name: {
+							type: 'string',
+							example: 'John Doe',
+						},
+						profilePhotoUrl: {
+							type: 'string',
+							nullable: true,
+							example: 'https://example.com/avatar.jpg',
+						},
+						language: {
+							type: 'string',
+							nullable: true,
+							example: 'en',
+						},
+						hasCompletedProfile: {
+							type: 'boolean',
+							description: 'Whether the user has completed their profile setup',
+							example: true,
+						},
+						createdAt: {
+							type: 'string',
+							format: 'date-time',
+							example: '2024-07-01T09:00:00.000Z',
+						},
+						updatedAt: {
+							type: 'string',
+							format: 'date-time',
+							example: '2024-07-01T09:00:00.000Z',
+						},
+					},
+					required: ['id', 'phoneNumber', 'name', 'hasCompletedProfile', 'createdAt', 'updatedAt'],
+				},
 			},
 		},
 		security: [

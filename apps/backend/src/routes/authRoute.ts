@@ -148,7 +148,7 @@ router.post('/verify-otp', AuthController.verifyOTP);
  *               language:
  *                 type: string
  *                 description: User's preferred language code
- *                 example: "en"
+ *                 example: "en-US"
  *             required:
  *               - name
  *     responses:
@@ -192,6 +192,113 @@ router.post('/verify-otp', AuthController.verifyOTP);
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
-router.post('/complete-profile', authenticateToken, AuthController.completeProfile);
+router.post(
+	'/complete-profile',
+	authenticateToken,
+	AuthController.completeProfile,
+);
+
+/**
+ * @swagger
+ * /api/auth/me:
+ *   get:
+ *     summary: Get current user information
+ *     description: Retrieve detailed information about the currently authenticated user
+ *     tags: [Authentication]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: User information retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 user:
+ *                   $ref: '#/components/schemas/User'
+ *       401:
+ *         description: Authentication required
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       404:
+ *         description: User not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+router.get('/me', authenticateToken, AuthController.getCurrentUser);
+
+/**
+ * @swagger
+ * /api/auth/profile:
+ *   put:
+ *     summary: Update user profile
+ *     description: Update the authenticated user's profile information (name, profile photo, language)
+ *     tags: [Authentication]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               name:
+ *                 type: string
+ *                 description: User's full name (2-50 characters, letters and spaces only)
+ *                 example: "John Doe"
+ *               profilePhotoUrl:
+ *                 type: string
+ *                 nullable: true
+ *                 description: URL to user's profile photo (use null or empty string to remove)
+ *                 example: "https://example.com/avatar.jpg"
+ *               language:
+ *                 type: string
+ *                 nullable: true
+ *                 description: User's preferred language code (use null or empty string to remove)
+ *                 example: "en"
+ *             minProperties: 1
+ *             additionalProperties: false
+ *     responses:
+ *       200:
+ *         description: Profile updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 user:
+ *                   $ref: '#/components/schemas/User'
+ *       400:
+ *         description: Invalid request data or validation error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       401:
+ *         description: Authentication required
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       404:
+ *         description: User not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+router.put('/profile', authenticateToken, AuthController.updateProfile);
 
 export default router;

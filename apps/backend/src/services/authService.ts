@@ -8,6 +8,8 @@ import type {
 	SendOTPResponse,
 	VerifyOTPResponse,
 	CompleteProfileResponse,
+	UpdateProfileRequestBody,
+	UpdateProfileResponse,
 } from '@flow/shared';
 
 const JWT_SECRET = process.env.JWT_SECRET ?? '';
@@ -274,6 +276,170 @@ export class AuthService {
 			return {
 				success: false,
 				error: 'Failed to complete profile',
+			};
+		}
+	}
+
+	async getCurrentUser(userId: string) {
+		try {
+			const user = await prisma.user.findUnique({
+				where: { id: userId },
+				select: {
+					id: true,
+					phoneNumber: true,
+					name: true,
+					profilePhotoUrl: true,
+					language: true,
+					createdAt: true,
+					updatedAt: true,
+				},
+			});
+
+			if (!user) {
+				return {
+					success: false,
+					error: 'User not found',
+				};
+			}
+
+			return {
+				success: true,
+				user: {
+					id: user.id,
+					phoneNumber: user.phoneNumber,
+					name: user.name,
+					profilePhotoUrl: user.profilePhotoUrl,
+					language: user.language,
+					hasCompletedProfile: !!(user.name && user.name.trim()),
+					createdAt: user.createdAt.toISOString(),
+					updatedAt: user.updatedAt.toISOString(),
+				},
+			};
+		} catch (error: any) {
+			logger.error('Error in getCurrentUser service', {
+				error: error.message,
+				userId,
+			});
+
+			return {
+				success: false,
+				error: 'Failed to get user information',
+			};
+		}
+	}
+
+	async updateProfile(
+		userId: string,
+		updateData: UpdateProfileRequestBody,
+	): Promise<UpdateProfileResponse> {
+		try {
+			const { name, profilePhotoUrl, language } = updateData;
+
+			// Validate inputs if provided
+			const updateFields: any = {};
+
+			if (name !== undefined) {
+				const trimmedName = name.trim();
+				if (trimmedName.length < 2) {
+					return {
+						success: false,
+						error: 'Name must be at least 2 characters long',
+					};
+				}
+				if (trimmedName.length > 50) {
+					return {
+						success: false,
+						error: 'Name must be less than 50 characters',
+					};
+				}
+				if (!/^[a-zA-Z\s\u00C0-\u017F\u1E00-\u1EFF]+$/.test(trimmedName)) {
+					return {
+						success: false,
+						error: 'Name can only contain letters and spaces',
+					};
+				}
+				updateFields.name = trimmedName;
+			}
+
+			if (profilePhotoUrl !== undefined) {
+				// Allow null or empty string to clear the photo
+				if (profilePhotoUrl && profilePhotoUrl.trim()) {
+					const trimmedUrl = profilePhotoUrl.trim();
+					try {
+						new URL(trimmedUrl);
+						updateFields.profilePhotoUrl = trimmedUrl;
+					} catch {
+						return {
+							success: false,
+							error: 'Invalid profile photo URL format',
+						};
+					}
+				} else {
+					updateFields.profilePhotoUrl = null;
+				}
+			}
+
+			if (language !== undefined) {
+				if (language && language.trim()) {
+					const validation = validateLanguageCode(language.trim());
+					if (!validation.isValid) {
+						return {
+							success: false,
+							error: validation.error!,
+						};
+					}
+					updateFields.language = language.trim();
+				} else {
+					updateFields.language = null;
+				}
+			}
+
+			// Check if user exists
+			const existingUser = await prisma.user.findUnique({
+				where: { id: userId },
+			});
+
+			if (!existingUser) {
+				return {
+					success: false,
+					error: 'User not found',
+				};
+			}
+
+			// Update user
+			const updatedUser = await prisma.user.update({
+				where: { id: userId },
+				data: updateFields,
+			});
+
+			logger.info('User profile updated', {
+				userId,
+				updatedFields: Object.keys(updateFields),
+			});
+
+			return {
+				success: true,
+				user: {
+					id: updatedUser.id,
+					phoneNumber: updatedUser.phoneNumber,
+					name: updatedUser.name,
+					profilePhotoUrl: updatedUser.profilePhotoUrl,
+					language: updatedUser.language,
+					hasCompletedProfile: !!(updatedUser.name && updatedUser.name.trim()),
+					createdAt: updatedUser.createdAt.toISOString(),
+					updatedAt: updatedUser.updatedAt.toISOString(),
+				},
+			};
+		} catch (error: any) {
+			logger.error('Error in updateProfile service', {
+				error: error.message,
+				userId,
+				updateData,
+			});
+
+			return {
+				success: false,
+				error: 'Failed to update profile',
 			};
 		}
 	}
