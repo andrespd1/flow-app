@@ -3,6 +3,7 @@ import logger from '@config/logger';
 import { InvitationStatus } from '@flow/shared';
 import type { RespondToInvitationResponse, GetInvitationsResponse } from '@flow/shared';
 import { calculatePagination } from '@utilities';
+import { INVITATION_ERRORS, OPERATION_ERRORS } from '@constants/messages';
 
 export class InvitationsService {
 	async getInvitations(
@@ -14,6 +15,7 @@ export class InvitationsService {
 	): Promise<GetInvitationsResponse> {
 		try {
 			// Build where clause
+			logger.debug('Getting invitations for user', { userId, page, pageSize, status, includePast });
 			const whereClause: any = { invitedUserId: userId };
 			if (status) {
 				whereClause.status = status;
@@ -94,7 +96,7 @@ export class InvitationsService {
 
 			return {
 				success: false,
-				error: 'Failed to get invitations',
+				error: OPERATION_ERRORS.FAILED_TO_GET,
 			};
 		}
 	}
@@ -106,7 +108,7 @@ export class InvitationsService {
 	): Promise<RespondToInvitationResponse> {
 		try {
 			// Find the invitation and verify it belongs to the authenticated user
-			logger.info(userId);
+			logger.debug('Processing invitation response', { invitationId, response, userId });
 			const invitation = await prisma.invitation.findFirst({
 				where: {
 					id: invitationId,
@@ -115,10 +117,10 @@ export class InvitationsService {
 			});
 
 			if (!invitation) {
+				logger.warn('User attempted to respond to non-existent or unauthorized invitation', { invitationId, userId });
 				return {
 					success: false,
-					error:
-						'Invitation not found or you are not authorized to respond to it',
+					error: INVITATION_ERRORS.NOT_FOUND,
 				};
 			}
 
@@ -158,7 +160,7 @@ export class InvitationsService {
 
 			return {
 				success: false,
-				error: 'Failed to respond to invitation',
+				error: OPERATION_ERRORS.FAILED_TO_UPDATE,
 			};
 		}
 	}

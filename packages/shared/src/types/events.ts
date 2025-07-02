@@ -214,5 +214,11 @@ export interface AttendingEventItem {
 export interface GetAttendingEventsResponse extends BaseResponse {
 	events?: AttendingEventItem[];
 	pagination?: Pagination;
-	error?: string;
+}
+
+// Delete/Remove event response
+export interface DeleteEventResponse extends BaseResponse {
+	message?: string;
+	isCreatorDeletion?: boolean;
+	actionTaken?: 'deleted' | 'cancelled' | 'removed';
 }

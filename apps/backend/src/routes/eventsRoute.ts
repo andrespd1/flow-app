@@ -496,4 +496,67 @@ router.post('/:eventId/invite', authenticateToken, EventsController.sendInvitati
  */
 router.patch('/:eventId', authenticateToken, EventsController.updateEvent);
 
+/**
+ * @swagger
+ * /api/events/{eventId}:
+ *   delete:
+ *     summary: Delete or remove an event
+ *     description: |
+ *       For event creators: Soft deletes the event (preserves attendee data)
+ *       For participants: Removes event from their gallery (hides from their view)
+ *       Event data is preserved for other participants who haven't removed it
+ *     tags: [Events]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: eventId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: The event ID to delete/remove
+ *         example: evt_123456
+ *     responses:
+ *       200:
+ *         description: Event deleted/removed successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: "Event removed from your gallery"
+ *                 isCreatorDeletion:
+ *                   type: boolean
+ *                   description: Whether this was a creator deletion vs participant removal
+ *                   example: false
+ *                 actionTaken:
+ *                   type: string
+ *                   enum: [deleted, cancelled, removed]
+ *                   example: "removed"
+ *       401:
+ *         description: Authentication required
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       403:
+ *         description: Not authorized to delete/remove this event
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       404:
+ *         description: Event not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+router.delete('/:eventId', authenticateToken, EventsController.deleteEvent);
+
 export default router;

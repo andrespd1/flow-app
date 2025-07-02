@@ -11,6 +11,12 @@ import type {
 	UpdateProfileRequestBody,
 	UpdateProfileResponse,
 } from '@flow/shared';
+import {
+	AUTH_ERRORS,
+	USER_ERRORS,
+	SUCCESS_MESSAGES,
+	OPERATION_ERRORS,
+} from '@constants/messages';
 
 const JWT_SECRET = process.env.JWT_SECRET ?? '';
 const JWT_EXPIRES_IN = (process.env.JWT_EXPIRES_IN ?? '90d') as any;
@@ -60,7 +66,7 @@ export class AuthService {
 
 				return {
 					success: true,
-					message: 'OTP sent successfully',
+					message: SUCCESS_MESSAGES.OTP_SENT,
 				};
 			} else {
 				return {
@@ -76,7 +82,7 @@ export class AuthService {
 
 			return {
 				success: false,
-				error: 'Failed to send OTP',
+				error: OPERATION_ERRORS.FAILED_TO_SEND,
 			};
 		}
 	}
@@ -107,7 +113,7 @@ export class AuthService {
 			if (!result.success) {
 				return {
 					success: false,
-					error: result.error ?? 'Invalid verification code',
+					error: result.error ?? AUTH_ERRORS.INVALID_VERIFICATION_CODE,
 				};
 			}
 
@@ -177,7 +183,7 @@ export class AuthService {
 
 			return {
 				success: false,
-				error: 'Failed to verify OTP',
+				error: OPERATION_ERRORS.FAILED_TO_GET,
 			};
 		}
 	}
@@ -209,14 +215,14 @@ export class AuthService {
 			if (trimmedName.length < 2) {
 				return {
 					success: false,
-					error: 'Name must be at least 2 characters long',
+					error: USER_ERRORS.NAME_TOO_SHORT,
 				};
 			}
 
 			if (trimmedName.length > 50) {
 				return {
 					success: false,
-					error: 'Name must be less than 50 characters',
+					error: USER_ERRORS.NAME_TOO_LONG,
 				};
 			}
 
@@ -241,13 +247,13 @@ export class AuthService {
 			if (user.name && user.name.trim() !== '') {
 				return {
 					success: false,
-					error: 'Profile already completed',
+					error: AUTH_ERRORS.PROFILE_ALREADY_COMPLETED,
 				};
 			}
 
 			const updatedUser = await prisma.user.update({
 				where: { id: userId },
-				data: { 
+				data: {
 					name: trimmedName,
 					language: language.trim(),
 				},
@@ -311,7 +317,7 @@ export class AuthService {
 					name: user.name,
 					profilePhotoUrl: user.profilePhotoUrl,
 					language: user.language,
-					hasCompletedProfile: !!(user.name && user.name.trim()),
+					hasCompletedProfile: !!user.name?.trim(),
 					isDeleted: !!user.deletedAt,
 					createdAt: user.createdAt.toISOString(),
 					updatedAt: user.updatedAt.toISOString(),
@@ -365,7 +371,7 @@ export class AuthService {
 
 			if (profilePhotoUrl !== undefined) {
 				// Allow null or empty string to clear the photo
-				if (profilePhotoUrl && profilePhotoUrl.trim()) {
+				if (profilePhotoUrl?.trim()) {
 					const trimmedUrl = profilePhotoUrl.trim();
 					try {
 						new URL(trimmedUrl);
@@ -382,7 +388,7 @@ export class AuthService {
 			}
 
 			if (language !== undefined) {
-				if (language && language.trim()) {
+				if (language?.trim()) {
 					const validation = validateLanguageCode(language.trim());
 					if (!validation.isValid) {
 						return {
@@ -427,7 +433,7 @@ export class AuthService {
 					name: updatedUser.name,
 					profilePhotoUrl: updatedUser.profilePhotoUrl,
 					language: updatedUser.language,
-					hasCompletedProfile: !!(updatedUser.name && updatedUser.name.trim()),
+					hasCompletedProfile: !!updatedUser.name?.trim(),
 					createdAt: updatedUser.createdAt.toISOString(),
 					updatedAt: updatedUser.updatedAt.toISOString(),
 				},
@@ -462,9 +468,12 @@ export class AuthService {
 			}
 
 			if (existingUser.deletedAt) {
+				logger.debug('Delete account attempted on already deleted account', {
+					userId,
+				});
 				return {
 					success: false,
-					error: 'Account is already deleted',
+					error: AUTH_ERRORS.ACCOUNT_ALREADY_DELETED,
 				};
 			}
 
@@ -481,7 +490,7 @@ export class AuthService {
 
 			return {
 				success: true,
-				message: 'Account deleted successfully',
+				message: SUCCESS_MESSAGES.ACCOUNT_DELETED,
 			};
 		} catch (error: any) {
 			logger.error('Error in deleteAccount service', {
@@ -491,7 +500,7 @@ export class AuthService {
 
 			return {
 				success: false,
-				error: 'Failed to delete account',
+				error: OPERATION_ERRORS.FAILED_TO_DELETE,
 			};
 		}
 	}

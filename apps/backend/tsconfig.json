@@ -35,6 +35,7 @@
 			"@utilities": ["src/utilities/index"],
 			"@enums/*": ["src/enums/*"],
 			"@app-types/*": ["src/types/*"],
+			"@constants/*": ["src/constants/*"],
 			"@flow/shared": ["../../packages/shared/src/index"]
 		}
 	},

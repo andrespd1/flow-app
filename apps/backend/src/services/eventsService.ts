@@ -1,6 +1,7 @@
 import { prisma } from '@config/db-client';
 import logger from '@config/logger';
 import { EventVisibility, EventStatus, InvitationStatus } from '@flow/shared';
+import { EVENT_ERRORS, USER_ERRORS, OPERATION_ERRORS } from '@constants/messages';
 import type {
 	CreateEventRequestBody,
 	EventResponse,
@@ -11,6 +12,7 @@ import type {
 	SendInvitationsRequest,
 	SendInvitationsResponse,
 	UpdateEventRequestBody,
+	DeleteEventResponse,
 } from '@flow/shared';
 import { weatherService } from './weatherService';
 import { reverseGeocode } from '@config/openweathermap';
@@ -37,16 +39,18 @@ export class EventsService {
 			} = eventData;
 
 			if (!title.trim()) {
+				logger.debug('Event creation failed: empty title', { userId });
 				return {
 					success: false,
-					error: 'Event title is required',
+					error: EVENT_ERRORS.TITLE_REQUIRED,
 				};
 			}
 
 			if (title.trim().length > 100) {
+				logger.debug('Event creation failed: title too long', { userId, titleLength: title.trim().length });
 				return {
 					success: false,
-					error: 'Event title must be less than 100 characters',
+					error: EVENT_ERRORS.TITLE_TOO_LONG,
 				};
 			}
 
@@ -59,9 +63,10 @@ export class EventsService {
 			}
 
 			if (startDateTime < new Date()) {
+				logger.debug('Event creation failed: past start date', { userId, startDate });
 				return {
 					success: false,
-					error: 'Event start date must be in the future',
+					error: EVENT_ERRORS.START_DATE_FUTURE,
 				};
 			}
 
@@ -88,9 +93,10 @@ export class EventsService {
 			});
 
 			if (!user) {
+				logger.warn('Event creation attempted by non-existent user', { userId });
 				return {
 					success: false,
-					error: 'User not found',
+					error: USER_ERRORS.NOT_FOUND,
 				};
 			}
 
@@ -318,9 +324,10 @@ export class EventsService {
 			}
 
 			if (event.creatorId !== inviterUserId) {
+				logger.warn('Non-creator attempted to send invitations', { eventId, inviterUserId, actualCreatorId: event.creatorId });
 				return {
 					success: false,
-					error: 'Only the event creator can send invitations',
+					error: EVENT_ERRORS.ONLY_CREATOR_CAN_INVITE,
 				};
 			}
 
@@ -653,7 +660,7 @@ export class EventsService {
 
 			return {
 				success: false,
-				error: 'Failed to send invitations',
+				error: OPERATION_ERRORS.FAILED_TO_SEND,
 			};
 		}
 	}
@@ -761,7 +768,7 @@ export class EventsService {
 
 			return {
 				success: false,
-				error: 'Failed to get attending events',
+				error: OPERATION_ERRORS.FAILED_TO_GET,
 			};
 		}
 	}
@@ -778,16 +785,18 @@ export class EventsService {
 			});
 
 			if (!existingEvent) {
+				logger.debug('Update attempted on non-existent event', { eventId, userId });
 				return {
 					success: false,
-					error: 'Event not found',
+					error: EVENT_ERRORS.NOT_FOUND,
 				};
 			}
 
 			if (existingEvent.creatorId !== userId) {
+				logger.warn('Non-creator attempted to update event', { eventId, userId, actualCreatorId: existingEvent.creatorId });
 				return {
 					success: false,
-					error: 'Not authorized to update this event',
+					error: EVENT_ERRORS.NOT_AUTHORIZED,
 				};
 			}
 
@@ -796,18 +805,19 @@ export class EventsService {
 				existingEvent.status === EventStatus.CANCELLED ||
 				existingEvent.status === EventStatus.COMPLETED
 			) {
+				logger.debug('Update attempted on completed/cancelled event', { eventId, userId, status: existingEvent.status });
 				return {
 					success: false,
-					error: 'Cannot update cancelled or completed events',
+					error: EVENT_ERRORS.CANNOT_UPDATE_CANCELLED,
 				};
 			}
 
 			// Business Rule: Can't update status to CANCELLED (only via delete endpoint)
 			if (updateData.status === EventStatus.CANCELLED) {
+				logger.debug('Attempted to set status to cancelled via update', { eventId, userId });
 				return {
 					success: false,
-					error:
-						'Cannot set status to cancelled. Use delete endpoint to cancel events',
+					error: EVENT_ERRORS.CANNOT_SET_CANCELLED,
 				};
 			}
 
@@ -816,9 +826,10 @@ export class EventsService {
 				updateData.status === EventStatus.DRAFT &&
 				existingEvent.status !== EventStatus.DRAFT
 			) {
+				logger.debug('Attempted to revert published event to draft', { eventId, userId, currentStatus: existingEvent.status });
 				return {
 					success: false,
-					error: 'Cannot change published event back to draft status',
+					error: EVENT_ERRORS.CANNOT_REVERT_TO_DRAFT,
 				};
 			}
 
@@ -834,15 +845,17 @@ export class EventsService {
 			// Validate title if provided
 			if (updateData.title !== undefined) {
 				if (!updateData.title.trim()) {
+					logger.debug('Update failed: empty title provided', { eventId, userId });
 					return {
 						success: false,
-						error: 'Event title cannot be empty',
+						error: EVENT_ERRORS.TITLE_REQUIRED,
 					};
 				}
 				if (updateData.title.trim().length > 100) {
+					logger.debug('Update failed: title too long', { eventId, userId, titleLength: updateData.title.trim().length });
 					return {
 						success: false,
-						error: 'Event title must be less than 100 characters',
+						error: EVENT_ERRORS.TITLE_TOO_LONG,
 					};
 				}
 				processedData.title = updateData.title.trim();
@@ -1023,7 +1036,7 @@ export class EventsService {
 
 			return {
 				success: false,
-				error: 'Failed to update event',
+				error: OPERATION_ERRORS.FAILED_TO_UPDATE,
 			};
 		}
 	}
@@ -1091,6 +1104,232 @@ export class EventsService {
 		} else {
 			const lastField = fields.pop();
 			return `${fields.join(', ')}, and ${lastField}`;
+		}
+	}
+
+	async deleteOrRemoveEvent(
+		eventId: string,
+		userId: string,
+	): Promise<DeleteEventResponse> {
+		try {
+			const event = await prisma.event.findUnique({
+				where: { id: eventId },
+				select: {
+					id: true,
+					title: true,
+					creatorId: true,
+					status: true,
+					deletedAt: true,
+				},
+			});
+
+			if (!event) {
+				logger.debug('Delete/remove attempted on non-existent event', { eventId, userId });
+				return { success: false, error: EVENT_ERRORS.NOT_FOUND };
+			}
+
+			const isCreator = event.creatorId === userId;
+
+			if (isCreator) {
+				return await this.handleCreatorDeletion({
+				...event,
+				status: event.status as any
+			});
+			}
+
+			// Verify participant relationship
+			const invitation = await prisma.invitation.findFirst({
+				where: { eventId, invitedUserId: userId },
+			});
+
+			if (!invitation) {
+				logger.warn('User attempted to delete/remove event without invitation', { eventId, userId });
+				return { success: false, error: EVENT_ERRORS.NOT_AUTHORIZED };
+			}
+
+			return await this.handleParticipantRemoval({
+				...event,
+				status: event.status as any
+			}, userId);
+		} catch (error: any) {
+			logger.error('Error in deleteOrRemoveEvent', {
+				error: error.message,
+				eventId,
+				userId,
+			});
+
+			return { success: false, error: OPERATION_ERRORS.FAILED_TO_DELETE };
+		}
+	}
+
+	private async handleCreatorDeletion(event: {
+		id: string;
+		title: string;
+		creatorId: string;
+		status: EventStatus;
+		deletedAt: Date | null;
+	}): Promise<DeleteEventResponse> {
+		switch (event.status) {
+			case EventStatus.DRAFT:
+				await prisma.event.delete({ where: { id: event.id } });
+				
+				logger.info('Event hard deleted (DRAFT)', {
+					eventId: event.id,
+					title: event.title,
+				});
+				
+				return {
+					success: true,
+				};
+
+			case EventStatus.UPCOMING:
+				await prisma.event.update({
+					where: { id: event.id },
+					data: {
+						status: EventStatus.CANCELLED,
+						deletedAt: new Date(),
+					},
+				});
+
+				await this.sendEventCancellationNotifications(event.id, event.title);
+				
+				logger.info('Event cancelled (UPCOMING)', {
+					eventId: event.id,
+					title: event.title,
+				});
+				
+				return {
+					success: true,
+				};
+
+			case EventStatus.ACTIVE:
+				return {
+					success: false,
+					error: EVENT_ERRORS.CANNOT_DELETE_ONGOING,
+				};
+
+			case EventStatus.COMPLETED:
+			case EventStatus.CANCELLED:
+				await prisma.userEventRemoval.create({
+					data: {
+						userId: event.creatorId,
+						eventId: event.id,
+					},
+				});
+				
+				logger.info('Event removed from creator gallery', {
+					eventId: event.id,
+					title: event.title,
+					status: event.status,
+				});
+				
+				return {
+					success: true,
+				};
+
+			default:
+				return {
+					success: false,
+					error: EVENT_ERRORS.INVALID_STATUS_FOR_DELETION,
+				};
+		}
+	}
+
+	private async handleParticipantRemoval(event: {
+		id: string;
+		title: string;
+		creatorId: string;
+		status: EventStatus;
+		deletedAt: Date | null;
+	}, userId: string): Promise<DeleteEventResponse> {
+		switch (event.status) {
+			case EventStatus.UPCOMING:
+				return {
+					success: false,
+					error: EVENT_ERRORS.USE_REJECT_INVITATION,
+				};
+
+			case EventStatus.COMPLETED:
+				await prisma.$transaction([
+					prisma.userEventRemoval.create({
+						data: { userId, eventId: event.id },
+					}),
+					prisma.photoPrompt.updateMany({
+						where: {
+							userId,
+							eventId: event.id,
+							deletedAt: null,
+						},
+						data: {
+							deletedAt: new Date(),
+						},
+					}),
+				]);
+
+				logger.info('Event removed from participant gallery', {
+					eventId: event.id,
+					userId,
+					title: event.title,
+				});
+
+				return {
+					success: true,
+				};
+
+			default:
+				return {
+					success: false,
+					error: EVENT_ERRORS.CANNOT_REMOVE_EVENT,
+				};
+		}
+	}
+
+	private async sendEventCancellationNotifications(
+		eventId: string,
+		eventTitle: string,
+	): Promise<void> {
+		try {
+			// Get all invited users with PENDING or ACCEPTED status
+			const invitations = await prisma.invitation.findMany({
+				where: {
+					eventId,
+					status: { in: [InvitationStatus.PENDING, InvitationStatus.ACCEPTED] },
+				},
+				select: { invitedUserId: true },
+			});
+
+			if (invitations.length === 0) return;
+
+			// Send notification to each invited user
+			const notificationPromises = invitations.map((invitation) =>
+				prisma.notification.create({
+					data: {
+						userId: invitation.invitedUserId,
+						eventId,
+						type: 'EVENT_INVITE', // Could create new type EVENT_CANCELLED
+						title: `Event Cancelled`,
+						body: `"${eventTitle}" has been cancelled by the host`,
+						data: {
+							eventId,
+							reason: 'host_deleted',
+							updateType: 'event_cancelled',
+						},
+					},
+				}),
+			);
+
+			await Promise.all(notificationPromises);
+
+			logger.info('Event cancellation notifications sent', {
+				eventId,
+				recipientCount: invitations.length,
+			});
+		} catch (error: any) {
+			logger.error('Failed to send event cancellation notifications', {
+				error: error.message,
+				eventId,
+			});
+			// Don't throw - notification failure shouldn't fail the cancellation
 		}
 	}
 }

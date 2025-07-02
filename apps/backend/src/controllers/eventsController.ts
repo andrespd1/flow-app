@@ -292,4 +292,49 @@ export class EventsController {
 			next(error);
 		}
 	}
+
+	static async deleteEvent(
+		req: AuthenticatedRequest,
+		res: Response,
+		next: NextFunction,
+	): Promise<void> {
+		try {
+			const { eventId } = req.params;
+
+			if (!req.user) {
+				res.status(401).json({
+					success: false,
+					error: 'User not authenticated',
+				});
+				return;
+			}
+
+			if (!eventId) {
+				res.status(400).json({
+					success: false,
+					error: 'Event ID is required',
+				});
+				return;
+			}
+
+			const result = await eventsService.deleteOrRemoveEvent(
+				eventId,
+				req.user.userId,
+			);
+
+			if (result.success) {
+				res.status(200).json(result);
+			} else {
+				let statusCode = 400;
+				if (result.error?.includes('not found')) {
+					statusCode = 404;
+				} else if (result.error?.includes('not authorized')) {
+					statusCode = 403;
+				}
+				res.status(statusCode).json(result);
+			}
+		} catch (error) {
+			next(error);
+		}
+	}
 }

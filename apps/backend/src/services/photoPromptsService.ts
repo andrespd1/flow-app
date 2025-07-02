@@ -3,6 +3,7 @@ import logger from '@config/logger';
 import yaml from 'js-yaml';
 import { objectCamelToSnakeCase, shuffleArray } from '@utilities';
 import { prisma } from '@config/db-client';
+import { EVENT_ERRORS, OPERATION_ERRORS } from '@constants/messages';
 import type {
 	GeneratePromptsResponse,
 	DistributePromptsResponse,
@@ -53,9 +54,10 @@ export class PhotoPromptsService {
 			});
 
 			if (!event) {
+				logger.warn('Prompt generation attempted for non-existent event', { eventId });
 				return {
 					success: false,
-					error: 'Event not found',
+					error: EVENT_ERRORS.NOT_FOUND,
 				};
 			}
 
@@ -159,7 +161,7 @@ export class PhotoPromptsService {
 
 			return {
 				success: false,
-				error: error.message ?? 'Failed to generate photo prompts',
+				error: error.message ?? OPERATION_ERRORS.FAILED_TO_CREATE,
 			};
 		}
 	}
@@ -203,11 +205,12 @@ export class PhotoPromptsService {
 			});
 
 			if (!event) {
+				logger.warn('Prompt distribution attempted for non-existent event', { eventId });
 				return {
 					success: false,
 					createdPromptsCount: 0,
 					createdNotificationsCount: 0,
-					error: 'Event not found',
+					error: EVENT_ERRORS.NOT_FOUND,
 				};
 			}
 
