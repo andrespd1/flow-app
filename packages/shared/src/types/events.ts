@@ -1,5 +1,5 @@
 import { EventVisibility, EventStatus, InvitationStatus } from '../enums';
-import { Pagination } from './responses';
+import { BaseResponse, Pagination } from './responses';
 
 // Weather data interface
 export interface WeatherData {
@@ -97,24 +97,31 @@ export interface CreateEventRequestBody {
 	visibility?: EventVisibility;
 }
 
-// Response types
-export interface CreateEventResponse {
-	success: boolean;
-	event?: Event;
-	error?: string;
+export interface UpdateEventRequestBody {
+	title?: string;
+	description?: string;
+	startDate?: string;
+	endDate?: string;
+	locationName?: string;
+	locationLat?: number;
+	locationLng?: number;
+	coverPhotoUrl?: string;
+	visibility?: EventVisibility;
+	status?: EventStatus;
 }
 
-export interface GetHostedEventsResponse {
-	success: boolean;
+// Response types
+export interface EventResponse extends BaseResponse {
+	event?: Event;
+}
+
+export interface GetHostedEventsResponse extends BaseResponse {
 	events?: EventListItem[];
 	pagination?: Pagination;
-	error?: string;
 }
 
-export interface GetEventDetailsResponse {
-	success: boolean;
+export interface GetEventDetailsResponse extends BaseResponse {
 	event?: EventDetails;
-	error?: string;
 }
 
 
@@ -124,8 +131,7 @@ export interface SendInvitationsRequest {
 	phoneNumbers?: string[]; // Unregistered users to invite via phone/SMS
 }
 
-export interface SendInvitationsResponse {
-	success: boolean;
+export interface SendInvitationsResponse extends BaseResponse {
 	results?: {
 		registeredUsers: {
 			total: number;
@@ -149,18 +155,15 @@ export interface SendInvitationsResponse {
 			}[];
 		};
 	};
-	error?: string;
 }
 
 // Respond to invitation types
-export interface RespondToInvitationResponse {
-	success: boolean;
+export interface RespondToInvitationResponse extends BaseResponse {
 	invitation?: {
 		id: string;
 		status: InvitationStatus;
 		respondedAt: string;
 	};
-	error?: string;
 }
 
 // Invitation list types (for invitation management)
@@ -182,11 +185,9 @@ export interface InvitationListItem {
 	};
 }
 
-export interface GetInvitationsResponse {
-	success: boolean;
+export interface GetInvitationsResponse extends BaseResponse {
 	invitations?: InvitationListItem[];
 	pagination?: Pagination;
-	error?: string;
 }
 
 // Attending events types (for schedule/calendar view)
@@ -210,8 +211,7 @@ export interface AttendingEventItem {
 	};
 }
 
-export interface GetAttendingEventsResponse {
-	success: boolean;
+export interface GetAttendingEventsResponse extends BaseResponse {
 	events?: AttendingEventItem[];
 	pagination?: Pagination;
 	error?: string;

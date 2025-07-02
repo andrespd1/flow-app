@@ -390,4 +390,110 @@ router.post('/create', authenticateToken, EventsController.createEvent);
  */
 router.post('/:eventId/invite', authenticateToken, EventsController.sendInvitations);
 
+/**
+ * @swagger
+ * /api/events/{eventId}:
+ *   patch:
+ *     summary: Update event details
+ *     description: Update event information. Only the event creator can update their events. creatorId cannot be modified.
+ *     tags: [Events]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: eventId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: The event ID to update
+ *         example: evt_123456
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               title:
+ *                 type: string
+ *                 description: Event title
+ *                 example: "Updated Birthday Party"
+ *               description:
+ *                 type: string
+ *                 description: Event description
+ *                 example: "Come celebrate John's 30th birthday! Now with more cake!"
+ *               startDate:
+ *                 type: string
+ *                 format: date-time
+ *                 description: Event start date and time
+ *                 example: "2024-07-15T19:00:00.000Z"
+ *               endDate:
+ *                 type: string
+ *                 format: date-time
+ *                 description: Event end date and time
+ *                 example: "2024-07-15T23:00:00.000Z"
+ *               locationName:
+ *                 type: string
+ *                 description: Location name
+ *                 example: "Madison Square Park"
+ *               locationLat:
+ *                 type: number
+ *                 description: Location latitude
+ *                 example: 40.7424
+ *               locationLng:
+ *                 type: number
+ *                 description: Location longitude
+ *                 example: -73.9882
+ *               coverPhotoUrl:
+ *                 type: string
+ *                 description: URL to event cover photo
+ *                 example: "https://example.com/new-cover.jpg"
+ *               visibility:
+ *                 type: string
+ *                 enum: [PRIVATE, FRIENDS, PUBLIC]
+ *                 description: Event visibility setting
+ *               status:
+ *                 type: string
+ *                 enum: [DRAFT, UPCOMING, ACTIVE, COMPLETED, CANCELLED]
+ *                 description: Event status
+ *     responses:
+ *       200:
+ *         description: Event updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 event:
+ *                   $ref: '#/components/schemas/Event'
+ *       400:
+ *         description: Invalid request data
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       401:
+ *         description: Authentication required
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       403:
+ *         description: Not authorized to update this event
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       404:
+ *         description: Event not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+router.patch('/:eventId', authenticateToken, EventsController.updateEvent);
+
 export default router;

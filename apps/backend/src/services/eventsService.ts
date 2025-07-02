@@ -3,13 +3,14 @@ import logger from '@config/logger';
 import { EventVisibility, EventStatus, InvitationStatus } from '@flow/shared';
 import type {
 	CreateEventRequestBody,
-	CreateEventResponse,
+	EventResponse,
 	GetHostedEventsResponse,
 	GetEventDetailsResponse,
 	GetAttendingEventsResponse,
 	WeatherData,
 	SendInvitationsRequest,
 	SendInvitationsResponse,
+	UpdateEventRequestBody,
 } from '@flow/shared';
 import { weatherService } from './weatherService';
 import { reverseGeocode } from '@config/openweathermap';
@@ -21,7 +22,7 @@ export class EventsService {
 	async createEvent(
 		userId: string,
 		eventData: CreateEventRequestBody,
-	): Promise<CreateEventResponse> {
+	): Promise<EventResponse> {
 		try {
 			const {
 				title,
@@ -508,8 +509,8 @@ export class EventsService {
 						// Check if user is registered (has name or profile photo or push tokens)
 						isRegisteredUser = !!(
 							user.name.trim() ||
-							user.profilePhotoUrl ||
-							user._count.pushTokens > 0
+							user._count.pushTokens > 0 ||
+							user.profilePhotoUrl
 						);
 					}
 
@@ -762,6 +763,334 @@ export class EventsService {
 				success: false,
 				error: 'Failed to get attending events',
 			};
+		}
+	}
+
+	async updateEvent(
+		eventId: string,
+		userId: string,
+		updateData: UpdateEventRequestBody,
+	): Promise<EventResponse> {
+		try {
+			// First, verify the event exists and the user is the creator
+			const existingEvent = await prisma.event.findUnique({
+				where: { id: eventId },
+			});
+
+			if (!existingEvent) {
+				return {
+					success: false,
+					error: 'Event not found',
+				};
+			}
+
+			if (existingEvent.creatorId !== userId) {
+				return {
+					success: false,
+					error: 'Not authorized to update this event',
+				};
+			}
+
+			// Business Rule: Cancelled or completed events can't be updated
+			if (
+				existingEvent.status === EventStatus.CANCELLED ||
+				existingEvent.status === EventStatus.COMPLETED
+			) {
+				return {
+					success: false,
+					error: 'Cannot update cancelled or completed events',
+				};
+			}
+
+			// Business Rule: Can't update status to CANCELLED (only via delete endpoint)
+			if (updateData.status === EventStatus.CANCELLED) {
+				return {
+					success: false,
+					error:
+						'Cannot set status to cancelled. Use delete endpoint to cancel events',
+				};
+			}
+
+			// Business Rule: Can't update to DRAFT status once published
+			if (
+				updateData.status === EventStatus.DRAFT &&
+				existingEvent.status !== EventStatus.DRAFT
+			) {
+				return {
+					success: false,
+					error: 'Cannot change published event back to draft status',
+				};
+			}
+
+			// Track fields that require notification if event is UPCOMING or ACTIVE
+			const notificationFields: string[] = [];
+			const shouldNotify =
+				existingEvent.status === EventStatus.UPCOMING ||
+				existingEvent.status === EventStatus.ACTIVE;
+
+			// Validate and process the update data
+			const processedData: any = {};
+
+			// Validate title if provided
+			if (updateData.title !== undefined) {
+				if (!updateData.title.trim()) {
+					return {
+						success: false,
+						error: 'Event title cannot be empty',
+					};
+				}
+				if (updateData.title.trim().length > 100) {
+					return {
+						success: false,
+						error: 'Event title must be less than 100 characters',
+					};
+				}
+				processedData.title = updateData.title.trim();
+			}
+
+			// Process description
+			if (updateData.description !== undefined) {
+				processedData.description = updateData.description?.trim() || null;
+			}
+
+			// Validate and process dates
+			let dateChanged = false;
+
+			if (updateData.startDate !== undefined) {
+				const startDateTime = new Date(updateData.startDate);
+				if (isNaN(startDateTime.getTime())) {
+					return {
+						success: false,
+						error: 'Invalid start date format',
+					};
+				}
+
+				// All events must have future start dates
+				if (startDateTime < new Date()) {
+					return {
+						success: false,
+						error: 'Event start date must be in the future',
+					};
+				}
+
+				processedData.startDate = startDateTime;
+				if (startDateTime.getTime() !== existingEvent.startDate.getTime()) {
+					dateChanged = true;
+				}
+			}
+
+			if (updateData.endDate !== undefined) {
+				const endDateTime = new Date(updateData.endDate);
+				if (isNaN(endDateTime.getTime())) {
+					return {
+						success: false,
+						error: 'Invalid end date format',
+					};
+				}
+
+				const startDate = processedData.startDate ?? existingEvent.startDate;
+				if (endDateTime <= startDate) {
+					return {
+						success: false,
+						error: 'Event end date must be after start date',
+					};
+				}
+
+				processedData.endDate = endDateTime;
+				if (endDateTime.getTime() !== existingEvent.endDate?.getTime()) {
+					dateChanged = true;
+				}
+			}
+
+			// Add date notification if any date changed
+			if (shouldNotify && dateChanged) {
+				notificationFields.push('date and time');
+			}
+
+			// Process location data
+			if (updateData.locationName !== undefined) {
+				const newLocationName = updateData.locationName?.trim() || null;
+				processedData.locationName = newLocationName;
+				if (shouldNotify && newLocationName !== existingEvent.locationName) {
+					notificationFields.push('location');
+				}
+			}
+
+			if (updateData.locationLat !== undefined) {
+				processedData.locationLat = updateData.locationLat;
+				if (
+					shouldNotify &&
+					updateData.locationLat !== Number(existingEvent.locationLat)
+				) {
+					if (!notificationFields.includes('location')) {
+						notificationFields.push('location');
+					}
+				}
+			}
+
+			if (updateData.locationLng !== undefined) {
+				processedData.locationLng = updateData.locationLng;
+				if (
+					shouldNotify &&
+					updateData.locationLng !== Number(existingEvent.locationLng)
+				) {
+					if (!notificationFields.includes('location')) {
+						notificationFields.push('location');
+					}
+				}
+			}
+
+			// Resolve country from coordinates if location changed
+			if (
+				(updateData.locationLat !== undefined ||
+					updateData.locationLng !== undefined) &&
+				processedData.locationLat &&
+				processedData.locationLng
+			) {
+				processedData.country = await reverseGeocode(
+					processedData.locationLat,
+					processedData.locationLng,
+				);
+			}
+
+			// Process other fields
+			if (updateData.coverPhotoUrl !== undefined) {
+				processedData.coverPhotoUrl = updateData.coverPhotoUrl || null;
+			}
+
+			if (updateData.visibility !== undefined) {
+				processedData.visibility = updateData.visibility;
+			}
+
+			if (updateData.status !== undefined) {
+				processedData.status = updateData.status;
+			}
+
+			// Update the event in the database
+			const updatedEvent = await prisma.event.update({
+				where: { id: eventId },
+				data: processedData,
+			});
+
+			// Send notification if important fields changed and event is UPCOMING/ACTIVE
+			if (notificationFields.length > 0) {
+				await this.sendEventUpdateNotifications(
+					eventId,
+					existingEvent.title,
+					notificationFields,
+				);
+			}
+
+			logger.info('Event updated successfully', {
+				eventId,
+				userId,
+				updatedFields: Object.keys(processedData),
+				notificationsSent: notificationFields.length > 0,
+			});
+
+			return {
+				success: true,
+				event: {
+					id: updatedEvent.id,
+					title: updatedEvent.title,
+					description: updatedEvent.description,
+					startDate: updatedEvent.startDate.toISOString(),
+					endDate: updatedEvent.endDate?.toISOString() ?? null,
+					locationName: updatedEvent.locationName,
+					locationLat: updatedEvent.locationLat
+						? Number(updatedEvent.locationLat)
+						: null,
+					locationLng: updatedEvent.locationLng
+						? Number(updatedEvent.locationLng)
+						: null,
+					country: updatedEvent.country,
+					coverPhotoUrl: updatedEvent.coverPhotoUrl,
+					eventType: updatedEvent.eventType,
+					visibility: updatedEvent.visibility as EventVisibility,
+					status: updatedEvent.status as EventStatus,
+					creatorId: updatedEvent.creatorId,
+					createdAt: updatedEvent.createdAt.toISOString(),
+					updatedAt: updatedEvent.updatedAt.toISOString(),
+				},
+			};
+		} catch (error: any) {
+			logger.error('Error updating event', {
+				error: error.message,
+				eventId,
+				userId,
+				updateData,
+			});
+
+			return {
+				success: false,
+				error: 'Failed to update event',
+			};
+		}
+	}
+
+	private async sendEventUpdateNotifications(
+		eventId: string,
+		eventTitle: string,
+		changedFields: string[],
+	): Promise<void> {
+		try {
+			// Get all invited users with PENDING or ACCEPTED status
+			const invitations = await prisma.invitation.findMany({
+				where: {
+					eventId,
+					status: { in: [InvitationStatus.PENDING, InvitationStatus.ACCEPTED] },
+				},
+				select: { invitedUserId: true },
+			});
+
+			if (invitations.length === 0) return;
+
+			// Create user-friendly message about what changed
+			const changesText = this.formatChangedFields(changedFields);
+
+			// Send notification to each invited user
+			const notificationPromises = invitations.map((invitation) =>
+				prisma.notification.create({
+					data: {
+						userId: invitation.invitedUserId,
+						eventId,
+						type: 'EVENT_INVITE', // Could create new type EVENT_UPDATED
+						title: `Event Updated: ${eventTitle}`,
+						body: `Event details have been updated: ${changesText}`,
+						data: {
+							eventId,
+							updatedFields: changedFields,
+							updateType: 'event_details_changed',
+						},
+					},
+				}),
+			);
+
+			await Promise.all(notificationPromises);
+
+			logger.info('Event update notifications sent', {
+				eventId,
+				recipientCount: invitations.length,
+				changedFields,
+			});
+		} catch (error: any) {
+			logger.error('Failed to send event update notifications', {
+				error: error.message,
+				eventId,
+				changedFields,
+			});
+			// Don't throw - notification failure shouldn't fail the update
+		}
+	}
+
+	private formatChangedFields(fields: string[]): string {
+		if (fields.length === 1) {
+			return fields[0];
+		} else if (fields.length === 2) {
+			return `${fields[0]} and ${fields[1]}`;
+		} else {
+			const lastField = fields.pop();
+			return `${fields.join(', ')}, and ${lastField}`;
 		}
 	}
 }

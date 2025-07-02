@@ -1,7 +1,11 @@
 import { Response, NextFunction } from 'express';
 import { eventsService } from '@services/eventsService';
 import type { AuthenticatedRequest } from '@middleware/authMiddleware';
-import type { CreateEventRequestBody, SendInvitationsRequest } from '@flow/shared';
+import type {
+	CreateEventRequestBody,
+	SendInvitationsRequest,
+	UpdateEventRequestBody,
+} from '@flow/shared';
 import { validateAndParsePagination } from '@utilities';
 
 export class EventsController {
@@ -21,7 +25,10 @@ export class EventsController {
 				return;
 			}
 
-			const result = await eventsService.createEvent(req.user.userId, eventData);
+			const result = await eventsService.createEvent(
+				req.user.userId,
+				eventData,
+			);
 
 			if (result.success) {
 				res.status(201).json(result);
@@ -95,7 +102,11 @@ export class EventsController {
 
 			const { page, pageSize } = paginationResult.params!;
 
-			const result = await eventsService.getHostedEvents(req.user.userId, page, pageSize);
+			const result = await eventsService.getHostedEvents(
+				req.user.userId,
+				page,
+				pageSize,
+			);
 
 			if (result.success) {
 				res.status(200).json(result);
@@ -193,7 +204,10 @@ export class EventsController {
 				return;
 			}
 
-			if (invitationData.phoneNumbers && !Array.isArray(invitationData.phoneNumbers)) {
+			if (
+				invitationData.phoneNumbers &&
+				!Array.isArray(invitationData.phoneNumbers)
+			) {
 				res.status(400).json({
 					success: false,
 					error: 'phoneNumbers must be an array',
@@ -212,6 +226,67 @@ export class EventsController {
 				res.status(200).json(result);
 			} else {
 				res.status(400).json(result);
+			}
+		} catch (error) {
+			next(error);
+		}
+	}
+
+	static async updateEvent(
+		req: AuthenticatedRequest,
+		res: Response,
+		next: NextFunction,
+	): Promise<void> {
+		try {
+			const { eventId } = req.params;
+			const updateData = req.body as UpdateEventRequestBody;
+
+			if (!req.user) {
+				res.status(401).json({
+					success: false,
+					error: 'User not authenticated',
+				});
+				return;
+			}
+
+			if (!eventId) {
+				res.status(400).json({
+					success: false,
+					error: 'Event ID is required',
+				});
+				return;
+			}
+
+			// Validate that at least one field is being updated
+			const hasValidFields = Object.keys(updateData).some(
+				(key) => updateData[key as keyof UpdateEventRequestBody] !== undefined,
+			);
+
+			if (!hasValidFields) {
+				res.status(400).json({
+					success: false,
+					error: 'At least one field must be provided for update',
+				});
+				return;
+			}
+
+			const result = await eventsService.updateEvent(
+				eventId,
+				req.user.userId,
+				updateData,
+			);
+
+			if (result.success) {
+				res.status(200).json(result);
+			} else {
+				let statusCode = 400;
+				// Determine appropriate status code based on error
+				if (result.error?.includes('not found')) {
+					statusCode = 404;
+				} else if (result.error?.includes('not authorized')) {
+					res.status(403).json(result);
+				}
+				res.status(statusCode).json(result);
 			}
 		} catch (error) {
 			next(error);
