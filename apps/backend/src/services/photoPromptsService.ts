@@ -8,6 +8,7 @@ import type {
 	GeneratePromptsResponse,
 	DistributePromptsResponse,
 	Perspective,
+	GetEventPhotoPromptsResponse,
 } from '@flow/shared';
 import type {
 	EventParticipant,
@@ -539,6 +540,92 @@ export class PhotoPromptsService {
 		const promptOffset = (promptIndex + 1) * intervalMs;
 
 		return new Date(eventStartDate.getTime() + promptOffset);
+	}
+
+	async getEventPhotoPromptsForUser(
+		eventId: string,
+		userId: string,
+	): Promise<GetEventPhotoPromptsResponse> {
+		try {
+			logger.info('Getting photo prompts for user', { eventId, userId });
+
+			// Verify user has access to this event (either creator or invited)
+			const event = await prisma.event.findUnique({
+				where: { id: eventId },
+				select: {
+					id: true,
+					creatorId: true,
+					invitations: {
+						where: {
+							invitedUserId: userId,
+							status: 'ACCEPTED',
+						},
+						select: { id: true },
+					},
+				},
+			});
+
+			if (!event) {
+				logger.warn('Photo prompts requested for non-existent event', { eventId, userId });
+				return {
+					success: false,
+					error: EVENT_ERRORS.NOT_FOUND,
+				};
+			}
+
+			// Check if user has access (is creator or has accepted invitation)
+			const hasAccess = event.creatorId === userId || event.invitations.length > 0;
+			if (!hasAccess) {
+				logger.warn('User attempted to access photo prompts without permission', { eventId, userId });
+				return {
+					success: false,
+					error: 'Not authorized to view photo prompts for this event',
+				};
+			}
+
+			// Get all photo prompts for this user and event (excluding deleted ones)
+			const photoPrompts = await prisma.photoPrompt.findMany({
+				where: {
+					eventId,
+					userId,
+					deletedAt: null,
+				},
+				orderBy: {
+					scheduledAt: 'asc',
+				},
+			});
+
+			logger.info('Retrieved photo prompts for user', {
+				eventId,
+				userId,
+				promptsCount: photoPrompts.length,
+			});
+
+			return {
+				success: true,
+				photoPrompts: photoPrompts.map((prompt) => ({
+					id: prompt.id,
+					perspective: prompt.perspective,
+					promptText: prompt.promptText,
+					scheduledAt: prompt.scheduledAt.toISOString(),
+					isShared: prompt.isShared,
+					sharedWith: prompt.sharedWith,
+					isDualCamera: prompt.isDualCamera,
+					createdAt: prompt.createdAt.toISOString(),
+				})),
+			};
+		} catch (error: any) {
+			logger.error('Error getting photo prompts for user', {
+				error: error.message,
+				eventId,
+				userId,
+			});
+
+			return {
+				success: false,
+				error: OPERATION_ERRORS.FAILED_TO_GET,
+			};
+		}
 	}
 }
 

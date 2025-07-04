@@ -79,4 +79,68 @@ export class PhotoPromptsController {
 			next(error);
 		}
 	}
+
+	static async getEventPhotoPrompts(
+		req: AuthenticatedRequest,
+		res: Response,
+		next: NextFunction,
+	): Promise<void> {
+		try {
+			const { eventId } = req.params;
+			const userId = req.user?.userId;
+
+			if (!eventId) {
+				logger.warn('Get photo prompts request missing eventId', {
+					userId,
+				});
+				res.status(400).json({
+					success: false,
+					error: 'Event ID is required',
+				});
+				return;
+			}
+
+			if (!userId) {
+				logger.warn('Get photo prompts request missing userId', {
+					eventId,
+				});
+				res.status(401).json({
+					success: false,
+					error: 'User authentication required',
+				});
+				return;
+			}
+
+			logger.info('Getting photo prompts for event', {
+				userId,
+				eventId,
+			});
+
+			const result = await photoPromptsService.getEventPhotoPromptsForUser(eventId, userId);
+
+			if (result.success) {
+				logger.info('Photo prompts retrieved successfully', {
+					userId,
+					eventId,
+					promptsCount: result.photoPrompts?.length,
+				});
+				res.status(200).json(result);
+			} else {
+				logger.error('Failed to get photo prompts', {
+					userId,
+					eventId,
+					error: result.error,
+				});
+				res.status(400).json(result);
+			}
+		} catch (error: any) {
+			logger.error('Unexpected error in get photo prompts controller', {
+				userId: req.user?.userId,
+				eventId: req.params.eventId,
+				error: error.message,
+				stack: error.stack,
+			});
+			next(error);
+		}
+	}
 }

@@ -1,3 +1,5 @@
+import { BaseResponse } from './responses';
+
 export interface PromptItem {
 	timestamp: string;
 	prompt: string;
@@ -19,4 +21,19 @@ export interface DistributePromptsResponse {
 	createdPromptsCount: number;
 	createdNotificationsCount: number;
 	error?: string;
+}
+
+export interface PhotoPromptItem {
+	id: string;
+	perspective: string;
+	promptText: string;
+	scheduledAt: string;
+	isShared: boolean;
+	sharedWith: string[];
+	isDualCamera: boolean;
+	createdAt: string;
+}
+
+export interface GetEventPhotoPromptsResponse extends BaseResponse {
+	photoPrompts?: PhotoPromptItem[];
 }

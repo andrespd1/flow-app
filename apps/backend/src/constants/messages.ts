@@ -40,6 +40,14 @@ export const EVENT_ERRORS = {
 	USE_REJECT_INVITATION: 'Use reject invitation to decline upcoming events',
 	CANNOT_REMOVE_EVENT: 'Cannot remove this event',
 	INVALID_STATUS_FOR_DELETION: 'Invalid event status for deletion',
+	CANNOT_INVITE_TO_DRAFT: 'Cannot send invitations to draft events. Publish the event first',
+	CANNOT_INVITE_TO_CANCELLED: 'Cannot send invitations to cancelled events',
+	CANNOT_INVITE_TO_COMPLETED: 'Cannot send invitations to completed events',
+	CANNOT_INVITE_TO_ACTIVE: 'Cannot send invitations to ongoing events',
+	CANNOT_INVITE_TO_PAST: 'Cannot send invitations to past events',
+	CANNOT_INVITE_TO_DELETED: 'Cannot send invitations to deleted events',
+	TOO_MANY_INVITATIONS: 'Cannot send more than 100 invitations per event',
+	EMPTY_INVITATION_LIST: 'Please provide at least one user ID or phone number to invite',
 } as const;
 
 // User-specific errors

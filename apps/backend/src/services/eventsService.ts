@@ -304,7 +304,7 @@ export class EventsService {
 		request: SendInvitationsRequest,
 	): Promise<SendInvitationsResponse> {
 		try {
-			// Validate event exists and user is the creator
+			// Validate event exists and get all necessary fields for business rule validation
 			const event = await prisma.event.findUnique({
 				where: { id: eventId },
 				select: {
@@ -313,16 +313,19 @@ export class EventsService {
 					startDate: true,
 					locationName: true,
 					creatorId: true,
+					status: true,
+					deletedAt: true,
 				},
 			});
 
 			if (!event) {
 				return {
 					success: false,
-					error: 'Event not found',
+					error: EVENT_ERRORS.NOT_FOUND,
 				};
 			}
 
+			// Business Rule: Only event creator can send invitations
 			if (event.creatorId !== inviterUserId) {
 				logger.warn('Non-creator attempted to send invitations', { eventId, inviterUserId, actualCreatorId: event.creatorId });
 				return {
@@ -331,7 +334,59 @@ export class EventsService {
 				};
 			}
 
+			// Business Rule: Cannot send invitations to deleted events
+			if (event.deletedAt) {
+				logger.debug('Invitation attempt to deleted event', { eventId, deletedAt: event.deletedAt });
+				return {
+					success: false,
+					error: EVENT_ERRORS.CANNOT_INVITE_TO_DELETED,
+				};
+			}
+
+			// Business Rule: Cannot send invitations based on event status
+			switch (event.status) {
+				case EventStatus.DRAFT:
+					logger.debug('Invitation attempt to draft event', { eventId, inviterUserId });
+					return { success: false, error: EVENT_ERRORS.CANNOT_INVITE_TO_DRAFT };
+				case EventStatus.CANCELLED:
+					logger.debug('Invitation attempt to cancelled event', { eventId, inviterUserId });
+					return { success: false, error: EVENT_ERRORS.CANNOT_INVITE_TO_CANCELLED };
+				case EventStatus.COMPLETED:
+					logger.debug('Invitation attempt to completed event', { eventId, inviterUserId });
+					return { success: false, error: EVENT_ERRORS.CANNOT_INVITE_TO_COMPLETED };
+				case EventStatus.ACTIVE:
+					logger.debug('Invitation attempt to active event', { eventId, inviterUserId });
+					return { success: false, error: EVENT_ERRORS.CANNOT_INVITE_TO_ACTIVE };
+			}
+
+			// Business Rule: Cannot send invitations to past events
+			if (event.startDate < new Date()) {
+				logger.debug('Invitation attempt to past event', { eventId, startDate: event.startDate });
+				return {
+					success: false,
+					error: EVENT_ERRORS.CANNOT_INVITE_TO_PAST,
+				};
+			}
+
 			const { userIds = [], phoneNumbers = [] } = request;
+
+			// Business Rule: Limit total invitations per request (prevent spam/abuse)
+			const totalInvitations = userIds.length + phoneNumbers.length;
+			if (totalInvitations > 100) {
+				logger.debug('Too many invitations attempted', { eventId, totalInvitations, limit: 100 });
+				return {
+					success: false,
+					error: EVENT_ERRORS.TOO_MANY_INVITATIONS,
+				};
+			}
+
+			// Business Rule: Require at least one invitation
+			if (totalInvitations === 0) {
+				return {
+					success: false,
+					error: EVENT_ERRORS.EMPTY_INVITATION_LIST,
+				};
+			}
 
 			const results = {
 				registeredUsers: {
