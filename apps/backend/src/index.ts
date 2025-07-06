@@ -5,6 +5,7 @@ import { connectDbWithRetry } from '@config/db-client';
 import { setupMiddleware, setupErrorHandling } from '@middleware/index';
 import { setupGracefulShutdown } from '@utilities';
 import { swaggerSpec, swaggerUiOptions } from '@config/swagger';
+import { cronJobService } from '@services/cronJobService';
 import routes from '@src/routes';
 
 const app = express();
@@ -16,7 +17,11 @@ app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
 // Swagger documentation
-app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, swaggerUiOptions));
+app.use(
+	'/api-docs',
+	swaggerUi.serve,
+	swaggerUi.setup(swaggerSpec, swaggerUiOptions),
+);
 
 // API routes
 app.use('/api', routes);
@@ -27,11 +32,19 @@ const startServer = async () => {
 	try {
 		await connectDbWithRetry();
 
+		// Initialize cron jobs
+		await cronJobService.initializeCronJobs();
+		logger.info('Cron jobs initialized successfully');
+
 		const server = app.listen(PORT, () => {
 			logger.info(`Server running on port ${PORT}`);
 		});
 
-		setupGracefulShutdown(server);
+		// Setup graceful shutdown with cron job cleanup
+		setupGracefulShutdown(server, () => {
+			logger.info('Stopping cron jobs during graceful shutdown...');
+			cronJobService.stopAllJobs();
+		});
 	} catch (error) {
 		logger.error('Failed to start server:', error);
 		process.exit(1);

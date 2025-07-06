@@ -2,9 +2,21 @@ import { Server } from 'http';
 import logger from '@config/logger';
 import { prisma } from '@config/db-client';
 
-export const setupGracefulShutdown = (server: Server): void => {
+type ShutdownCallback = () => void | Promise<void>;
+
+export const setupGracefulShutdown = (server: Server, onShutdown?: ShutdownCallback): void => {
   const shutdown = async (signal: string) => {
     logger.info(`Received ${signal}. Starting graceful shutdown...`);
+    
+    // Call the custom shutdown callback first (e.g., stop cron jobs)
+    if (onShutdown) {
+      try {
+        await onShutdown();
+        logger.info('Custom shutdown callback completed');
+      } catch (error) {
+        logger.error('Error in custom shutdown callback:', error);
+      }
+    }
     
     try {
       await prisma.$disconnect();

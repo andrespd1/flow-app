@@ -52,6 +52,8 @@ export interface Event {
 	eventType: string | null;
 	visibility: EventVisibility;
 	status: EventStatus;
+	timezone: string | null; // IANA timezone identifier
+	promptsGenerated: boolean;
 	creatorId: string;
 	createdAt: string;
 	updatedAt: string;

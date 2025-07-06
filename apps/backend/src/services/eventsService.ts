@@ -39,6 +39,7 @@ export class EventsService {
 				locationLng,
 				coverPhotoUrl,
 				visibility = EventVisibility.FRIENDS,
+				timezone,
 			} = eventData;
 
 			if (!title.trim()) {
@@ -130,6 +131,8 @@ export class EventsService {
 					eventType,
 					visibility,
 					status: EventStatus.UPCOMING,
+					timezone: timezone ?? null,
+					promptsGenerated: false,
 					creatorId: userId,
 				},
 			});
@@ -156,6 +159,8 @@ export class EventsService {
 					eventType: event.eventType,
 					visibility: event.visibility as EventVisibility,
 					status: event.status as EventStatus,
+					timezone: event.timezone,
+					promptsGenerated: event.promptsGenerated,
 					creatorId: event.creatorId,
 					createdAt: event.createdAt.toISOString(),
 					updatedAt: event.updatedAt.toISOString(),
@@ -226,6 +231,8 @@ export class EventsService {
 					eventType: event.eventType,
 					visibility: event.visibility as EventVisibility,
 					status: event.status as EventStatus,
+					timezone: event.timezone,
+					promptsGenerated: event.promptsGenerated,
 					creatorId: event.creatorId,
 					createdAt: event.createdAt.toISOString(),
 					updatedAt: event.updatedAt.toISOString(),
@@ -1037,6 +1044,10 @@ export class EventsService {
 				processedData.status = updateData.status;
 			}
 
+			if (updateData.timezone !== undefined) {
+				processedData.timezone = updateData.timezone;
+			}
+
 			// Update the event in the database
 			const updatedEvent = await prisma.event.update({
 				where: { id: eventId },
@@ -1079,6 +1090,8 @@ export class EventsService {
 					eventType: updatedEvent.eventType,
 					visibility: updatedEvent.visibility as EventVisibility,
 					status: updatedEvent.status as EventStatus,
+					timezone: updatedEvent.timezone,
+					promptsGenerated: updatedEvent.promptsGenerated,
 					creatorId: updatedEvent.creatorId,
 					createdAt: updatedEvent.createdAt.toISOString(),
 					updatedAt: updatedEvent.updatedAt.toISOString(),

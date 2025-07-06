@@ -10,6 +10,7 @@ export interface CreateEventRequestBody {
 	locationLng?: number;
 	coverPhotoUrl?: string;
 	visibility?: EventVisibility;
+	timezone?: string; // IANA timezone identifier (e.g., "America/Bogota", "Europe/London")
 }
 
 export interface UpdateEventRequestBody {
@@ -23,6 +24,7 @@ export interface UpdateEventRequestBody {
 	coverPhotoUrl?: string;
 	visibility?: EventVisibility;
 	status?: EventStatus;
+	timezone?: string; // IANA timezone identifier (e.g., "America/Bogota", "Europe/London")
 }
 
 export interface SendInvitationsRequest {
