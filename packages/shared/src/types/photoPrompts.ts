@@ -38,17 +38,3 @@ export interface GetEventPhotoPromptsResponse extends BaseResponse {
 	photoPrompts?: PhotoPromptItem[];
 }
 
-export interface EventPhotoItem {
-	id: string;
-	backImageUrl: string;
-	frontImageUrl?: string;
-	thumbnailUrl?: string;
-	caption?: string;
-	isDualCamera: boolean;
-	takenAt: string;
-	createdAt: string;
-}
-
-export interface UploadPhotoResponse extends BaseResponse {
-	eventPhoto?: EventPhotoItem;
-}

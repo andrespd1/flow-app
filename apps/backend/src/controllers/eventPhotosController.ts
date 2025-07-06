@@ -79,4 +79,73 @@ export class EventPhotosController {
 			next(error);
 		}
 	}
+
+	static async getEventPhotos(
+		req: AuthenticatedRequest,
+		res: Response,
+		next: NextFunction,
+	): Promise<void> {
+		try {
+			const { eventId } = req.params;
+			const userId = req.user?.userId;
+
+			if (!eventId) {
+				logger.warn('Get event photos request missing eventId', { userId });
+				res.status(400).json({
+					success: false,
+					error: 'Event ID is required',
+				});
+				return;
+			}
+
+			if (!userId) {
+				logger.warn('Get event photos request missing userId', { eventId });
+				res.status(401).json({
+					success: false,
+					error: 'User authentication required',
+				});
+				return;
+			}
+
+			logger.info('Getting event photos request', {
+				eventId,
+				userId,
+			});
+
+			const result = await eventPhotosService.getEventPhotos(eventId, userId);
+
+			if (result.success) {
+				logger.info('Event photos retrieved successfully', {
+					eventId,
+					userId,
+					photoCount: result.photos?.length ?? 0,
+				});
+				res.status(200).json(result);
+			} else {
+				logger.error('Failed to get event photos', {
+					eventId,
+					userId,
+					error: result.error,
+				});
+				
+				// Determine appropriate status code based on error
+				let statusCode = 400;
+				if (result.error?.includes('not found')) {
+					statusCode = 404;
+				} else if (result.error?.includes('not authorized')) {
+					statusCode = 403;
+				}
+				
+				res.status(statusCode).json(result);
+			}
+		} catch (error: any) {
+			logger.error('Unexpected error in get event photos controller', {
+				userId: req.user?.userId,
+				eventId: req.params.eventId,
+				error: error.message,
+				stack: error.stack,
+			});
+			next(error);
+		}
+	}
 }

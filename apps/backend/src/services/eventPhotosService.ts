@@ -2,6 +2,7 @@ import { prisma } from '@config/db-client';
 import logger from '@config/logger';
 import { deleteFromCloudinary } from '@config/cloudinary';
 import { OPERATION_ERRORS } from '@constants/messages';
+import type { GetEventPhotosResponse } from '@flow/shared';
 
 export class EventPhotosService {
 	/**
@@ -184,6 +185,139 @@ export class EventPhotosService {
 			return {
 				success: false,
 				error: OPERATION_ERRORS.FAILED_TO_DELETE,
+			};
+		}
+	}
+
+	/**
+	 * Get all photos from an event with their prompts and user information
+	 */
+	async getEventPhotos(
+		eventId: string,
+		requestingUserId: string,
+	): Promise<GetEventPhotosResponse> {
+		try {
+			logger.info('Getting event photos', { 
+				eventId,
+				requestingUserId,
+			});
+
+			// First, verify the event exists and user has access
+			const event = await prisma.event.findUnique({
+				where: { id: eventId },
+				include: {
+					invitations: {
+						where: {
+							invitedUserId: requestingUserId,
+							status: 'ACCEPTED',
+						},
+						select: { id: true },
+					},
+				},
+			});
+
+			if (!event) {
+				logger.warn('Event photos requested for non-existent event', { 
+					eventId,
+					requestingUserId,
+				});
+				return {
+					success: false,
+					error: 'Event not found',
+				};
+			}
+
+			// Check if user is event creator or accepted participant
+			const isCreator = event.creatorId === requestingUserId;
+			const isParticipant = event.invitations.length > 0;
+
+			if (!isCreator && !isParticipant) {
+				logger.warn('Unauthorized access to event photos', {
+					eventId,
+					requestingUserId,
+					isCreator,
+					isParticipant,
+				});
+				return {
+					success: false,
+					error: 'Not authorized to view photos for this event',
+				};
+			}
+
+			// Get all active photos for the event with related data
+			const eventPhotos = await prisma.eventPhoto.findMany({
+				where: { 
+					eventId,
+					isDeleted: false, // Only get non-deleted photos
+				},
+				include: {
+					prompt: {
+						select: {
+							id: true,
+							perspective: true,
+							promptText: true,
+							scheduledAt: true,
+							isDualCamera: true,
+						},
+					},
+					user: {
+						select: {
+							id: true,
+							name: true,
+							profilePhotoUrl: true,
+						},
+					},
+				},
+				orderBy: [
+					{ takenAt: 'desc' }, // Most recent first
+					{ createdAt: 'desc' },
+				],
+			});
+
+			const formattedPhotos = eventPhotos.map(photo => ({
+				id: photo.id,
+				frontImageUrl: photo.frontImageUrl,
+				backImageUrl: photo.backImageUrl,
+				thumbnailUrl: photo.thumbnailUrl,
+				caption: photo.caption,
+				isDualCamera: photo.isDualCamera,
+				takenAt: photo.takenAt.toISOString(),
+				createdAt: photo.createdAt.toISOString(),
+				prompt: photo.prompt ? {
+					id: photo.prompt.id,
+					perspective: photo.prompt.perspective,
+					promptText: photo.prompt.promptText,
+					scheduledAt: photo.prompt.scheduledAt.toISOString(),
+					isDualCamera: photo.prompt.isDualCamera,
+				} : null,
+				user: {
+					id: photo.user.id,
+					name: photo.user.name,
+					profilePhotoUrl: photo.user.profilePhotoUrl,
+				},
+			}));
+
+			logger.info('Event photos retrieved successfully', {
+				eventId,
+				requestingUserId,
+				photoCount: formattedPhotos.length,
+			});
+
+			return {
+				success: true,
+				photos: formattedPhotos,
+			};
+		} catch (error: any) {
+			logger.error('Error getting event photos', {
+				error: error.message,
+				eventId,
+				requestingUserId,
+				stack: error.stack,
+			});
+
+			return {
+				success: false,
+				error: 'Failed to get event photos',
 			};
 		}
 	}

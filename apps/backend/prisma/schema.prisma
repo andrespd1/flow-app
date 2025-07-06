@@ -56,7 +56,7 @@ model Event {
   country        String?
   coverPhotoUrl  String?       @map("cover_photo_url")
   eventType      String?       @map("event_type")
-  visibility     EventVisibility @default(FRIENDS)
+  visibility     EventVisibility @default(PRIVATE)
   status         EventStatus   @default(UPCOMING)
   creatorId      String        @map("creator_id")
   deletedAt      DateTime?     @map("deleted_at")
