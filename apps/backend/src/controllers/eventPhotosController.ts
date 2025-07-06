@@ -1,0 +1,82 @@
+import { Response, NextFunction } from 'express';
+import { eventPhotosService } from '@services/eventPhotosService';
+import logger from '@config/logger';
+import type { AuthenticatedRequest } from '@middleware/authMiddleware';
+
+export class EventPhotosController {
+	static async deletePhoto(
+		req: AuthenticatedRequest,
+		res: Response,
+		next: NextFunction,
+	): Promise<void> {
+		try {
+			const { photoId } = req.params;
+			const userId = req.user?.userId;
+
+			if (!photoId) {
+				logger.warn('Photo deletion request missing photoId', { userId });
+				res.status(400).json({
+					success: false,
+					error: 'Photo ID is required',
+				});
+				return;
+			}
+
+			if (!userId) {
+				logger.warn('Photo deletion request missing userId', { photoId });
+				res.status(401).json({
+					success: false,
+					error: 'User authentication required',
+				});
+				return;
+			}
+
+			logger.info('Starting photo deletion request', {
+				photoId,
+				userId,
+			});
+
+			const result = await eventPhotosService.deletePhotos([photoId], userId);
+
+			if (result.success) {
+				logger.info('Photo deleted successfully', {
+					photoId,
+					userId,
+					deletedCount: result.deletedCount,
+				});
+				res.status(200).json({
+					success: true,
+					message: 'Photo deleted successfully',
+					deletedCount: result.deletedCount,
+				});
+			} else {
+				logger.error('Photo deletion failed', {
+					photoId,
+					userId,
+					error: result.error,
+				});
+				
+				// Determine appropriate status code based on error
+				let statusCode = 400;
+				if (result.error?.includes('not found')) {
+					statusCode = 404;
+				} else if (result.error?.includes('not authorized')) {
+					statusCode = 403;
+				}
+				
+				res.status(statusCode).json({
+					success: false,
+					error: result.error,
+				});
+			}
+		} catch (error: any) {
+			logger.error('Unexpected error in photo deletion controller', {
+				userId: req.user?.userId,
+				photoId: req.params.photoId,
+				error: error.message,
+				stack: error.stack,
+			});
+			next(error);
+		}
+	}
+}

@@ -4,6 +4,7 @@ import authRoutes from './authRoute';
 import photoPromptsRoutes from './photoPromptsRoute';
 import eventsRoutes from './eventsRoute';
 import invitationsRoutes from './invitationsRoute';
+import eventPhotosRoutes from './eventPhotosRoute';
 
 const router = Router();
 
@@ -11,6 +12,7 @@ router.use('/auth', authRoutes);
 router.use('/photo-prompts', photoPromptsRoutes);
 router.use('/events', eventsRoutes);
 router.use('/invitations', invitationsRoutes);
+router.use('/event-photos', eventPhotosRoutes);
 
 /**
  * @swagger

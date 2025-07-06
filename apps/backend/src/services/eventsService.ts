@@ -19,6 +19,7 @@ import { reverseGeocode } from '@config/openweathermap';
 import { openaiService } from './openaiService';
 import { sendSMS } from '@config/twilio-verifier';
 import { calculatePagination, validatePhoneNumber } from '@utilities';
+import { eventPhotosService } from './eventPhotosService';
 
 export class EventsService {
 	async createEvent(
@@ -1265,6 +1266,11 @@ export class EventsService {
 
 			case EventStatus.COMPLETED:
 			case EventStatus.CANCELLED:
+				// For completed events, cleanup user's photos before removing from gallery
+				if (event.status === EventStatus.COMPLETED) {
+					await this.cleanupUserPhotosFromCompletedEvent(event.creatorId, event.id);
+				}
+
 				await prisma.userEventRemoval.create({
 					data: {
 						userId: event.creatorId,
@@ -1305,6 +1311,9 @@ export class EventsService {
 				};
 
 			case EventStatus.COMPLETED:
+				// Cleanup user's photos before removing from gallery
+				await this.cleanupUserPhotosFromCompletedEvent(userId, event.id);
+
 				await prisma.$transaction([
 					prisma.userEventRemoval.create({
 						data: { userId, eventId: event.id },
@@ -1336,6 +1345,55 @@ export class EventsService {
 					success: false,
 					error: EVENT_ERRORS.CANNOT_REMOVE_EVENT,
 				};
+		}
+	}
+
+	/**
+	 * Cleanup user photos from completed event
+	 * Shared logic for both creator and participant removal
+	 */
+	private async cleanupUserPhotosFromCompletedEvent(
+		userId: string,
+		eventId: string,
+	): Promise<void> {
+		try {
+			// Get user's photo IDs for this event
+			const photoIds = await prisma.eventPhoto.findMany({
+				where: { userId, eventId },
+				select: { id: true },
+			}).then(photos => photos.map(p => p.id));
+
+			if (photoIds.length > 0) {
+				logger.info('Starting photo cleanup for completed event removal', {
+					userId,
+					eventId,
+					photoCount: photoIds.length,
+				});
+
+				const result = await eventPhotosService.deletePhotos(photoIds, userId);
+
+				if (result.success) {
+					logger.info('Photo cleanup completed successfully', {
+						userId,
+						eventId,
+						deletedCount: result.deletedCount,
+					});
+				} else {
+					logger.error('Photo cleanup failed during event removal', {
+						userId,
+						eventId,
+						error: result.error,
+					});
+					// Don't throw - photo cleanup failure shouldn't fail event removal
+				}
+			}
+		} catch (error: any) {
+			logger.error('Error during photo cleanup for completed event removal', {
+				userId,
+				eventId,
+				error: error.message,
+			});
+			// Don't throw - photo cleanup failure shouldn't fail event removal
 		}
 	}
 
