@@ -1,7 +1,7 @@
 import { prisma } from '@config/db-client';
 import logger from '@config/logger';
 import { fetchWeatherData } from '@config/openweathermap';
-import { WeatherData } from '@flow/shared';
+import { WeatherData } from '@flow/shared/entities';
 
 function isWeatherData(data: unknown): data is WeatherData {
 	if (!data || typeof data !== 'object') return false;

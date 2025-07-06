@@ -1,5 +1,3 @@
-import { BaseResponse } from './responses';
-
 // Base event photo item
 export interface EventPhotoItem {
 	id: string;
@@ -36,11 +34,3 @@ export interface EventPhotoWithPromptAndUser {
 	};
 }
 
-// Response types
-export interface UploadPhotoResponse extends BaseResponse {
-	eventPhoto?: EventPhotoItem;
-}
-
-export interface GetEventPhotosResponse extends BaseResponse {
-	photos?: EventPhotoWithPromptAndUser[];
-}

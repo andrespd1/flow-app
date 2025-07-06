@@ -2,12 +2,13 @@ import { Request, Response, NextFunction } from 'express';
 import { authService } from '@services/authService';
 import logger from '@config/logger';
 import type { AuthenticatedRequest } from '@middleware/authMiddleware';
-import type {
+import {
 	SendOTPRequestBody,
 	VerifyOTPRequestBody,
 	CompleteProfileRequestBody,
 	UpdateProfileRequestBody,
-} from '@flow/shared';
+} from '@flow/shared/requests';
+import { OTPChannel } from '@flow/shared/enums';
 import { AUTH_ERRORS } from '@constants/messages';
 
 export class AuthController {
@@ -17,8 +18,11 @@ export class AuthController {
 		next: NextFunction,
 	): Promise<void> {
 		try {
-			const { phoneNumber, channel = 'sms' } = req.body;
-			logger.debug('Send OTP request received', { phoneNumber: phoneNumber?.replace(/\d(?=\d{4})/g, '*'), channel });
+			const { phoneNumber, channel = OTPChannel.SMS } = req.body;
+			logger.debug('Send OTP request received', {
+				phoneNumber: phoneNumber?.replace(/\d(?=\d{4})/g, '*'),
+				channel,
+			});
 
 			if (!phoneNumber) {
 				logger.debug('Send OTP failed: missing phone number');
@@ -57,10 +61,16 @@ export class AuthController {
 	): Promise<void> {
 		try {
 			const { phoneNumber, code } = req.body;
-			logger.debug('Verify OTP request received', { phoneNumber: phoneNumber?.replace(/\d(?=\d{4})/g, '*'), hasCode: !!code });
+			logger.debug('Verify OTP request received', {
+				phoneNumber: phoneNumber?.replace(/\d(?=\d{4})/g, '*'),
+				hasCode: !!code,
+			});
 
 			if (!phoneNumber || !code) {
-				logger.debug('Verify OTP failed: missing required fields', { hasPhoneNumber: !!phoneNumber, hasCode: !!code });
+				logger.debug('Verify OTP failed: missing required fields', {
+					hasPhoneNumber: !!phoneNumber,
+					hasCode: !!code,
+				});
 				res.status(400).json({
 					success: false,
 					error: AUTH_ERRORS.PHONE_AND_CODE_REQUIRED,
@@ -112,7 +122,11 @@ export class AuthController {
 				return;
 			}
 
-			const result = await authService.completeProfile(req.user.userId, name, language);
+			const result = await authService.completeProfile(
+				req.user.userId,
+				name,
+				language,
+			);
 
 			if (result.success) {
 				res.status(200).json(result);
@@ -167,15 +181,23 @@ export class AuthController {
 			const updateData = req.body as UpdateProfileRequestBody;
 
 			// Validate that at least one field is provided
-			if (!updateData.name && !updateData.profilePhotoUrl && !updateData.language) {
+			if (
+				!updateData.name &&
+				!updateData.profilePhotoUrl &&
+				!updateData.language
+			) {
 				res.status(400).json({
 					success: false,
-					error: 'At least one field (name, profilePhotoUrl, or language) must be provided',
+					error:
+						'At least one field (name, profilePhotoUrl, or language) must be provided',
 				});
 				return;
 			}
 
-			const result = await authService.updateProfile(req.user.userId, updateData);
+			const result = await authService.updateProfile(
+				req.user.userId,
+				updateData,
+			);
 
 			if (result.success) {
 				res.status(200).json(result);

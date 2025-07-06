@@ -1,5 +1,5 @@
 import logger from './logger';
-import type { WeatherData } from '@flow/shared';
+import type { WeatherData } from '@flow/shared/entities';
 
 const OPENWEATHER_API_KEY = process.env.OPENWEATHER_API_KEY;
 const OPENWEATHER_BASE_URL = 'https://api.openweathermap.org/data/2.5';

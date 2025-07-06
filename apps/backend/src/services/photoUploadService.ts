@@ -2,7 +2,7 @@ import { prisma } from '@config/db-client';
 import logger from '@config/logger';
 import { uploadEventPhoto, deleteFromCloudinary } from '@config/cloudinary';
 import { OPERATION_ERRORS } from '@constants/messages';
-import type { UploadPhotoResponse } from '@flow/shared';
+import type { UploadPhotoResponse } from '@flow/shared/responses';
 import type { PhotoUploadFiles, PhotoUploadResult } from '@app-types/upload';
 
 export class PhotoUploadService {

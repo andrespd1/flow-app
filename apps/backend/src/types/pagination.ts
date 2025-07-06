@@ -1,4 +1,4 @@
-import type { Pagination } from '@flow/shared';
+import type { Pagination } from '@flow/shared/responses';
 
 export interface PaginationParams {
 	page: number;

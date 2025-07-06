@@ -1,4 +1,4 @@
-import type { PromptItem } from '@flow/shared';
+import type { PromptItem } from '@flow/shared/entities';
 
 export interface EventParticipant {
 	id: string;

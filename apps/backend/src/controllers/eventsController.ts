@@ -5,7 +5,7 @@ import type {
 	CreateEventRequestBody,
 	SendInvitationsRequest,
 	UpdateEventRequestBody,
-} from '@flow/shared';
+} from '@flow/shared/requests';
 import { validateAndParsePagination } from '@utilities';
 
 export class EventsController {

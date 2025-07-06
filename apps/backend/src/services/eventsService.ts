@@ -1,19 +1,21 @@
 import { prisma } from '@config/db-client';
 import logger from '@config/logger';
-import { EventVisibility, EventStatus, InvitationStatus } from '@flow/shared';
+import { EventVisibility, EventStatus, InvitationStatus } from '@flow/shared/enums';
 import { EVENT_ERRORS, USER_ERRORS, OPERATION_ERRORS } from '@constants/messages';
 import type {
 	CreateEventRequestBody,
+	UpdateEventRequestBody,
+	SendInvitationsRequest,
+} from '@flow/shared/requests';
+import type {
 	EventResponse,
 	GetHostedEventsResponse,
 	GetEventDetailsResponse,
 	GetAttendingEventsResponse,
-	WeatherData,
-	SendInvitationsRequest,
 	SendInvitationsResponse,
-	UpdateEventRequestBody,
 	DeleteEventResponse,
-} from '@flow/shared';
+} from '@flow/shared/responses';
+import type { WeatherData } from '@flow/shared/entities';
 import { weatherService } from './weatherService';
 import { reverseGeocode } from '@config/openweathermap';
 import { openaiService } from './openaiService';

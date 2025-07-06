@@ -3,14 +3,14 @@ import { prisma } from '@config/db-client';
 import logger from '@config/logger';
 import { sendOTP, validateOTP } from '@config/twilio-verifier';
 import { validatePhoneNumber, validateLanguageCode } from '@utilities';
+import type { UpdateProfileRequestBody } from '@flow/shared/requests';
 import type {
-	OTPChannel,
 	SimpleResponse,
 	VerifyOTPResponse,
 	CompleteProfileResponse,
-	UpdateProfileRequestBody,
 	UpdateProfileResponse,
-} from '@flow/shared';
+} from '@flow/shared/responses';
+import type { OTPChannel } from '@flow/shared/enums';
 import {
 	AUTH_ERRORS,
 	USER_ERRORS,

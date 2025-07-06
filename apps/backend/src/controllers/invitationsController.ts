@@ -1,7 +1,7 @@
 import { Response, NextFunction } from 'express';
 import { invitationsService } from '@services/invitationsService';
 import type { AuthenticatedRequest } from '@middleware/authMiddleware';
-import { InvitationStatus } from '@flow/shared';
+import { InvitationStatus } from '@flow/shared/enums';
 import { validateAndParsePagination } from '@utilities';
 
 export class InvitationsController {

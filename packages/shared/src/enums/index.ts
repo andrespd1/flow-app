@@ -17,3 +17,9 @@ export enum InvitationStatus {
 	ACCEPTED = 'ACCEPTED',
 	DECLINED = 'DECLINED',
 }
+
+export enum OTPChannel {
+	SMS = 'sms',
+	CALL = 'call',
+	WHATSAPP = 'whatsapp',
+}

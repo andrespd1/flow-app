@@ -3,6 +3,28 @@
 	"version": "1.0.0",
 	"main": "dist/index.js",
 	"types": "dist/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		},
+		"./requests": {
+			"types": "./dist/requests/index.d.ts",
+			"default": "./dist/requests/index.js"
+		},
+		"./responses": {
+			"types": "./dist/responses/index.d.ts",
+			"default": "./dist/responses/index.js"
+		},
+		"./entities": {
+			"types": "./dist/entities/index.d.ts",
+			"default": "./dist/entities/index.js"
+		},
+		"./enums": {
+			"types": "./dist/enums/index.d.ts",
+			"default": "./dist/enums/index.js"
+		}
+	},
 	"scripts": {
 		"build": "tsc",
 		"dev": "tsc --watch",

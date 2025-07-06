@@ -7,9 +7,9 @@ import { EVENT_ERRORS, OPERATION_ERRORS } from '@constants/messages';
 import type {
 	GeneratePromptsResponse,
 	DistributePromptsResponse,
-	Perspective,
 	GetEventPhotoPromptsResponse,
-} from '@flow/shared';
+} from '@flow/shared/responses';
+import type { Perspective } from '@flow/shared/entities';
 import type {
 	EventParticipant,
 	PromptDistribution,

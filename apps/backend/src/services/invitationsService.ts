@@ -1,7 +1,7 @@
 import { prisma } from '@config/db-client';
 import logger from '@config/logger';
-import { InvitationStatus } from '@flow/shared';
-import type { RespondToInvitationResponse, GetInvitationsResponse } from '@flow/shared';
+import { InvitationStatus } from '@flow/shared/enums';
+import type { RespondToInvitationResponse, GetInvitationsResponse } from '@flow/shared/responses';
 import { calculatePagination } from '@utilities';
 import { INVITATION_ERRORS, OPERATION_ERRORS } from '@constants/messages';
 

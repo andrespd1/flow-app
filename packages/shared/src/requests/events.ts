@@ -1,0 +1,31 @@
+import { EventVisibility, EventStatus } from '../enums';
+
+export interface CreateEventRequestBody {
+	title: string;
+	description?: string;
+	startDate: string;
+	endDate?: string;
+	locationName?: string;
+	locationLat?: number;
+	locationLng?: number;
+	coverPhotoUrl?: string;
+	visibility?: EventVisibility;
+}
+
+export interface UpdateEventRequestBody {
+	title?: string;
+	description?: string;
+	startDate?: string;
+	endDate?: string;
+	locationName?: string;
+	locationLat?: number;
+	locationLng?: number;
+	coverPhotoUrl?: string;
+	visibility?: EventVisibility;
+	status?: EventStatus;
+}
+
+export interface SendInvitationsRequest {
+	userIds?: string[]; // Registered users to invite
+	phoneNumbers?: string[]; // Unregistered users to invite via phone/SMS
+}

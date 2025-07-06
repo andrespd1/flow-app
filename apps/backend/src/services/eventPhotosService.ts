@@ -2,7 +2,7 @@ import { prisma } from '@config/db-client';
 import logger from '@config/logger';
 import { deleteFromCloudinary } from '@config/cloudinary';
 import { OPERATION_ERRORS } from '@constants/messages';
-import type { GetEventPhotosResponse } from '@flow/shared';
+import type { GetEventPhotosResponse } from '@flow/shared/responses';
 
 export class EventPhotosService {
 	/**
