@@ -3,6 +3,7 @@ import { DateTime } from 'luxon';
 import { prisma } from '@config/db-client';
 import logger from '@config/logger';
 import { photoPromptsService } from './photoPromptsService';
+import { pushNotificationService } from './pushNotificationService';
 
 export class CronJobService {
 	private readonly jobs: Map<string, cron.ScheduledTask> = new Map();
@@ -22,8 +23,23 @@ export class CronJobService {
 			},
 		);
 
+		// Notification sender job - runs every minute
+		const notificationSenderJob = cron.schedule(
+			'* * * * *',
+			async () => {
+				await this.runNotificationSenderJob();
+			},
+			{
+				scheduled: true,
+				timezone: 'UTC',
+			},
+		);
+
 		this.jobs.set('photo-prompt-generation', promptGenerationJob);
+		this.jobs.set('notification-sender', notificationSenderJob);
+		
 		logger.info('Photo prompt generation cron job initialized');
+		logger.info('Notification sender cron job initialized');
 	}
 
 	private async runPhotoPromptGenerationJob() {
@@ -224,10 +240,45 @@ export class CronJobService {
 		return status;
 	}
 
-	// Method to manually trigger the job for testing
+	private async runNotificationSenderJob() {
+		logger.info('Starting notification sender job');
+
+		try {
+			const result = await pushNotificationService.sendScheduledNotifications();
+
+			if (result.totalNotifications === 0) {
+				logger.debug('No notifications to send');
+				return;
+			}
+
+			logger.info('Notification sender job completed', {
+				totalNotifications: result.totalNotifications,
+				successCount: result.successCount,
+				errorCount: result.errorCount,
+			});
+
+			if (result.errors.length > 0) {
+				logger.warn('Some notifications failed to send', {
+					errors: result.errors,
+				});
+			}
+
+		} catch (error: any) {
+			logger.error('Error in notification sender job', {
+				error: error.message,
+			});
+		}
+	}
+
+	// Methods to manually trigger jobs for testing
 	async triggerPhotoPromptGeneration() {
 		logger.info('Manually triggering photo prompt generation job');
 		await this.runPhotoPromptGenerationJob();
+	}
+
+	async triggerNotificationSender() {
+		logger.info('Manually triggering notification sender job');
+		await this.runNotificationSenderJob();
 	}
 }
 

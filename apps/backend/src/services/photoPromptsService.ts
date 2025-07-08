@@ -1,6 +1,7 @@
 import { openai } from '@config/openai';
 import logger from '@config/logger';
 import yaml from 'js-yaml';
+import { DateTime } from 'luxon';
 import { objectCamelToSnakeCase, shuffleArray } from '@utilities';
 import { prisma } from '@config/db-client';
 import { EVENT_ERRORS, OPERATION_ERRORS } from '@constants/messages';
@@ -55,7 +56,9 @@ export class PhotoPromptsService {
 			});
 
 			if (!event) {
-				logger.warn('Prompt generation attempted for non-existent event', { eventId });
+				logger.warn('Prompt generation attempted for non-existent event', {
+					eventId,
+				});
 				return {
 					success: false,
 					error: EVENT_ERRORS.NOT_FOUND,
@@ -202,11 +205,14 @@ export class PhotoPromptsService {
 					title: true,
 					startDate: true,
 					endDate: true,
+					timezone: true,
 				},
 			});
 
 			if (!event) {
-				logger.warn('Prompt distribution attempted for non-existent event', { eventId });
+				logger.warn('Prompt distribution attempted for non-existent event', {
+					eventId,
+				});
 				return {
 					success: false,
 					createdPromptsCount: 0,
@@ -220,8 +226,7 @@ export class PhotoPromptsService {
 					distributions,
 					eventId,
 					event.title,
-					event.startDate,
-					event.endDate,
+					event.timezone,
 				);
 
 			logger.info('Prompt distribution completed successfully', {
@@ -407,27 +412,22 @@ export class PhotoPromptsService {
 		distributions: PromptDistribution[],
 		eventId: string,
 		eventTitle: string,
-		eventStartDate: Date,
-		eventEndDate: Date | null,
+		timezone: string,
 	): Promise<{ createdPrompts: number; createdNotifications: number }> {
 		let createdPromptsCount = 0;
 		let createdNotificationsCount = 0;
 
-		const eventDuration = eventEndDate
-			? eventEndDate.getTime() - eventStartDate.getTime()
-			: 3 * 60 * 60 * 1000;
-
 		for (const distribution of distributions) {
-			for (let i = 0; i < distribution.prompts.length; i++) {
-				const prompt = distribution.prompts[i];
+			for (const prompt of distribution.prompts) {
+				const scheduledAt = new Date(prompt.timestamp);
 
-				const scheduledAt = this.calculateScheduledTime(
-					prompt.timestamp,
-					eventStartDate,
-					eventDuration,
-					i,
-					distribution.prompts.length,
-				);
+				// Convert scheduledAt to UTC for notification
+				const scheduledForUtc =
+					timezone === 'UTC'
+						? scheduledAt
+						: DateTime.fromJSDate(scheduledAt, { zone: timezone })
+								.toUTC()
+								.toJSDate();
 
 				try {
 					const savedPrompt = await prisma.photoPrompt.create({
@@ -451,10 +451,10 @@ export class PhotoPromptsService {
 							type: 'PHOTO_PROMPT',
 							title: `📸 Photo Prompt for ${eventTitle}`,
 							body: `Time for a photo: ${prompt.prompt}`,
+							scheduledForUtc: scheduledForUtc,
 							data: {
 								promptId: savedPrompt.id,
 								perspective: distribution.perspective,
-								scheduledAt: scheduledAt.toISOString(),
 							},
 						},
 					});
@@ -478,68 +478,54 @@ export class PhotoPromptsService {
 		};
 	}
 
-	private async getUserPlaceholderMapping(eventId: string): Promise<Map<string, string>> {
+	private async getUserPlaceholderMapping(
+		eventId: string,
+	): Promise<Map<string, string>> {
 		const participants = await this.getEventParticipants(eventId);
 		const mapping = new Map<string, string>();
-		
+
 		// Shuffle participants to ensure random assignment
 		const shuffledParticipants = shuffleArray([...participants]);
-		
+
 		shuffledParticipants.forEach((participant, index) => {
 			mapping.set(`user_${index + 1}`, participant.name);
 		});
-		
+
 		logger.info('Created user placeholder mapping', {
 			eventId,
 			participantsCount: participants.length,
 			mappingSize: mapping.size,
 		});
-		
+
 		return mapping;
 	}
 
-	private replaceUserPlaceholders(perspectives: Perspective[], userMapping: Map<string, string>): Perspective[] {
-		return perspectives.map(perspective => ({
+	private replaceUserPlaceholders(
+		perspectives: Perspective[],
+		userMapping: Map<string, string>,
+	): Perspective[] {
+		return perspectives.map((perspective) => ({
 			...perspective,
-			prompts: perspective.prompts.map(prompt => ({
+			prompts: perspective.prompts.map((prompt) => ({
 				...prompt,
-				prompt: this.replacePlaceholders(prompt.prompt, userMapping)
-			}))
+				prompt: this.replacePlaceholders(prompt.prompt, userMapping),
+			})),
 		}));
 	}
 
-	private replacePlaceholders(text: string, userMapping: Map<string, string>): string {
+	private replacePlaceholders(
+		text: string,
+		userMapping: Map<string, string>,
+	): string {
 		let result = text;
-		
+
 		// Replace all user_ placeholders with actual names
 		userMapping.forEach((name, placeholder) => {
 			const regex = new RegExp(`\\b${placeholder}\\b`, 'g');
 			result = result.replace(regex, name);
 		});
-		
+
 		return result;
-	}
-
-	private calculateScheduledTime(
-		timestamp: string,
-		eventStartDate: Date,
-		eventDurationMs: number,
-		promptIndex: number,
-		totalPrompts: number,
-	): Date {
-		try {
-			const parsedTime = new Date(timestamp);
-			if (!isNaN(parsedTime.getTime())) {
-				return parsedTime;
-			}
-		} catch {
-			// Continue to relative calculation
-		}
-
-		const intervalMs = eventDurationMs / (totalPrompts + 1);
-		const promptOffset = (promptIndex + 1) * intervalMs;
-
-		return new Date(eventStartDate.getTime() + promptOffset);
 	}
 
 	async getEventPhotoPromptsForUser(
@@ -566,7 +552,10 @@ export class PhotoPromptsService {
 			});
 
 			if (!event) {
-				logger.warn('Photo prompts requested for non-existent event', { eventId, userId });
+				logger.warn('Photo prompts requested for non-existent event', {
+					eventId,
+					userId,
+				});
 				return {
 					success: false,
 					error: EVENT_ERRORS.NOT_FOUND,
@@ -574,9 +563,13 @@ export class PhotoPromptsService {
 			}
 
 			// Check if user has access (is creator or has accepted invitation)
-			const hasAccess = event.creatorId === userId || event.invitations.length > 0;
+			const hasAccess =
+				event.creatorId === userId || event.invitations.length > 0;
 			if (!hasAccess) {
-				logger.warn('User attempted to access photo prompts without permission', { eventId, userId });
+				logger.warn(
+					'User attempted to access photo prompts without permission',
+					{ eventId, userId },
+				);
 				return {
 					success: false,
 					error: 'Not authorized to view photo prompts for this event',

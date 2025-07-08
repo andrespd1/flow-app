@@ -192,6 +192,7 @@ export class AuthService {
 		userId: string,
 		name: string,
 		language: string,
+		timezone: string,
 	): Promise<CompleteProfileResponse> {
 		try {
 			const trimmedName = name.trim();
@@ -251,12 +252,15 @@ export class AuthService {
 				};
 			}
 
+			const updateData: any = {
+				name: trimmedName,
+				language: language.trim(),
+				timezone: timezone.trim(),
+			};
+
 			const updatedUser = await prisma.user.update({
 				where: { id: userId },
-				data: {
-					name: trimmedName,
-					language: language.trim(),
-				},
+				data: updateData,
 			});
 
 			logger.info('User profile completed', {

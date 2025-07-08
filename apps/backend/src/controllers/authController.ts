@@ -96,7 +96,7 @@ export class AuthController {
 		next: NextFunction,
 	): Promise<void> {
 		try {
-			const { name, language } = req.body as CompleteProfileRequestBody;
+			const { name, language, timezone } = req.body as CompleteProfileRequestBody;
 
 			if (!req.user) {
 				res.status(401).json({
@@ -126,6 +126,7 @@ export class AuthController {
 				req.user.userId,
 				name,
 				language,
+				timezone,
 			);
 
 			if (result.success) {

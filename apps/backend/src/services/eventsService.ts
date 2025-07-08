@@ -1,7 +1,15 @@
 import { prisma } from '@config/db-client';
 import logger from '@config/logger';
-import { EventVisibility, EventStatus, InvitationStatus } from '@flow/shared/enums';
-import { EVENT_ERRORS, USER_ERRORS, OPERATION_ERRORS } from '@constants/messages';
+import {
+	EventVisibility,
+	EventStatus,
+	InvitationStatus,
+} from '@flow/shared/enums';
+import {
+	EVENT_ERRORS,
+	USER_ERRORS,
+	OPERATION_ERRORS,
+} from '@constants/messages';
 import type {
 	CreateEventRequestBody,
 	UpdateEventRequestBody,
@@ -51,7 +59,10 @@ export class EventsService {
 			}
 
 			if (title.trim().length > 100) {
-				logger.debug('Event creation failed: title too long', { userId, titleLength: title.trim().length });
+				logger.debug('Event creation failed: title too long', {
+					userId,
+					titleLength: title.trim().length,
+				});
 				return {
 					success: false,
 					error: EVENT_ERRORS.TITLE_TOO_LONG,
@@ -67,16 +78,18 @@ export class EventsService {
 			}
 
 			if (startDateTime < new Date()) {
-				logger.debug('Event creation failed: past start date', { userId, startDate });
+				logger.debug('Event creation failed: past start date', {
+					userId,
+					startDate,
+				});
 				return {
 					success: false,
 					error: EVENT_ERRORS.START_DATE_FUTURE,
 				};
 			}
 
-			let endDateTime: Date | undefined;
+			let endDateTime: Date = new Date(endDate);
 			if (endDate) {
-				endDateTime = new Date(endDate);
 				if (isNaN(endDateTime.getTime())) {
 					return {
 						success: false,
@@ -97,7 +110,9 @@ export class EventsService {
 			});
 
 			if (!user) {
-				logger.warn('Event creation attempted by non-existent user', { userId });
+				logger.warn('Event creation attempted by non-existent user', {
+					userId,
+				});
 				return {
 					success: false,
 					error: USER_ERRORS.NOT_FOUND,
@@ -131,7 +146,7 @@ export class EventsService {
 					eventType,
 					visibility,
 					status: EventStatus.UPCOMING,
-					timezone: timezone ?? null,
+					timezone: timezone,
 					promptsGenerated: false,
 					creatorId: userId,
 				},
@@ -337,7 +352,11 @@ export class EventsService {
 
 			// Business Rule: Only event creator can send invitations
 			if (event.creatorId !== inviterUserId) {
-				logger.warn('Non-creator attempted to send invitations', { eventId, inviterUserId, actualCreatorId: event.creatorId });
+				logger.warn('Non-creator attempted to send invitations', {
+					eventId,
+					inviterUserId,
+					actualCreatorId: event.creatorId,
+				});
 				return {
 					success: false,
 					error: EVENT_ERRORS.ONLY_CREATOR_CAN_INVITE,
@@ -346,7 +365,10 @@ export class EventsService {
 
 			// Business Rule: Cannot send invitations to deleted events
 			if (event.deletedAt) {
-				logger.debug('Invitation attempt to deleted event', { eventId, deletedAt: event.deletedAt });
+				logger.debug('Invitation attempt to deleted event', {
+					eventId,
+					deletedAt: event.deletedAt,
+				});
 				return {
 					success: false,
 					error: EVENT_ERRORS.CANNOT_INVITE_TO_DELETED,
@@ -356,22 +378,46 @@ export class EventsService {
 			// Business Rule: Cannot send invitations based on event status
 			switch (event.status) {
 				case EventStatus.DRAFT:
-					logger.debug('Invitation attempt to draft event', { eventId, inviterUserId });
+					logger.debug('Invitation attempt to draft event', {
+						eventId,
+						inviterUserId,
+					});
 					return { success: false, error: EVENT_ERRORS.CANNOT_INVITE_TO_DRAFT };
 				case EventStatus.CANCELLED:
-					logger.debug('Invitation attempt to cancelled event', { eventId, inviterUserId });
-					return { success: false, error: EVENT_ERRORS.CANNOT_INVITE_TO_CANCELLED };
+					logger.debug('Invitation attempt to cancelled event', {
+						eventId,
+						inviterUserId,
+					});
+					return {
+						success: false,
+						error: EVENT_ERRORS.CANNOT_INVITE_TO_CANCELLED,
+					};
 				case EventStatus.COMPLETED:
-					logger.debug('Invitation attempt to completed event', { eventId, inviterUserId });
-					return { success: false, error: EVENT_ERRORS.CANNOT_INVITE_TO_COMPLETED };
+					logger.debug('Invitation attempt to completed event', {
+						eventId,
+						inviterUserId,
+					});
+					return {
+						success: false,
+						error: EVENT_ERRORS.CANNOT_INVITE_TO_COMPLETED,
+					};
 				case EventStatus.ACTIVE:
-					logger.debug('Invitation attempt to active event', { eventId, inviterUserId });
-					return { success: false, error: EVENT_ERRORS.CANNOT_INVITE_TO_ACTIVE };
+					logger.debug('Invitation attempt to active event', {
+						eventId,
+						inviterUserId,
+					});
+					return {
+						success: false,
+						error: EVENT_ERRORS.CANNOT_INVITE_TO_ACTIVE,
+					};
 			}
 
 			// Business Rule: Cannot send invitations to past events
 			if (event.startDate < new Date()) {
-				logger.debug('Invitation attempt to past event', { eventId, startDate: event.startDate });
+				logger.debug('Invitation attempt to past event', {
+					eventId,
+					startDate: event.startDate,
+				});
 				return {
 					success: false,
 					error: EVENT_ERRORS.CANNOT_INVITE_TO_PAST,
@@ -383,7 +429,11 @@ export class EventsService {
 			// Business Rule: Limit total invitations per request (prevent spam/abuse)
 			const totalInvitations = userIds.length + phoneNumbers.length;
 			if (totalInvitations > 100) {
-				logger.debug('Too many invitations attempted', { eventId, totalInvitations, limit: 100 });
+				logger.debug('Too many invitations attempted', {
+					eventId,
+					totalInvitations,
+					limit: 100,
+				});
 				return {
 					success: false,
 					error: EVENT_ERRORS.TOO_MANY_INVITATIONS,
@@ -850,7 +900,10 @@ export class EventsService {
 			});
 
 			if (!existingEvent) {
-				logger.debug('Update attempted on non-existent event', { eventId, userId });
+				logger.debug('Update attempted on non-existent event', {
+					eventId,
+					userId,
+				});
 				return {
 					success: false,
 					error: EVENT_ERRORS.NOT_FOUND,
@@ -858,7 +911,11 @@ export class EventsService {
 			}
 
 			if (existingEvent.creatorId !== userId) {
-				logger.warn('Non-creator attempted to update event', { eventId, userId, actualCreatorId: existingEvent.creatorId });
+				logger.warn('Non-creator attempted to update event', {
+					eventId,
+					userId,
+					actualCreatorId: existingEvent.creatorId,
+				});
 				return {
 					success: false,
 					error: EVENT_ERRORS.NOT_AUTHORIZED,
@@ -870,7 +927,11 @@ export class EventsService {
 				existingEvent.status === EventStatus.CANCELLED ||
 				existingEvent.status === EventStatus.COMPLETED
 			) {
-				logger.debug('Update attempted on completed/cancelled event', { eventId, userId, status: existingEvent.status });
+				logger.debug('Update attempted on completed/cancelled event', {
+					eventId,
+					userId,
+					status: existingEvent.status,
+				});
 				return {
 					success: false,
 					error: EVENT_ERRORS.CANNOT_UPDATE_CANCELLED,
@@ -879,7 +940,10 @@ export class EventsService {
 
 			// Business Rule: Can't update status to CANCELLED (only via delete endpoint)
 			if (updateData.status === EventStatus.CANCELLED) {
-				logger.debug('Attempted to set status to cancelled via update', { eventId, userId });
+				logger.debug('Attempted to set status to cancelled via update', {
+					eventId,
+					userId,
+				});
 				return {
 					success: false,
 					error: EVENT_ERRORS.CANNOT_SET_CANCELLED,
@@ -891,7 +955,11 @@ export class EventsService {
 				updateData.status === EventStatus.DRAFT &&
 				existingEvent.status !== EventStatus.DRAFT
 			) {
-				logger.debug('Attempted to revert published event to draft', { eventId, userId, currentStatus: existingEvent.status });
+				logger.debug('Attempted to revert published event to draft', {
+					eventId,
+					userId,
+					currentStatus: existingEvent.status,
+				});
 				return {
 					success: false,
 					error: EVENT_ERRORS.CANNOT_REVERT_TO_DRAFT,
@@ -910,14 +978,21 @@ export class EventsService {
 			// Validate title if provided
 			if (updateData.title !== undefined) {
 				if (!updateData.title.trim()) {
-					logger.debug('Update failed: empty title provided', { eventId, userId });
+					logger.debug('Update failed: empty title provided', {
+						eventId,
+						userId,
+					});
 					return {
 						success: false,
 						error: EVENT_ERRORS.TITLE_REQUIRED,
 					};
 				}
 				if (updateData.title.trim().length > 100) {
-					logger.debug('Update failed: title too long', { eventId, userId, titleLength: updateData.title.trim().length });
+					logger.debug('Update failed: title too long', {
+						eventId,
+						userId,
+						titleLength: updateData.title.trim().length,
+					});
 					return {
 						success: false,
 						error: EVENT_ERRORS.TITLE_TOO_LONG,
@@ -1195,7 +1270,10 @@ export class EventsService {
 			});
 
 			if (!event) {
-				logger.debug('Delete/remove attempted on non-existent event', { eventId, userId });
+				logger.debug('Delete/remove attempted on non-existent event', {
+					eventId,
+					userId,
+				});
 				return { success: false, error: EVENT_ERRORS.NOT_FOUND };
 			}
 
@@ -1203,9 +1281,9 @@ export class EventsService {
 
 			if (isCreator) {
 				return await this.handleCreatorDeletion({
-				...event,
-				status: event.status as any
-			});
+					...event,
+					status: event.status as any,
+				});
 			}
 
 			// Verify participant relationship
@@ -1214,14 +1292,20 @@ export class EventsService {
 			});
 
 			if (!invitation) {
-				logger.warn('User attempted to delete/remove event without invitation', { eventId, userId });
+				logger.warn(
+					'User attempted to delete/remove event without invitation',
+					{ eventId, userId },
+				);
 				return { success: false, error: EVENT_ERRORS.NOT_AUTHORIZED };
 			}
 
-			return await this.handleParticipantRemoval({
-				...event,
-				status: event.status as any
-			}, userId);
+			return await this.handleParticipantRemoval(
+				{
+					...event,
+					status: event.status as any,
+				},
+				userId,
+			);
 		} catch (error: any) {
 			logger.error('Error in deleteOrRemoveEvent', {
 				error: error.message,
@@ -1243,12 +1327,12 @@ export class EventsService {
 		switch (event.status) {
 			case EventStatus.DRAFT:
 				await prisma.event.delete({ where: { id: event.id } });
-				
+
 				logger.info('Event hard deleted (DRAFT)', {
 					eventId: event.id,
 					title: event.title,
 				});
-				
+
 				return {
 					success: true,
 				};
@@ -1263,12 +1347,12 @@ export class EventsService {
 				});
 
 				await this.sendEventCancellationNotifications(event.id, event.title);
-				
+
 				logger.info('Event cancelled (UPCOMING)', {
 					eventId: event.id,
 					title: event.title,
 				});
-				
+
 				return {
 					success: true,
 				};
@@ -1283,7 +1367,10 @@ export class EventsService {
 			case EventStatus.CANCELLED:
 				// For completed events, cleanup user's photos before removing from gallery
 				if (event.status === EventStatus.COMPLETED) {
-					await this.cleanupUserPhotosFromCompletedEvent(event.creatorId, event.id);
+					await this.cleanupUserPhotosFromCompletedEvent(
+						event.creatorId,
+						event.id,
+					);
 				}
 
 				await prisma.userEventRemoval.create({
@@ -1292,13 +1379,13 @@ export class EventsService {
 						eventId: event.id,
 					},
 				});
-				
+
 				logger.info('Event removed from creator gallery', {
 					eventId: event.id,
 					title: event.title,
 					status: event.status,
 				});
-				
+
 				return {
 					success: true,
 				};
@@ -1311,13 +1398,16 @@ export class EventsService {
 		}
 	}
 
-	private async handleParticipantRemoval(event: {
-		id: string;
-		title: string;
-		creatorId: string;
-		status: EventStatus;
-		deletedAt: Date | null;
-	}, userId: string): Promise<DeleteEventResponse> {
+	private async handleParticipantRemoval(
+		event: {
+			id: string;
+			title: string;
+			creatorId: string;
+			status: EventStatus;
+			deletedAt: Date | null;
+		},
+		userId: string,
+	): Promise<DeleteEventResponse> {
 		switch (event.status) {
 			case EventStatus.UPCOMING:
 				return {
@@ -1373,10 +1463,12 @@ export class EventsService {
 	): Promise<void> {
 		try {
 			// Get user's photo IDs for this event
-			const photoIds = await prisma.eventPhoto.findMany({
-				where: { userId, eventId },
-				select: { id: true },
-			}).then(photos => photos.map(p => p.id));
+			const photoIds = await prisma.eventPhoto
+				.findMany({
+					where: { userId, eventId },
+					select: { id: true },
+				})
+				.then((photos) => photos.map((p) => p.id));
 
 			if (photoIds.length > 0) {
 				logger.info('Starting photo cleanup for completed event removal', {
