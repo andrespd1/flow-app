@@ -107,12 +107,23 @@ export class InvitationsService {
 		userId: string,
 	): Promise<RespondToInvitationResponse> {
 		try {
-			// Find the invitation and verify it belongs to the authenticated user
+			// Find the invitation with event details and verify it belongs to the authenticated user
 			logger.debug('Processing invitation response', { invitationId, response, userId });
 			const invitation = await prisma.invitation.findFirst({
 				where: {
 					id: invitationId,
 					invitedUserId: userId,
+				},
+				include: {
+					event: {
+						select: {
+							id: true,
+							title: true,
+							startDate: true,
+							status: true,
+							deletedAt: true,
+						},
+					},
 				},
 			});
 
@@ -124,8 +135,55 @@ export class InvitationsService {
 				};
 			}
 
+			// Business Rule: Cannot respond to invitations for invalid events
+			const event = invitation.event;
+			const now = new Date();
+			
+			// Check if event has been deleted
+			if (event.deletedAt) {
+				logger.debug('Invitation response attempted for deleted event', {
+					invitationId,
+					userId,
+					eventId: event.id,
+					deletedAt: event.deletedAt,
+				});
+				return {
+					success: false,
+					error: INVITATION_ERRORS.EVENT_NO_LONGER_AVAILABLE,
+				};
+			}
 
-			// Update the invitation
+			// Check if event is cancelled or completed
+			if (event.status === 'CANCELLED' || event.status === 'COMPLETED') {
+				logger.debug('Invitation response attempted for cancelled/completed event', {
+					invitationId,
+					userId,
+					eventId: event.id,
+					eventStatus: event.status,
+				});
+				return {
+					success: false,
+					error: INVITATION_ERRORS.EVENT_NO_LONGER_AVAILABLE,
+				};
+			}
+
+			// Check if event has already started
+			if (event.startDate < now) {
+				logger.debug('Invitation response attempted for past event', {
+					invitationId,
+					userId,
+					eventId: event.id,
+					eventStartDate: event.startDate,
+					currentTime: now,
+				});
+				return {
+					success: false,
+					error: INVITATION_ERRORS.EVENT_NO_LONGER_AVAILABLE,
+				};
+			}
+
+
+			// Update the invitation (users can change their response until event starts)
 			const updatedInvitation = await prisma.invitation.update({
 				where: {
 					id: invitationId,
@@ -140,6 +198,9 @@ export class InvitationsService {
 				invitationId,
 				response,
 				userId,
+				eventId: event.id,
+				eventTitle: event.title,
+				previousStatus: invitation.status,
 			});
 
 			return {
