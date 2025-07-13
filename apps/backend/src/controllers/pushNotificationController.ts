@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { pushNotificationService } from '@services/pushNotificationService';
 import logger from '@config/logger';
+import { OPERATION_ERRORS } from '@src/constants/messages';
 
 interface SendTestNotificationRequest {
 	userId: string;
@@ -56,7 +57,7 @@ export class PushNotificationController {
 			
 			res.status(500).json({
 				success: false,
-				error: 'Internal server error',
+				error: OPERATION_ERRORS.INTERNAL_SERVER_ERROR,
 			});
 		}
 	}

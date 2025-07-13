@@ -2,6 +2,7 @@ import { Response, NextFunction } from 'express';
 import { eventPhotosService } from '@services/eventPhotosService';
 import logger from '@config/logger';
 import type { AuthenticatedRequest } from '@middleware/authMiddleware';
+import { VALIDATION_ERRORS, USER_ERRORS } from '@constants/messages';
 
 export class EventPhotosController {
 	static async deletePhoto(
@@ -17,7 +18,7 @@ export class EventPhotosController {
 				logger.warn('Photo deletion request missing photoId', { userId });
 				res.status(400).json({
 					success: false,
-					error: 'Photo ID is required',
+					error: VALIDATION_ERRORS.PHOTO_ID_REQUIRED,
 				});
 				return;
 			}
@@ -26,7 +27,7 @@ export class EventPhotosController {
 				logger.warn('Photo deletion request missing userId', { photoId });
 				res.status(401).json({
 					success: false,
-					error: 'User authentication required',
+					error: USER_ERRORS.AUTHENTICATION_REQUIRED,
 				});
 				return;
 			}
@@ -93,7 +94,7 @@ export class EventPhotosController {
 				logger.warn('Get event photos request missing eventId', { userId });
 				res.status(400).json({
 					success: false,
-					error: 'Event ID is required',
+					error: VALIDATION_ERRORS.EVENT_ID_REQUIRED,
 				});
 				return;
 			}
@@ -102,7 +103,7 @@ export class EventPhotosController {
 				logger.warn('Get event photos request missing userId', { eventId });
 				res.status(401).json({
 					success: false,
-					error: 'User authentication required',
+					error: USER_ERRORS.AUTHENTICATION_REQUIRED,
 				});
 				return;
 			}

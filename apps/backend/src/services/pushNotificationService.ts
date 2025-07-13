@@ -2,6 +2,7 @@ import { Expo, ExpoPushMessage, ExpoPushTicket } from 'expo-server-sdk';
 import { DateTime } from 'luxon';
 import { prisma } from '@config/db-client';
 import logger from '@config/logger';
+import { NOTIFICATION_ERRORS, USER_ERRORS } from '@constants/messages';
 
 export class PushNotificationService {
 	private readonly expo: Expo;
@@ -110,7 +111,7 @@ export class PushNotificationService {
 
 				return {
 					success: false,
-					error: 'No active push tokens',
+					error: NOTIFICATION_ERRORS.NO_ACTIVE_TOKENS,
 				};
 			}
 
@@ -134,7 +135,7 @@ export class PushNotificationService {
 
 				return {
 					success: false,
-					error: 'No valid Expo push tokens',
+					error: NOTIFICATION_ERRORS.NO_VALID_EXPO_TOKENS,
 				};
 			}
 
@@ -227,7 +228,7 @@ export class PushNotificationService {
 			});
 
 			if (!user) {
-				return { success: false, error: 'User not found' };
+				return { success: false, error: USER_ERRORS.NOT_FOUND };
 			}
 
 			// Create notification record

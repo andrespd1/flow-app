@@ -9,6 +9,7 @@ import {
 	EVENT_ERRORS,
 	USER_ERRORS,
 	OPERATION_ERRORS,
+	VALIDATION_ERRORS,
 } from '@constants/messages';
 import type {
 	CreateEventRequestBody,
@@ -73,7 +74,7 @@ export class EventsService {
 			if (isNaN(startDateTime.getTime())) {
 				return {
 					success: false,
-					error: 'Invalid start date format',
+					error: VALIDATION_ERRORS.INVALID_START_DATE_FORMAT,
 				};
 			}
 
@@ -93,14 +94,14 @@ export class EventsService {
 				if (isNaN(endDateTime.getTime())) {
 					return {
 						success: false,
-						error: 'Invalid end date format',
+						error: VALIDATION_ERRORS.INVALID_END_DATE_FORMAT,
 					};
 				}
 
 				if (endDateTime <= startDateTime) {
 					return {
 						success: false,
-						error: 'Event end date must be after start date',
+						error: EVENT_ERRORS.END_DATE_AFTER_START,
 					};
 				}
 			}
@@ -190,7 +191,7 @@ export class EventsService {
 
 			return {
 				success: false,
-				error: 'Failed to create event',
+				error: OPERATION_ERRORS.FAILED_TO_CREATE_EVENT,
 			};
 		}
 	}
@@ -214,7 +215,7 @@ export class EventsService {
 			if (!event) {
 				return {
 					success: false,
-					error: 'Event not found',
+					error: EVENT_ERRORS.NOT_FOUND,
 				};
 			}
 
@@ -263,7 +264,7 @@ export class EventsService {
 
 			return {
 				success: false,
-				error: 'Failed to get event details',
+				error: OPERATION_ERRORS.FAILED_TO_GET_EVENT_DETAILS,
 			};
 		}
 	}
@@ -317,7 +318,7 @@ export class EventsService {
 
 			return {
 				success: false,
-				error: 'Failed to get user events',
+				error: OPERATION_ERRORS.FAILED_TO_GET_USER_EVENTS,
 			};
 		}
 	}
@@ -472,7 +473,7 @@ export class EventsService {
 						results.registeredUsers.details.push({
 							userId,
 							success: false,
-							error: 'Event owner cannot invite themselves',
+							error: USER_ERRORS.CANNOT_INVITE_SELF,
 						});
 						continue;
 					}
@@ -488,7 +489,7 @@ export class EventsService {
 						results.registeredUsers.details.push({
 							userId,
 							success: false,
-							error: 'User not found',
+							error: USER_ERRORS.NOT_FOUND,
 						});
 						continue;
 					}
@@ -506,7 +507,7 @@ export class EventsService {
 						results.registeredUsers.details.push({
 							userId,
 							success: false,
-							error: 'User already invited',
+							error: USER_ERRORS.ALREADY_INVITED,
 						});
 						continue;
 					}
@@ -581,7 +582,7 @@ export class EventsService {
 						results.phoneNumbers.details.push({
 							phoneNumber,
 							success: false,
-							error: 'Event owner cannot invite themselves',
+							error: USER_ERRORS.CANNOT_INVITE_SELF,
 							userCreated: false,
 						});
 						continue;
@@ -649,7 +650,7 @@ export class EventsService {
 						results.phoneNumbers.details.push({
 							phoneNumber,
 							success: false,
-							error: 'User already invited',
+							error: USER_ERRORS.ALREADY_INVITED,
 							userCreated,
 						});
 						continue;
@@ -1014,7 +1015,7 @@ export class EventsService {
 				if (isNaN(startDateTime.getTime())) {
 					return {
 						success: false,
-						error: 'Invalid start date format',
+						error: VALIDATION_ERRORS.INVALID_START_DATE_FORMAT,
 					};
 				}
 
@@ -1022,7 +1023,7 @@ export class EventsService {
 				if (startDateTime < new Date()) {
 					return {
 						success: false,
-						error: 'Event start date must be in the future',
+						error: EVENT_ERRORS.START_DATE_FUTURE,
 					};
 				}
 
@@ -1037,7 +1038,7 @@ export class EventsService {
 				if (isNaN(endDateTime.getTime())) {
 					return {
 						success: false,
-						error: 'Invalid end date format',
+						error: VALIDATION_ERRORS.INVALID_END_DATE_FORMAT,
 					};
 				}
 
@@ -1045,7 +1046,7 @@ export class EventsService {
 				if (endDateTime <= startDate) {
 					return {
 						success: false,
-						error: 'Event end date must be after start date',
+						error: EVENT_ERRORS.END_DATE_AFTER_START,
 					};
 				}
 

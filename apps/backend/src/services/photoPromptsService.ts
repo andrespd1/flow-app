@@ -4,7 +4,7 @@ import yaml from 'js-yaml';
 import { DateTime } from 'luxon';
 import { objectCamelToSnakeCase, shuffleArray } from '@utilities';
 import { prisma } from '@config/db-client';
-import { EVENT_ERRORS, OPERATION_ERRORS } from '@constants/messages';
+import { EVENT_ERRORS, OPERATION_ERRORS, PROMPT_ERRORS } from '@constants/messages';
 import type {
 	GeneratePromptsResponse,
 	DistributePromptsResponse,
@@ -34,7 +34,7 @@ export class PhotoPromptsService {
 				logger.warn('Prompts already exist for event', { eventId });
 				return {
 					success: false,
-					error: 'Prompts were already generated for this event',
+					error: PROMPT_ERRORS.ALREADY_GENERATED,
 				};
 			}
 
@@ -190,7 +190,7 @@ export class PhotoPromptsService {
 					success: false,
 					createdPromptsCount: 0,
 					createdNotificationsCount: 0,
-					error: 'No participants found for event',
+					error: PROMPT_ERRORS.NO_PARTICIPANTS,
 				};
 			}
 
@@ -572,7 +572,7 @@ export class PhotoPromptsService {
 				);
 				return {
 					success: false,
-					error: 'Not authorized to view photo prompts for this event',
+					error: PROMPT_ERRORS.NOT_AUTHORIZED_TO_VIEW,
 				};
 			}
 

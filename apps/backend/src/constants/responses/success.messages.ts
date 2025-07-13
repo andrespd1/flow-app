@@ -1,0 +1,9 @@
+/**
+ * API success response messages
+ */
+
+export const SUCCESS_MESSAGES = {
+	OTP_SENT: 'Verification code sent successfully',
+	PROFILE_UPDATED: 'Profile updated successfully',
+	ACCOUNT_DELETED: 'Account deleted successfully',
+} as const;

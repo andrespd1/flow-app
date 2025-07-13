@@ -1,4 +1,5 @@
 import type { PaginationParams, PaginationResult } from '../types/pagination';
+import { VALIDATION_ERRORS } from '@constants/messages';
 
 /**
  * Calculate pagination metadata and query parameters
@@ -34,7 +35,7 @@ export function validatePaginationParams(
 	if (page < 1) {
 		return {
 			isValid: false,
-			error: 'Page must be greater than 0',
+			error: VALIDATION_ERRORS.PAGE_MUST_BE_POSITIVE,
 		};
 	}
 

@@ -3,6 +3,7 @@ import { invitationsService } from '@services/invitationsService';
 import type { AuthenticatedRequest } from '@middleware/authMiddleware';
 import { InvitationStatus } from '@flow/shared/enums';
 import { validateAndParsePagination } from '@utilities';
+import { AUTH_ERRORS, VALIDATION_ERRORS } from '@constants/messages';
 
 export class InvitationsController {
 	static async getInvitations(
@@ -16,7 +17,7 @@ export class InvitationsController {
 			if (!userId) {
 				res.status(401).json({
 					success: false,
-					error: 'Authentication failed',
+					error: AUTH_ERRORS.AUTHENTICATION_FAILED,
 				});
 				return;
 			}
@@ -39,7 +40,7 @@ export class InvitationsController {
 			if (status && !Object.values(InvitationStatus).includes(status)) {
 				res.status(400).json({
 					success: false,
-					error: 'Invalid status parameter',
+					error: VALIDATION_ERRORS.INVALID_STATUS_PARAMETER,
 				});
 				return;
 			}
@@ -74,7 +75,7 @@ export class InvitationsController {
 			if (!invitationId) {
 				res.status(400).json({
 					success: false,
-					error: 'Invitation ID is required',
+					error: VALIDATION_ERRORS.INVITATION_ID_REQUIRED,
 				});
 				return;
 			}
@@ -82,7 +83,7 @@ export class InvitationsController {
 			if (!userId) {
 				res.status(401).json({
 					success: false,
-					error: 'Authentication failed',
+					error: AUTH_ERRORS.AUTHENTICATION_FAILED,
 				});
 				return;
 			}
@@ -99,7 +100,7 @@ export class InvitationsController {
 			} else {
 				res.status(400).json({
 					success: false,
-					error: 'Response must be either "accept" or "decline"',
+					error: VALIDATION_ERRORS.INVALID_RESPONSE_TYPE,
 				});
 				return;
 			}

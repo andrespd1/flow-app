@@ -1,7 +1,7 @@
 import { prisma } from '@config/db-client';
 import logger from '@config/logger';
 import { deleteFromCloudinary } from '@config/cloudinary';
-import { OPERATION_ERRORS } from '@constants/messages';
+import { EVENT_ERRORS, OPERATION_ERRORS, PHOTO_ERRORS } from '@constants/messages';
 import type { GetEventPhotosResponse } from '@flow/shared/responses';
 
 export class EventPhotosService {
@@ -50,7 +50,7 @@ export class EventPhotosService {
 				});
 				return {
 					success: false,
-					error: 'No photos found',
+					error: PHOTO_ERRORS.NOT_FOUND,
 				};
 			}
 
@@ -68,7 +68,7 @@ export class EventPhotosService {
 					});
 					return {
 						success: false,
-						error: 'Not authorized to delete one or more photos',
+						error: PHOTO_ERRORS.NOT_AUTHORIZED_TO_DELETE,
 					};
 				}
 			}
@@ -99,7 +99,7 @@ export class EventPhotosService {
 					// If Cloudinary fails, abort the operation to maintain privacy
 					return {
 						success: false,
-						error: 'Failed to delete photo assets. Please try again.',
+						error: PHOTO_ERRORS.CLOUDINARY_DELETE_FAILED,
 					};
 				}
 			}
@@ -153,7 +153,7 @@ export class EventPhotosService {
 					
 					return {
 						success: false,
-						error: 'Failed to delete photos from database',
+						error: PHOTO_ERRORS.DATABASE_DELETE_FAILED,
 					};
 				}
 			}
@@ -223,7 +223,7 @@ export class EventPhotosService {
 				});
 				return {
 					success: false,
-					error: 'Event not found',
+					error: EVENT_ERRORS.NOT_FOUND,
 				};
 			}
 
@@ -240,7 +240,7 @@ export class EventPhotosService {
 				});
 				return {
 					success: false,
-					error: 'Not authorized to view photos for this event',
+					error: PHOTO_ERRORS.NOT_AUTHORIZED_TO_VIEW,
 				};
 			}
 
@@ -317,7 +317,7 @@ export class EventPhotosService {
 
 			return {
 				success: false,
-				error: 'Failed to get event photos',
+				error: OPERATION_ERRORS.FAILED_TO_GET_EVENT_PHOTOS,
 			};
 		}
 	}

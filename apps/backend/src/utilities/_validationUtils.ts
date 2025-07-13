@@ -1,13 +1,14 @@
 import type { ValidationResult } from '@app-types/validation';
+import { VALIDATION_ERRORS } from '@constants/messages';
 
 export function validatePhoneNumber(phoneNumber: string): ValidationResult {
 	if (!phoneNumber) {
-		return { isValid: false, error: 'Phone number is required' };
+		return { isValid: false, error: VALIDATION_ERRORS.PHONE_NUMBER_REQUIRED };
 	}
 
 	// Must start with +
 	if (!phoneNumber.startsWith('+')) {
-		return { isValid: false, error: 'Phone number must include country calling code (e.g., +57310769170)' };
+		return { isValid: false, error: VALIDATION_ERRORS.PHONE_NUMBER_INVALID_FORMAT };
 	}
 
 	// Remove + for further validation
@@ -15,17 +16,17 @@ export function validatePhoneNumber(phoneNumber: string): ValidationResult {
 
 	// Must contain only digits after +
 	if (!/^\d+$/.test(numberWithoutPlus)) {
-		return { isValid: false, error: 'Phone number can only contain digits after the + symbol' };
+		return { isValid: false, error: VALIDATION_ERRORS.PHONE_NUMBER_DIGITS_ONLY };
 	}
 
 	// Must be between 8 and 15 digits (international standard)
 	if (numberWithoutPlus.length < 8 || numberWithoutPlus.length > 15) {
-		return { isValid: false, error: 'Phone number must be between 8 and 15 digits long' };
+		return { isValid: false, error: VALIDATION_ERRORS.PHONE_NUMBER_LENGTH };
 	}
 
 	// Valid country codes start with 1-9 (no country code starts with 0)
 	if (numberWithoutPlus.startsWith('0')) {
-		return { isValid: false, error: 'Invalid country calling code' };
+		return { isValid: false, error: VALIDATION_ERRORS.PHONE_NUMBER_INVALID_COUNTRY_CODE };
 	}
 
 	return { isValid: true };
@@ -33,7 +34,7 @@ export function validatePhoneNumber(phoneNumber: string): ValidationResult {
 
 export function validateLanguageCode(language: string): ValidationResult {
 	if (!language) {
-		return { isValid: false, error: 'Language is required' };
+		return { isValid: false, error: VALIDATION_ERRORS.LANGUAGE_REQUIRED_VALIDATION };
 	}
 
 	const trimmedLanguage = language.trim();
@@ -42,7 +43,7 @@ export function validateLanguageCode(language: string): ValidationResult {
 	const languageCodeRegex = /^[a-z]{2}(-[A-Z]{2})?$/;
 	
 	if (!languageCodeRegex.test(trimmedLanguage)) {
-		return { isValid: false, error: 'Language must be a valid language code (e.g., en-US, es-CO)' };
+		return { isValid: false, error: VALIDATION_ERRORS.LANGUAGE_INVALID_FORMAT };
 	}
 
 	// List of supported language codes (English and Spanish only)

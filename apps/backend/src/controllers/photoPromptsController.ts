@@ -4,6 +4,7 @@ import { photoUploadService } from '@services/photoUploadService';
 import logger from '@config/logger';
 import type { AuthenticatedRequest } from '@middleware/authMiddleware';
 import type { PhotoUploadFiles } from '@app-types/upload';
+import { VALIDATION_ERRORS, USER_ERRORS, PHOTO_ERRORS } from '@constants/messages';
 
 export class PhotoPromptsController {
 	static async generatePrompts(
@@ -25,7 +26,7 @@ export class PhotoPromptsController {
 				});
 				res.status(400).json({
 					success: false,
-					error: 'Event ID is required',
+					error: VALIDATION_ERRORS.EVENT_ID_REQUIRED,
 				});
 				return;
 			}
@@ -97,7 +98,7 @@ export class PhotoPromptsController {
 				});
 				res.status(400).json({
 					success: false,
-					error: 'Event ID is required',
+					error: VALIDATION_ERRORS.EVENT_ID_REQUIRED,
 				});
 				return;
 			}
@@ -108,7 +109,7 @@ export class PhotoPromptsController {
 				});
 				res.status(401).json({
 					success: false,
-					error: 'User authentication required',
+					error: USER_ERRORS.AUTHENTICATION_REQUIRED,
 				});
 				return;
 			}
@@ -160,7 +161,7 @@ export class PhotoPromptsController {
 				logger.warn('Photo upload request missing promptId', { userId });
 				res.status(400).json({
 					success: false,
-					error: 'Prompt ID is required',
+					error: VALIDATION_ERRORS.PROMPT_ID_REQUIRED,
 				});
 				return;
 			}
@@ -169,7 +170,7 @@ export class PhotoPromptsController {
 				logger.warn('Photo upload request missing userId', { promptId });
 				res.status(401).json({
 					success: false,
-					error: 'User authentication required',
+					error: USER_ERRORS.AUTHENTICATION_REQUIRED,
 				});
 				return;
 			}
@@ -180,7 +181,7 @@ export class PhotoPromptsController {
 				logger.warn('Photo upload request missing back camera image', { promptId, userId });
 				res.status(400).json({
 					success: false,
-					error: 'Back camera image is required',
+					error: PHOTO_ERRORS.BACK_IMAGE_REQUIRED,
 				});
 				return;
 			}

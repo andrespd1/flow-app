@@ -7,6 +7,7 @@ import type {
 	UpdateEventRequestBody,
 } from '@flow/shared/requests';
 import { validateAndParsePagination } from '@utilities';
+import { AUTH_ERRORS, VALIDATION_ERRORS } from '@constants/messages';
 
 export class EventsController {
 	static async createEvent(
@@ -20,7 +21,7 @@ export class EventsController {
 			if (!req.user) {
 				res.status(401).json({
 					success: false,
-					error: 'User not authenticated',
+					error: AUTH_ERRORS.USER_NOT_AUTHENTICATED,
 				});
 				return;
 			}
@@ -51,7 +52,7 @@ export class EventsController {
 			if (!req.user) {
 				res.status(401).json({
 					success: false,
-					error: 'User not authenticated',
+					error: AUTH_ERRORS.USER_NOT_AUTHENTICATED,
 				});
 				return;
 			}
@@ -59,7 +60,7 @@ export class EventsController {
 			if (!eventId) {
 				res.status(400).json({
 					success: false,
-					error: 'Event ID is required',
+					error: VALIDATION_ERRORS.EVENT_ID_REQUIRED,
 				});
 				return;
 			}
@@ -85,7 +86,7 @@ export class EventsController {
 			if (!req.user) {
 				res.status(401).json({
 					success: false,
-					error: 'User not authenticated',
+					error: AUTH_ERRORS.USER_NOT_AUTHENTICATED,
 				});
 				return;
 			}
@@ -127,7 +128,7 @@ export class EventsController {
 			if (!req.user) {
 				res.status(401).json({
 					success: false,
-					error: 'User not authenticated',
+					error: AUTH_ERRORS.USER_NOT_AUTHENTICATED,
 				});
 				return;
 			}
@@ -174,7 +175,7 @@ export class EventsController {
 			if (!req.user) {
 				res.status(401).json({
 					success: false,
-					error: 'User not authenticated',
+					error: AUTH_ERRORS.USER_NOT_AUTHENTICATED,
 				});
 				return;
 			}
@@ -182,7 +183,7 @@ export class EventsController {
 			if (!eventId) {
 				res.status(400).json({
 					success: false,
-					error: 'Event ID is required',
+					error: VALIDATION_ERRORS.EVENT_ID_REQUIRED,
 				});
 				return;
 			}
@@ -191,7 +192,7 @@ export class EventsController {
 			if (!invitationData.userIds && !invitationData.phoneNumbers) {
 				res.status(400).json({
 					success: false,
-					error: 'At least one of userIds or phoneNumbers is required',
+					error: VALIDATION_ERRORS.AT_LEAST_ONE_INVITATION_REQUIRED,
 				});
 				return;
 			}
@@ -199,7 +200,7 @@ export class EventsController {
 			if (invitationData.userIds && !Array.isArray(invitationData.userIds)) {
 				res.status(400).json({
 					success: false,
-					error: 'userIds must be an array',
+					error: VALIDATION_ERRORS.ARRAY_REQUIRED,
 				});
 				return;
 			}
@@ -210,7 +211,7 @@ export class EventsController {
 			) {
 				res.status(400).json({
 					success: false,
-					error: 'phoneNumbers must be an array',
+					error: VALIDATION_ERRORS.ARRAY_REQUIRED,
 				});
 				return;
 			}
@@ -244,7 +245,7 @@ export class EventsController {
 			if (!req.user) {
 				res.status(401).json({
 					success: false,
-					error: 'User not authenticated',
+					error: AUTH_ERRORS.USER_NOT_AUTHENTICATED,
 				});
 				return;
 			}
@@ -252,7 +253,7 @@ export class EventsController {
 			if (!eventId) {
 				res.status(400).json({
 					success: false,
-					error: 'Event ID is required',
+					error: VALIDATION_ERRORS.EVENT_ID_REQUIRED,
 				});
 				return;
 			}
@@ -265,7 +266,7 @@ export class EventsController {
 			if (!hasValidFields) {
 				res.status(400).json({
 					success: false,
-					error: 'At least one field must be provided for update',
+					error: VALIDATION_ERRORS.AT_LEAST_ONE_FIELD_REQUIRED,
 				});
 				return;
 			}
@@ -284,7 +285,7 @@ export class EventsController {
 				if (result.error?.includes('not found')) {
 					statusCode = 404;
 				} else if (result.error?.includes('not authorized')) {
-					res.status(403).json(result);
+					statusCode = 403;
 				}
 				res.status(statusCode).json(result);
 			}
@@ -304,7 +305,7 @@ export class EventsController {
 			if (!req.user) {
 				res.status(401).json({
 					success: false,
-					error: 'User not authenticated',
+					error: AUTH_ERRORS.USER_NOT_AUTHENTICATED,
 				});
 				return;
 			}
@@ -312,7 +313,7 @@ export class EventsController {
 			if (!eventId) {
 				res.status(400).json({
 					success: false,
-					error: 'Event ID is required',
+					error: VALIDATION_ERRORS.EVENT_ID_REQUIRED,
 				});
 				return;
 			}

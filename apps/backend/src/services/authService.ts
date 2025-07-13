@@ -14,6 +14,7 @@ import type { OTPChannel } from '@flow/shared/enums';
 import {
 	AUTH_ERRORS,
 	USER_ERRORS,
+	VALIDATION_ERRORS,
 	SUCCESS_MESSAGES,
 	OPERATION_ERRORS,
 } from '@constants/messages';
@@ -200,7 +201,7 @@ export class AuthService {
 			if (!trimmedName) {
 				return {
 					success: false,
-					error: 'Name is required',
+					error: VALIDATION_ERRORS.NAME_REQUIRED,
 				};
 			}
 
@@ -230,7 +231,7 @@ export class AuthService {
 			if (!/^[a-zA-Z\s\u00C0-\u017F\u1E00-\u1EFF]+$/.test(trimmedName)) {
 				return {
 					success: false,
-					error: 'Name can only contain letters and spaces',
+					error: USER_ERRORS.NAME_INVALID_CHARACTERS,
 				};
 			}
 
@@ -241,7 +242,7 @@ export class AuthService {
 			if (!user) {
 				return {
 					success: false,
-					error: 'User not found',
+					error: USER_ERRORS.NOT_FOUND,
 				};
 			}
 
@@ -285,7 +286,7 @@ export class AuthService {
 
 			return {
 				success: false,
-				error: 'Failed to complete profile',
+				error: OPERATION_ERRORS.FAILED_TO_COMPLETE_PROFILE,
 			};
 		}
 	}
@@ -309,7 +310,7 @@ export class AuthService {
 			if (!user) {
 				return {
 					success: false,
-					error: 'User not found',
+					error: USER_ERRORS.NOT_FOUND,
 				};
 			}
 
@@ -335,7 +336,7 @@ export class AuthService {
 
 			return {
 				success: false,
-				error: 'Failed to get user information',
+				error: OPERATION_ERRORS.FAILED_TO_GET_USER_INFO,
 			};
 		}
 	}
@@ -355,19 +356,19 @@ export class AuthService {
 				if (trimmedName.length < 2) {
 					return {
 						success: false,
-						error: 'Name must be at least 2 characters long',
+						error: USER_ERRORS.NAME_TOO_SHORT,
 					};
 				}
 				if (trimmedName.length > 50) {
 					return {
 						success: false,
-						error: 'Name must be less than 50 characters',
+						error: USER_ERRORS.NAME_TOO_LONG,
 					};
 				}
 				if (!/^[a-zA-Z\s\u00C0-\u017F\u1E00-\u1EFF]+$/.test(trimmedName)) {
 					return {
 						success: false,
-						error: 'Name can only contain letters and spaces',
+						error: USER_ERRORS.NAME_INVALID_CHARACTERS,
 					};
 				}
 				updateFields.name = trimmedName;
@@ -383,7 +384,7 @@ export class AuthService {
 					} catch {
 						return {
 							success: false,
-							error: 'Invalid profile photo URL format',
+							error: VALIDATION_ERRORS.INVALID_PROFILE_PHOTO_URL,
 						};
 					}
 				} else {
@@ -414,7 +415,7 @@ export class AuthService {
 			if (!existingUser) {
 				return {
 					success: false,
-					error: 'User not found',
+					error: USER_ERRORS.NOT_FOUND,
 				};
 			}
 
@@ -451,7 +452,7 @@ export class AuthService {
 
 			return {
 				success: false,
-				error: 'Failed to update profile',
+				error: OPERATION_ERRORS.FAILED_TO_UPDATE_PROFILE,
 			};
 		}
 	}
@@ -467,7 +468,7 @@ export class AuthService {
 			if (!existingUser) {
 				return {
 					success: false,
-					error: 'User not found',
+					error: USER_ERRORS.NOT_FOUND,
 				};
 			}
 

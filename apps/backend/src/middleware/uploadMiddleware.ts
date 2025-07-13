@@ -1,6 +1,7 @@
 import multer from 'multer';
 import { Request } from 'express';
 import logger from '@config/logger';
+import { UPLOAD_ERRORS } from '@constants/messages';
 
 // File filter for image validation
 const imageFilter = (req: Request, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
@@ -55,22 +56,22 @@ export const handleUploadError = (error: any, req: Request, res: any, next: any)
 			case 'LIMIT_FILE_SIZE':
 				return res.status(400).json({
 					success: false,
-					error: 'File size too large. Maximum size is 10MB per image.',
+					error: UPLOAD_ERRORS.FILE_TOO_LARGE,
 				});
 			case 'LIMIT_FILE_COUNT':
 				return res.status(400).json({
 					success: false,
-					error: 'Too many files. Maximum is 2 images (front and back camera).',
+					error: UPLOAD_ERRORS.TOO_MANY_FILES,
 				});
 			case 'LIMIT_UNEXPECTED_FILE':
 				return res.status(400).json({
 					success: false,
-					error: 'Unexpected file field. Use "backImage" and "frontImage" fields.',
+					error: UPLOAD_ERRORS.UNEXPECTED_FIELD,
 				});
 			default:
 				return res.status(400).json({
 					success: false,
-					error: 'File upload error: ' + error.message,
+					error: UPLOAD_ERRORS.UPLOAD_ERROR + ': ' + error.message,
 				});
 		}
 	}

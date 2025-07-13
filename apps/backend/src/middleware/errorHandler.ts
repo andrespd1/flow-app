@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import logger from '@config/logger';
+import { OPERATION_ERRORS } from '@constants/messages';
 
 export interface CustomError extends Error {
 	statusCode?: number;
@@ -22,7 +23,7 @@ export const errorHandler = (
 
 	if (process.env.CURRENT_ENV === 'production') {
 		res.status(statusCode).json({
-			error: statusCode >= 500 ? 'Internal Server Error' : message,
+			error: statusCode >= 500 ? OPERATION_ERRORS.INTERNAL_SERVER_ERROR : message,
 			timestamp: new Date().toISOString(),
 		});
 	} else {
@@ -36,7 +37,7 @@ export const errorHandler = (
 
 export const notFoundHandler = (_req: Request, res: Response): void => {
 	res.status(404).json({
-		error: 'Resource not found',
+		error: OPERATION_ERRORS.RESOURCE_NOT_FOUND,
 		timestamp: new Date().toISOString(),
 	});
 };

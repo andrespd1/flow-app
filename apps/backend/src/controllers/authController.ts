@@ -9,7 +9,7 @@ import {
 	UpdateProfileRequestBody,
 } from '@flow/shared/requests';
 import { OTPChannel } from '@flow/shared/enums';
-import { AUTH_ERRORS } from '@constants/messages';
+import { AUTH_ERRORS, VALIDATION_ERRORS } from '@constants/messages';
 
 export class AuthController {
 	static async sendOTP(
@@ -37,7 +37,7 @@ export class AuthController {
 				logger.debug('Send OTP failed: invalid channel', { channel });
 				res.status(400).json({
 					success: false,
-					error: 'Invalid channel. Must be sms, call, or whatsapp',
+					error: AUTH_ERRORS.INVALID_CHANNEL,
 				});
 				return;
 			}
@@ -101,7 +101,7 @@ export class AuthController {
 			if (!req.user) {
 				res.status(401).json({
 					success: false,
-					error: 'User not authenticated',
+					error: AUTH_ERRORS.USER_NOT_AUTHENTICATED,
 				});
 				return;
 			}
@@ -109,7 +109,7 @@ export class AuthController {
 			if (!name) {
 				res.status(400).json({
 					success: false,
-					error: 'Name is required',
+					error: VALIDATION_ERRORS.NAME_REQUIRED,
 				});
 				return;
 			}
@@ -117,7 +117,7 @@ export class AuthController {
 			if (!language) {
 				res.status(400).json({
 					success: false,
-					error: 'Language is required',
+					error: VALIDATION_ERRORS.LANGUAGE_REQUIRED,
 				});
 				return;
 			}
@@ -148,7 +148,7 @@ export class AuthController {
 			if (!req.user) {
 				res.status(401).json({
 					success: false,
-					error: 'User not authenticated',
+					error: AUTH_ERRORS.USER_NOT_AUTHENTICATED,
 				});
 				return;
 			}
@@ -174,7 +174,7 @@ export class AuthController {
 			if (!req.user) {
 				res.status(401).json({
 					success: false,
-					error: 'User not authenticated',
+					error: AUTH_ERRORS.USER_NOT_AUTHENTICATED,
 				});
 				return;
 			}
@@ -219,7 +219,7 @@ export class AuthController {
 			if (!req.user) {
 				res.status(401).json({
 					success: false,
-					error: 'User not authenticated',
+					error: AUTH_ERRORS.USER_NOT_AUTHENTICATED,
 				});
 				return;
 			}

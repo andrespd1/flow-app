@@ -1,7 +1,7 @@
 import { prisma } from '@config/db-client';
 import logger from '@config/logger';
 import { uploadEventPhoto, deleteFromCloudinary } from '@config/cloudinary';
-import { OPERATION_ERRORS } from '@constants/messages';
+import { OPERATION_ERRORS, PHOTO_ERRORS } from '@constants/messages';
 import type { UploadPhotoResponse } from '@flow/shared/responses';
 import type { PhotoUploadFiles, PhotoUploadResult } from '@app-types/upload';
 
@@ -39,7 +39,7 @@ export class PhotoUploadService {
 				logger.warn('Photo upload attempted for non-existent prompt', { promptId, userId });
 				return {
 					success: false,
-					error: 'Photo prompt not found',
+					error: PHOTO_ERRORS.PROMPT_NOT_FOUND,
 				};
 			}
 
@@ -47,7 +47,7 @@ export class PhotoUploadService {
 				logger.warn('Photo upload attempted for deleted prompt', { promptId, userId });
 				return {
 					success: false,
-					error: 'Photo prompt is no longer available',
+					error: PHOTO_ERRORS.PROMPT_NOT_AVAILABLE,
 				};
 			}
 
@@ -56,7 +56,7 @@ export class PhotoUploadService {
 				logger.warn('User attempted to upload photo for prompt they don\'t own', { promptId, userId, actualUserId: photoPrompt.userId });
 				return {
 					success: false,
-					error: 'Not authorized to upload photos for this prompt',
+					error: PHOTO_ERRORS.NOT_AUTHORIZED_TO_UPLOAD,
 				};
 			}
 
@@ -66,7 +66,7 @@ export class PhotoUploadService {
 				logger.warn('User attempted to upload photo without event access', { promptId, userId, eventId: photoPrompt.event.id });
 				return {
 					success: false,
-					error: 'Not authorized to upload photos for this event',
+					error: PHOTO_ERRORS.NOT_AUTHORIZED_FOR_EVENT,
 				};
 			}
 

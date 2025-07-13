@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import logger from '@config/logger';
 import { prisma } from '@config/db-client';
+import { AUTH_ERRORS } from '@constants/messages';
 
 const JWT_SECRET = process.env.JWT_SECRET;
 
@@ -27,7 +28,7 @@ export const authenticateToken = async (
 	if (!token) {
 		res.status(401).json({
 			success: false,
-			error: 'Access token required',
+			error: AUTH_ERRORS.TOKEN_REQUIRED,
 		});
 		return;
 	}
@@ -47,7 +48,7 @@ export const authenticateToken = async (
 		if (!user) {
 			res.status(401).json({
 				success: false,
-				error: 'User not found',
+				error: AUTH_ERRORS.USER_NOT_FOUND,
 			});
 			return;
 		}
@@ -55,7 +56,7 @@ export const authenticateToken = async (
 		if (user.deletedAt) {
 			res.status(401).json({
 				success: false,
-				error: 'Account has been deleted',
+				error: AUTH_ERRORS.ACCOUNT_DELETED,
 			});
 			return;
 		}
@@ -70,7 +71,7 @@ export const authenticateToken = async (
 
 		res.status(403).json({
 			success: false,
-			error: 'Invalid or expired token',
+			error: AUTH_ERRORS.TOKEN_INVALID,
 		});
 	}
 };
