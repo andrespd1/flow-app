@@ -1,2 +1,2 @@
-export * from './auth';
-export * from './events';
+export * from './auth.requests';
+export * from './event.requests';

@@ -1,5 +1,8 @@
-import { BaseResponse } from './base';
-import { EventPhotoItem, EventPhotoWithPromptAndUser } from '../entities/eventPhoto';
+import { BaseResponse } from './base.responses';
+import {
+	EventPhotoItem,
+	EventPhotoWithPromptAndUser,
+} from '../entities/event-photo.entity';
 
 export interface UploadPhotoResponse extends BaseResponse {
 	eventPhoto?: EventPhotoItem;

@@ -1,6 +1,11 @@
-import { BaseResponse, Pagination } from './base';
-import { Event, EventListItem, EventDetails, AttendingEventItem } from '../entities/event';
-import { InvitationListItem } from '../entities/invitation';
+import { BaseResponse, Pagination } from './base.responses';
+import {
+	Event,
+	EventListItem,
+	EventDetails,
+	AttendingEventItem,
+} from '../entities/event.entity';
+import { InvitationListItem } from '../entities/invitation.entity';
 import { InvitationStatus } from '../enums';
 
 export interface EventResponse extends BaseResponse {

@@ -1,5 +1,5 @@
-import { BaseResponse } from './base';
-import { Perspective, PhotoPromptItem } from '../entities/photoPrompt';
+import { BaseResponse } from './base.responses';
+import { Perspective, PhotoPromptItem } from '../entities/photo-prompt.entity';
 
 export interface GeneratePromptsResponse {
 	success: boolean;

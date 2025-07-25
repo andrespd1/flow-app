@@ -1,5 +1,4 @@
-import { BaseResponse } from './base';
-import { UserProfile, UserProfileExtended } from '../entities/user';
+import { UserProfile, UserProfileExtended } from '../entities/user.entity';
 
 export interface VerifyOTPResponse {
 	success: boolean;

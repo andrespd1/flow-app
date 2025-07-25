@@ -1,5 +1,5 @@
 import { EventVisibility, EventStatus } from '../enums';
-import { UserBasic } from './user';
+import { UserBasic } from './user.entity';
 
 // Weather data interface
 export interface WeatherData {
