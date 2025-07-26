@@ -4,3 +4,12 @@ export { camelToSnakeCase, objectCamelToSnakeCase } from './_caseConverter';
 export { validatePhoneNumber, validateLanguageCode } from './_validationUtils';
 export { calculatePagination, validatePaginationParams, parsePaginationQuery } from './_paginationUtils';
 export { validateAndParsePagination } from './_controllerUtils';
+export { 
+	getUtcNow, 
+	getUtcDateTime, 
+	convertToUtc, 
+	parseToUtc, 
+	createInTimezone, 
+	getNowInTimezone, 
+	isValidTimezone 
+} from './_dateUtils';

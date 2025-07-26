@@ -198,4 +198,59 @@ router.post(
 	AuthController.completeProfile,
 );
 
+/**
+ * @swagger
+ * /api/auth/terms-acceptance:
+ *   post:
+ *     summary: Accept terms and conditions
+ *     description: Record user acceptance of terms and conditions with server-generated timestamp
+ *     tags: [Authentication]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               termsVersion:
+ *                 type: string
+ *                 description: Version of terms and conditions being accepted
+ *                 example: "v1.2.0"
+ *             required:
+ *               - termsVersion
+ *     responses:
+ *       200:
+ *         description: Terms accepted successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: "Terms and conditions accepted successfully"
+ *       400:
+ *         description: Invalid request data or validation error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       401:
+ *         description: Authentication required
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+router.post(
+	'/terms-acceptance',
+	authenticateToken,
+	AuthController.acceptTerms,
+);
+
 export default router;

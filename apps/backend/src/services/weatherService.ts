@@ -1,6 +1,7 @@
 import { prisma } from '@config/db-client';
 import logger from '@config/logger';
 import { fetchWeatherData } from '@config/openweathermap';
+import { getUtcNow } from '@utilities';
 import { WeatherData } from '@flow/shared/entities';
 
 function isWeatherData(data: unknown): data is WeatherData {
@@ -23,7 +24,7 @@ export class WeatherService {
 		eventDate: Date,
 	): Promise<WeatherData | null> {
 		try {
-			const today = new Date();
+			const today = getUtcNow();
 			today.setHours(0, 0, 0, 0);
 
 			const eventDateOnly = new Date(eventDate);
@@ -35,20 +36,20 @@ export class WeatherService {
 					eventId,
 					lat,
 					lng,
-					date: eventDateOnly,
-					fetchedAt: {
+					dateUtc: eventDateOnly,
+					fetchedAtUtc: {
 						gte: today, // Fetched today
 					},
 				},
 				orderBy: {
-					fetchedAt: 'desc',
+					fetchedAtUtc: 'desc',
 				},
 			});
 
 			if (cachedWeather) {
 				logger.info('Using cached weather data', {
 					eventId,
-					cacheAge: Date.now() - cachedWeather.fetchedAt.getTime(),
+					cacheAge: Date.now() - cachedWeather.fetchedAtUtc.getTime(),
 				});
 
 				if (isWeatherData(cachedWeather.data)) {
@@ -74,7 +75,7 @@ export class WeatherService {
 					eventId,
 					lat,
 					lng,
-					date: eventDateOnly,
+					dateUtc: eventDateOnly,
 					data: JSON.parse(JSON.stringify(weatherData)),
 				},
 			});
@@ -98,12 +99,12 @@ export class WeatherService {
 
 	async cleanupOldWeatherCache(daysToKeep: number = 7): Promise<void> {
 		try {
-			const cutoffDate = new Date();
+			const cutoffDate = getUtcNow();
 			cutoffDate.setDate(cutoffDate.getDate() - daysToKeep);
 
 			const deleted = await prisma.weatherCache.deleteMany({
 				where: {
-					fetchedAt: {
+					fetchedAtUtc: {
 						lt: cutoffDate,
 					},
 				},

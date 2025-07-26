@@ -2,7 +2,7 @@ import { openai } from '@config/openai';
 import logger from '@config/logger';
 import yaml from 'js-yaml';
 import { DateTime } from 'luxon';
-import { objectCamelToSnakeCase, shuffleArray } from '@utilities';
+import { objectCamelToSnakeCase, shuffleArray} from '@utilities';
 import { prisma } from '@config/db-client';
 import { EVENT_ERRORS, OPERATION_ERRORS, PROMPT_ERRORS } from '@constants/messages';
 import type {
@@ -437,6 +437,7 @@ export class PhotoPromptsService {
 							perspective: distribution.perspective,
 							promptText: prompt.prompt,
 							scheduledAt,
+							timezone,
 							isShared: false,
 							sharedWith: [],
 						},
@@ -581,7 +582,7 @@ export class PhotoPromptsService {
 				where: {
 					eventId,
 					userId,
-					deletedAt: null,
+					deletedAtUtc: null,
 				},
 				orderBy: {
 					scheduledAt: 'asc',
@@ -604,7 +605,7 @@ export class PhotoPromptsService {
 					isShared: prompt.isShared,
 					sharedWith: prompt.sharedWith,
 					isDualCamera: prompt.isDualCamera,
-					createdAt: prompt.createdAt.toISOString(),
+					createdAt: prompt.createdAtUtc.toISOString(),
 				})),
 			};
 		} catch (error: any) {

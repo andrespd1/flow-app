@@ -42,7 +42,7 @@ export const authenticateToken = async (
 		// Check if user exists and is not deleted
 		const user = await prisma.user.findUnique({
 			where: { id: decoded.userId },
-			select: { id: true, deletedAt: true },
+			select: { id: true, deletedAtUtc: true },
 		});
 
 		if (!user) {
@@ -53,7 +53,7 @@ export const authenticateToken = async (
 			return;
 		}
 
-		if (user.deletedAt) {
+		if (user.deletedAtUtc) {
 			res.status(401).json({
 				success: false,
 				error: AUTH_ERRORS.ACCOUNT_DELETED,

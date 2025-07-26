@@ -93,7 +93,7 @@ export class CronJobService {
 		const candidateEvents = await prisma.event.findMany({
 			where: {
 				promptsGenerated: false,
-				deletedAt: null,
+				deletedAtUtc: null,
 				status: 'UPCOMING',
 			},
 			select: {

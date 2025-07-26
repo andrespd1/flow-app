@@ -270,7 +270,7 @@ export class EventPhotosService {
 				},
 				orderBy: [
 					{ takenAt: 'desc' }, // Most recent first
-					{ createdAt: 'desc' },
+					{ createdAtUtc: 'desc' },
 				],
 			});
 
@@ -282,7 +282,7 @@ export class EventPhotosService {
 				caption: photo.caption,
 				isDualCamera: photo.isDualCamera,
 				takenAt: photo.takenAt.toISOString(),
-				createdAt: photo.createdAt.toISOString(),
+				createdAt: photo.createdAtUtc.toISOString(),
 				prompt: photo.prompt ? {
 					id: photo.prompt.id,
 					perspective: photo.prompt.perspective,

@@ -1,6 +1,6 @@
 import { prisma } from '@config/db-client';
 import logger from '@config/logger';
-import { validateLanguageCode } from '@utilities';
+import { validateLanguageCode, getUtcNow } from '@utilities';
 import type { UpdateProfileRequestBody } from '@flow/shared/requests';
 import type {
 	GetCurrentUserResponse,
@@ -24,9 +24,9 @@ export class UsersService {
 					name: true,
 					profilePhotoUrl: true,
 					language: true,
-					deletedAt: true,
-					createdAt: true,
-					updatedAt: true,
+					deletedAtUtc: true,
+					createdAtUtc: true,
+					updatedAtUtc: true,
 				},
 			});
 
@@ -37,7 +37,7 @@ export class UsersService {
 				};
 			}
 
-			if (user.deletedAt) {
+			if (user.deletedAtUtc) {
 				return {
 					success: false,
 					error: USER_ERRORS.ACCOUNT_DELETED,
@@ -58,8 +58,8 @@ export class UsersService {
 					profilePhotoUrl: user.profilePhotoUrl,
 					language: user.language,
 					hasCompletedProfile: !!user.name?.trim(),
-					createdAt: user.createdAt.toISOString(),
-					updatedAt: user.updatedAt.toISOString(),
+					createdAt: user.createdAtUtc.toISOString(),
+					updatedAt: user.updatedAtUtc.toISOString(),
 				},
 			};
 		} catch (error: any) {
@@ -132,7 +132,7 @@ export class UsersService {
 			// Check if user exists and is not deleted
 			const existingUser = await prisma.user.findUnique({
 				where: { id: userId },
-				select: { id: true, deletedAt: true },
+				select: { id: true, deletedAtUtc: true },
 			});
 
 			if (!existingUser) {
@@ -142,7 +142,7 @@ export class UsersService {
 				};
 			}
 
-			if (existingUser.deletedAt) {
+			if (existingUser.deletedAtUtc) {
 				return {
 					success: false,
 					error: USER_ERRORS.ACCOUNT_DELETED,
@@ -160,8 +160,8 @@ export class UsersService {
 					profilePhotoUrl: true,
 					language: true,
 					timezone: true,
-					createdAt: true,
-					updatedAt: true,
+					createdAtUtc: true,
+					updatedAtUtc: true,
 				},
 			});
 
@@ -179,8 +179,8 @@ export class UsersService {
 					profilePhotoUrl: updatedUser.profilePhotoUrl,
 					language: updatedUser.language,
 					hasCompletedProfile: !!updatedUser.name?.trim(),
-					createdAt: updatedUser.createdAt.toISOString(),
-					updatedAt: updatedUser.updatedAt.toISOString(),
+					createdAt: updatedUser.createdAtUtc.toISOString(),
+					updatedAt: updatedUser.updatedAtUtc.toISOString(),
 				},
 			};
 		} catch (error: any) {
@@ -200,7 +200,7 @@ export class UsersService {
 			// Check if user exists and is not already deleted
 			const existingUser = await prisma.user.findUnique({
 				where: { id: userId },
-				select: { id: true, deletedAt: true, name: true },
+				select: { id: true, deletedAtUtc: true, name: true },
 			});
 
 			if (!existingUser) {
@@ -210,7 +210,7 @@ export class UsersService {
 				};
 			}
 
-			if (existingUser.deletedAt) {
+			if (existingUser.deletedAtUtc) {
 				logger.debug('Delete account attempted on already deleted account', {
 					userId,
 				});
@@ -220,11 +220,11 @@ export class UsersService {
 				};
 			}
 
-			// Soft delete the user
+			// Soft delete the user using Luxon UTC
 			await prisma.user.update({
 				where: { id: userId },
 				data: {
-					deletedAt: new Date(),
+					deletedAtUtc: getUtcNow(),
 				},
 			});
 

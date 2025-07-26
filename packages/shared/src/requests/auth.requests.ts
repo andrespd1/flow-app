@@ -16,3 +16,7 @@ export interface CompleteProfileRequestBody {
 	timezone: string; // IANA timezone identifier (e.g., "America/Bogota", "Europe/London")
 }
 
+export interface AcceptTermsRequestBody {
+	termsVersion: string;
+}
+

@@ -1,6 +1,7 @@
 import { prisma } from '@config/db-client';
 import logger from '@config/logger';
 import { uploadEventPhoto, deleteFromCloudinary } from '@config/cloudinary';
+import { getUtcNow } from '@utilities';
 import { OPERATION_ERRORS, PHOTO_ERRORS } from '@constants/messages';
 import type { UploadPhotoResponse } from '@flow/shared/responses';
 import type { PhotoUploadFiles, PhotoUploadResult } from '@app-types/upload';
@@ -43,7 +44,7 @@ export class PhotoUploadService {
 				};
 			}
 
-			if (photoPrompt.deletedAt) {
+			if (photoPrompt.deletedAtUtc) {
 				logger.warn('Photo upload attempted for deleted prompt', { promptId, userId });
 				return {
 					success: false,
@@ -92,7 +93,8 @@ export class PhotoUploadService {
 				thumbnailUrl: uploadResult.thumbnailUrl,
 				caption: caption?.trim() ?? null,
 				isDualCamera: !!uploadResult.frontImageUrl,
-				takenAt: new Date(),
+				takenAt: getUtcNow(),
+				timezone: photoPrompt.timezone,
 			};
 
 			let eventPhoto;
@@ -137,7 +139,7 @@ export class PhotoUploadService {
 					caption: eventPhoto.caption ?? undefined,
 					isDualCamera: eventPhoto.isDualCamera,
 					takenAt: eventPhoto.takenAt.toISOString(),
-					createdAt: eventPhoto.createdAt.toISOString(),
+					createdAt: eventPhoto.createdAtUtc.toISOString(),
 				},
 			};
 		} catch (error: any) {

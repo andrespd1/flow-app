@@ -2,11 +2,12 @@ import jwt from 'jsonwebtoken';
 import { prisma } from '@config/db-client';
 import logger from '@config/logger';
 import { sendOTP, validateOTP } from '@config/twilio-verifier';
-import { validatePhoneNumber, validateLanguageCode } from '@utilities';
+import { validatePhoneNumber, validateLanguageCode, getUtcNow } from '@utilities';
 import type {
 	SimpleResponse,
 	VerifyOTPResponse,
 	CompleteProfileResponse,
+	AcceptTermsResponse,
 } from '@flow/shared/responses';
 import type { OTPChannel } from '@flow/shared/enums';
 import {
@@ -123,7 +124,7 @@ export class AuthService {
 				},
 				data: {
 					status: 'verified',
-					verifiedAt: new Date(),
+					verifiedAtUtc: getUtcNow(),
 				},
 			});
 
@@ -285,6 +286,72 @@ export class AuthService {
 			return {
 				success: false,
 				error: OPERATION_ERRORS.FAILED_TO_COMPLETE_PROFILE,
+			};
+		}
+	}
+
+	async acceptTerms(
+		userId: string,
+		termsVersion: string,
+	): Promise<AcceptTermsResponse> {
+		try {
+			// Validate terms version
+			if (!termsVersion?.trim()) {
+				return {
+					success: false,
+					error: VALIDATION_ERRORS.TERMS_VERSION_REQUIRED,
+				};
+			}
+
+			// Check if user exists and is not deleted
+			const existingUser = await prisma.user.findUnique({
+				where: { id: userId },
+				select: { id: true, deletedAtUtc: true, name: true },
+			});
+
+			if (!existingUser) {
+				return {
+					success: false,
+					error: USER_ERRORS.NOT_FOUND,
+				};
+			}
+
+			if (existingUser.deletedAtUtc) {
+				return {
+					success: false,
+					error: USER_ERRORS.ACCOUNT_DELETED,
+				};
+			}
+
+			// Update user with terms acceptance - timestamp generated server-side using Luxon UTC
+			await prisma.user.update({
+				where: { id: userId },
+				data: {
+					termsVersion: termsVersion.trim(),
+					termsAcceptedAtUtc: getUtcNow(),
+				},
+			});
+
+			logger.info('Terms accepted by user', {
+				userId,
+				termsVersion: termsVersion.trim(),
+				userName: existingUser.name,
+			});
+
+			return {
+				success: true,
+				message: SUCCESS_MESSAGES.TERMS_ACCEPTED,
+			};
+		} catch (error: any) {
+			logger.error('Error accepting terms', {
+				error: error.message,
+				userId,
+				termsVersion,
+			});
+
+			return {
+				success: false,
+				error: OPERATION_ERRORS.INTERNAL_SERVER_ERROR,
 			};
 		}
 	}

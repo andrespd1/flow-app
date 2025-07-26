@@ -2,6 +2,7 @@ import { Expo, ExpoPushMessage, ExpoPushTicket } from 'expo-server-sdk';
 import { DateTime } from 'luxon';
 import { prisma } from '@config/db-client';
 import logger from '@config/logger';
+import { getUtcNow } from '@utilities';
 import { NOTIFICATION_ERRORS, USER_ERRORS } from '@constants/messages';
 
 export class PushNotificationService {
@@ -29,7 +30,7 @@ export class PushNotificationService {
 					scheduledForUtc: {
 						lte: now,
 					},
-					sentAt: null,
+					sentAtUtc: null,
 				},
 				include: {
 					user: {
@@ -106,7 +107,7 @@ export class PushNotificationService {
 				// Mark as sent even if no tokens (to avoid retry)
 				await prisma.notification.update({
 					where: { id: notification.id },
-					data: { sentAt: new Date() },
+					data: { sentAtUtc: getUtcNow() },
 				});
 
 				return {
@@ -130,7 +131,7 @@ export class PushNotificationService {
 				// Mark as sent to avoid retry
 				await prisma.notification.update({
 					where: { id: notification.id },
-					data: { sentAt: new Date() },
+					data: { sentAtUtc: getUtcNow() },
 				});
 
 				return {
@@ -175,7 +176,7 @@ export class PushNotificationService {
 			// Mark notification as sent
 			await prisma.notification.update({
 				where: { id: notification.id },
-				data: { sentAt: new Date() },
+				data: { sentAtUtc: getUtcNow() },
 			});
 
 			if (hasErrors && ticketErrors.length === validTokens.length) {

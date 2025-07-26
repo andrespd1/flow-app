@@ -6,6 +6,7 @@ import {
 	SendOTPRequestBody,
 	VerifyOTPRequestBody,
 	CompleteProfileRequestBody,
+	AcceptTermsRequestBody,
 } from '@flow/shared/requests';
 import { OTPChannel } from '@flow/shared/enums';
 import { AUTH_ERRORS, VALIDATION_ERRORS } from '@constants/messages';
@@ -126,6 +127,45 @@ export class AuthController {
 				name,
 				language,
 				timezone,
+			);
+
+			if (result.success) {
+				res.status(200).json(result);
+			} else {
+				res.status(400).json(result);
+			}
+		} catch (error) {
+			next(error);
+		}
+	}
+
+	static async acceptTerms(
+		req: AuthenticatedRequest,
+		res: Response,
+		next: NextFunction,
+	): Promise<void> {
+		try {
+			if (!req.user) {
+				res.status(401).json({
+					success: false,
+					error: AUTH_ERRORS.USER_NOT_AUTHENTICATED,
+				});
+				return;
+			}
+
+			const { termsVersion } = req.body as AcceptTermsRequestBody;
+
+			if (!termsVersion) {
+				res.status(400).json({
+					success: false,
+					error: VALIDATION_ERRORS.TERMS_VERSION_REQUIRED,
+				});
+				return;
+			}
+
+			const result = await authService.acceptTerms(
+				req.user.userId,
+				termsVersion,
 			);
 
 			if (result.success) {

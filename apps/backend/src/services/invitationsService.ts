@@ -2,7 +2,7 @@ import { prisma } from '@config/db-client';
 import logger from '@config/logger';
 import { InvitationStatus } from '@flow/shared/enums';
 import type { RespondToInvitationResponse, GetInvitationsResponse } from '@flow/shared/responses';
-import { calculatePagination } from '@utilities';
+import { calculatePagination, getUtcNow } from '@utilities';
 import { INVITATION_ERRORS, OPERATION_ERRORS } from '@constants/messages';
 
 export class InvitationsService {
@@ -25,7 +25,7 @@ export class InvitationsService {
 			if (!includePast) {
 				whereClause.event = {
 					startDate: {
-						gte: new Date(),
+						gte: getUtcNow(),
 					},
 				};
 			}
@@ -58,7 +58,7 @@ export class InvitationsService {
 						},
 					},
 				},
-				orderBy: { createdAt: 'desc' },
+				orderBy: { createdAtUtc: 'desc' },
 				skip: pagination.skip,
 				take: pagination.take,
 			});
@@ -68,8 +68,8 @@ export class InvitationsService {
 				invitations: invitations.map((invitation) => ({
 					id: invitation.id,
 					status: invitation.status as InvitationStatus,
-					respondedAt: invitation.respondedAt?.toISOString() ?? null,
-					createdAt: invitation.createdAt.toISOString(),
+					respondedAt: invitation.respondedAtUtc?.toISOString() ?? null,
+					createdAt: invitation.createdAtUtc.toISOString(),
 					inviter: {
 						name: invitation.inviterUser.name,
 						profilePhotoUrl: invitation.inviterUser.profilePhotoUrl,
@@ -121,7 +121,7 @@ export class InvitationsService {
 							title: true,
 							startDate: true,
 							status: true,
-							deletedAt: true,
+							deletedAtUtc: true,
 						},
 					},
 				},
@@ -137,15 +137,15 @@ export class InvitationsService {
 
 			// Business Rule: Cannot respond to invitations for invalid events
 			const event = invitation.event;
-			const now = new Date();
+			const now = getUtcNow();
 			
 			// Check if event has been deleted
-			if (event.deletedAt) {
+			if (event.deletedAtUtc) {
 				logger.debug('Invitation response attempted for deleted event', {
 					invitationId,
 					userId,
 					eventId: event.id,
-					deletedAt: event.deletedAt,
+					deletedAt: event.deletedAtUtc,
 				});
 				return {
 					success: false,
@@ -190,7 +190,7 @@ export class InvitationsService {
 				},
 				data: {
 					status: response,
-					respondedAt: new Date(),
+					respondedAtUtc: getUtcNow(),
 				},
 			});
 
@@ -208,7 +208,7 @@ export class InvitationsService {
 				invitation: {
 					id: updatedInvitation.id,
 					status: updatedInvitation.status as InvitationStatus,
-					respondedAt: updatedInvitation.respondedAt!.toISOString(),
+					respondedAt: updatedInvitation.respondedAtUtc!.toISOString(),
 				},
 			};
 		} catch (error) {

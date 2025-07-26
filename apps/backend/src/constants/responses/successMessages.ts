@@ -6,4 +6,5 @@ export const SUCCESS_MESSAGES = {
 	OTP_SENT: 'Verification code sent successfully',
 	PROFILE_UPDATED: 'Profile updated successfully',
 	ACCOUNT_DELETED: 'Account deleted successfully',
+	TERMS_ACCEPTED: 'Terms and conditions accepted successfully',
 } as const;

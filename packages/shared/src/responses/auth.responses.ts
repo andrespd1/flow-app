@@ -1,3 +1,4 @@
+import { BaseResponse } from './base.responses';
 import { UserProfile } from '../entities/user.entity';
 
 export interface VerifyOTPResponse {
@@ -12,5 +13,9 @@ export interface CompleteProfileResponse {
 	success: boolean;
 	user?: UserProfile;
 	error?: string;
+}
+
+export interface AcceptTermsResponse extends BaseResponse {
+	message?: string;
 }
 

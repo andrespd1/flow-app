@@ -30,4 +30,5 @@ export const VALIDATION_ERRORS = {
 	LANGUAGE_REQUIRED_VALIDATION: 'Language is required',
 	LANGUAGE_INVALID_FORMAT: 'Language must be a valid language code (e.g., en-US, es-CO)',
 	LANGUAGE_NOT_SUPPORTED: 'Unsupported language code',
+	TERMS_VERSION_REQUIRED: 'Terms version is required',
 } as const;

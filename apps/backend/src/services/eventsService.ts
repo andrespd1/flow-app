@@ -29,7 +29,7 @@ import { weatherService } from './weatherService';
 import { reverseGeocode } from '@config/openweathermap';
 import { openaiService } from './openaiService';
 import { sendSMS } from '@config/twilio-verifier';
-import { calculatePagination, validatePhoneNumber } from '@utilities';
+import { calculatePagination, validatePhoneNumber, getUtcNow } from '@utilities';
 import { eventPhotosService } from './eventPhotosService';
 
 export class EventsService {
@@ -78,7 +78,7 @@ export class EventsService {
 				};
 			}
 
-			if (startDateTime < new Date()) {
+			if (startDateTime < getUtcNow()) {
 				logger.debug('Event creation failed: past start date', {
 					userId,
 					startDate,
@@ -178,8 +178,8 @@ export class EventsService {
 					timezone: event.timezone,
 					promptsGenerated: event.promptsGenerated,
 					creatorId: event.creatorId,
-					createdAt: event.createdAt.toISOString(),
-					updatedAt: event.updatedAt.toISOString(),
+					createdAt: event.createdAtUtc.toISOString(),
+					updatedAt: event.updatedAtUtc.toISOString(),
 				},
 			};
 		} catch (error: any) {
@@ -250,8 +250,8 @@ export class EventsService {
 					timezone: event.timezone,
 					promptsGenerated: event.promptsGenerated,
 					creatorId: event.creatorId,
-					createdAt: event.createdAt.toISOString(),
-					updatedAt: event.updatedAt.toISOString(),
+					createdAt: event.createdAtUtc.toISOString(),
+					updatedAt: event.updatedAtUtc.toISOString(),
 					creator: event.creator,
 					weather: weather ?? undefined,
 				},
@@ -286,7 +286,7 @@ export class EventsService {
 			// Get events with pagination
 			const events = await prisma.event.findMany({
 				where: { creatorId: userId },
-				orderBy: { createdAt: 'desc' },
+				orderBy: { createdAtUtc: 'desc' },
 				skip: pagination.skip,
 				take: pagination.take,
 			});
@@ -340,7 +340,7 @@ export class EventsService {
 					locationName: true,
 					creatorId: true,
 					status: true,
-					deletedAt: true,
+					deletedAtUtc: true,
 				},
 			});
 
@@ -365,10 +365,10 @@ export class EventsService {
 			}
 
 			// Business Rule: Cannot send invitations to deleted events
-			if (event.deletedAt) {
+			if (event.deletedAtUtc) {
 				logger.debug('Invitation attempt to deleted event', {
 					eventId,
-					deletedAt: event.deletedAt,
+					deletedAt: event.deletedAtUtc,
 				});
 				return {
 					success: false,
@@ -414,7 +414,7 @@ export class EventsService {
 			}
 
 			// Business Rule: Cannot send invitations to past events
-			if (event.startDate < new Date()) {
+			if (event.startDate < getUtcNow()) {
 				logger.debug('Invitation attempt to past event', {
 					eventId,
 					startDate: event.startDate,
@@ -867,7 +867,7 @@ export class EventsService {
 						profilePhotoUrl: invitation.event.creator.profilePhotoUrl,
 					},
 					attendanceInfo: {
-						acceptedAt: invitation.respondedAt!.toISOString(),
+						acceptedAt: invitation.respondedAtUtc!.toISOString(),
 						totalAttendees: invitation.event._count.invitations,
 					},
 				})),
@@ -1020,7 +1020,7 @@ export class EventsService {
 				}
 
 				// All events must have future start dates
-				if (startDateTime < new Date()) {
+				if (startDateTime < getUtcNow()) {
 					return {
 						success: false,
 						error: EVENT_ERRORS.START_DATE_FUTURE,
@@ -1169,8 +1169,8 @@ export class EventsService {
 					timezone: updatedEvent.timezone,
 					promptsGenerated: updatedEvent.promptsGenerated,
 					creatorId: updatedEvent.creatorId,
-					createdAt: updatedEvent.createdAt.toISOString(),
-					updatedAt: updatedEvent.updatedAt.toISOString(),
+					createdAt: updatedEvent.createdAtUtc.toISOString(),
+					updatedAt: updatedEvent.updatedAtUtc.toISOString(),
 				},
 			};
 		} catch (error: any) {
@@ -1266,7 +1266,7 @@ export class EventsService {
 					title: true,
 					creatorId: true,
 					status: true,
-					deletedAt: true,
+					deletedAtUtc: true,
 				},
 			});
 
@@ -1323,7 +1323,7 @@ export class EventsService {
 		title: string;
 		creatorId: string;
 		status: EventStatus;
-		deletedAt: Date | null;
+		deletedAtUtc: Date | null;
 	}): Promise<DeleteEventResponse> {
 		switch (event.status) {
 			case EventStatus.DRAFT:
@@ -1343,7 +1343,7 @@ export class EventsService {
 					where: { id: event.id },
 					data: {
 						status: EventStatus.CANCELLED,
-						deletedAt: new Date(),
+						deletedAtUtc: getUtcNow(),
 					},
 				});
 
@@ -1405,7 +1405,7 @@ export class EventsService {
 			title: string;
 			creatorId: string;
 			status: EventStatus;
-			deletedAt: Date | null;
+			deletedAtUtc: Date | null;
 		},
 		userId: string,
 	): Promise<DeleteEventResponse> {
@@ -1428,10 +1428,10 @@ export class EventsService {
 						where: {
 							userId,
 							eventId: event.id,
-							deletedAt: null,
+							deletedAtUtc: null,
 						},
 						data: {
-							deletedAt: new Date(),
+							deletedAtUtc: getUtcNow(),
 						},
 					}),
 				]);
