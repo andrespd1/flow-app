@@ -17,6 +17,7 @@ import {
 	SUCCESS_MESSAGES,
 	OPERATION_ERRORS,
 } from '@constants/messages';
+import { uploadProfilePhoto } from '@config/gcp-storage';
 
 const JWT_SECRET = process.env.JWT_SECRET ?? '';
 const JWT_EXPIRES_IN = (process.env.JWT_EXPIRES_IN ?? '90d') as any;
@@ -193,6 +194,7 @@ export class AuthService {
 		name: string,
 		language: string,
 		timezone: string,
+		profilePhoto?: Express.Multer.File,
 	): Promise<CompleteProfileResponse> {
 		try {
 			const trimmedName = name.trim();
@@ -257,6 +259,32 @@ export class AuthService {
 				language: language.trim(),
 				timezone: timezone.trim(),
 			};
+
+			// Handle optional profile photo upload
+			if (profilePhoto) {
+				try {
+					const uploadResult = await uploadProfilePhoto(
+						profilePhoto.buffer,
+						userId,
+						profilePhoto.originalname,
+					);
+					updateData.profilePhotoUrl = uploadResult.profileUrl;
+					
+					logger.info('Profile photo uploaded successfully', {
+						userId,
+						profileUrl: uploadResult.profileUrl,
+					});
+				} catch (uploadError: any) {
+					logger.error('Failed to upload profile photo', {
+						userId,
+						error: uploadError.message,
+					});
+					return {
+						success: false,
+						error: 'Failed to upload profile photo: ' + uploadError.message,
+					};
+				}
+			}
 
 			const updatedUser = await prisma.user.update({
 				where: { id: userId },

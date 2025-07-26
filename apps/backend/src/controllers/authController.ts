@@ -97,6 +97,7 @@ export class AuthController {
 	): Promise<void> {
 		try {
 			const { name, language, timezone } = req.body as CompleteProfileRequestBody;
+			const profilePhoto = req.file;
 
 			if (!req.user) {
 				res.status(401).json({
@@ -127,6 +128,7 @@ export class AuthController {
 				name,
 				language,
 				timezone,
+				profilePhoto,
 			);
 
 			if (result.success) {

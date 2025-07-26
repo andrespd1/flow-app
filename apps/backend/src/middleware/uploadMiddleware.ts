@@ -43,6 +43,19 @@ export const uploadDualCameraPhotos = upload.fields([
 	{ name: 'frontImage', maxCount: 1 },
 ]);
 
+// Configure multer for single profile photo upload
+const profileUpload = multer({
+	storage: multer.memoryStorage(), // Store in memory for direct GCP upload
+	limits: {
+		fileSize: 5 * 1024 * 1024, // 5MB per file
+		files: 1, // Maximum 1 file
+	},
+	fileFilter: imageFilter,
+});
+
+// Middleware for single profile photo upload
+export const uploadProfilePhoto = profileUpload.single('profilePhoto');
+
 // Error handler for multer errors
 export const handleUploadError = (error: any, req: Request, res: any, next: any) => {
 	if (error instanceof multer.MulterError) {

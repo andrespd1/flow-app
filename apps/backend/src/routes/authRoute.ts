@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { AuthController } from '@controllers/authController';
 import { authenticateToken } from '@middleware/authMiddleware';
+import { uploadProfilePhoto, handleUploadError } from '@middleware/uploadMiddleware';
 
 const router = Router();
 
@@ -133,7 +134,7 @@ router.post('/verify-otp', AuthController.verifyOTP);
  *     requestBody:
  *       required: true
  *       content:
- *         application/json:
+ *         multipart/form-data:
  *           schema:
  *             type: object
  *             properties:
@@ -141,16 +142,21 @@ router.post('/verify-otp', AuthController.verifyOTP);
  *                 type: string
  *                 description: User's full name
  *                 example: "John Doe"
- *               profilePhotoUrl:
- *                 type: string
- *                 description: URL to user's profile photo
- *                 example: "https://example.com/avatar.jpg"
  *               language:
  *                 type: string
  *                 description: User's preferred language code
  *                 example: "en-US"
+ *               timezone:
+ *                 type: string
+ *                 description: User's timezone (IANA format)
+ *                 example: "America/New_York"
+ *               profilePhoto:
+ *                 type: string
+ *                 format: binary
+ *                 description: Optional profile photo (JPEG, PNG, WebP up to 5MB)
  *             required:
  *               - name
+ *               - language
  *     responses:
  *       200:
  *         description: Profile completed successfully
@@ -195,6 +201,8 @@ router.post('/verify-otp', AuthController.verifyOTP);
 router.post(
 	'/complete-profile',
 	authenticateToken,
+	uploadProfilePhoto,
+	handleUploadError,
 	AuthController.completeProfile,
 );
 

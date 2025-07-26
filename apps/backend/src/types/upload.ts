@@ -36,3 +36,15 @@ export interface PhotoUploadResult {
 	backImagePublicId: string;
 	frontImagePublicId?: string;
 }
+
+// Types for GCP Storage upload functionality
+export interface GCPUploadResult {
+	publicUrl: string;
+	fileName: string;
+	bucket: string;
+	size: number;
+}
+
+export interface ProfilePhotoUploadFiles {
+	profilePhoto: Express.Multer.File;
+}

@@ -12,6 +12,7 @@ import {
 	SUCCESS_MESSAGES,
 	OPERATION_ERRORS,
 } from '@constants/messages';
+import { uploadProfilePhoto } from '@config/gcp-storage';
 
 export class UsersService {
 	async getCurrentUser(userId: string): Promise<GetCurrentUserResponse> {
@@ -77,6 +78,7 @@ export class UsersService {
 	async updateProfile(
 		userId: string,
 		updateData: UpdateProfileRequestBody,
+		profilePhoto?: Express.Multer.File,
 	): Promise<UpdateProfileResponse> {
 		try {
 			const { name, profilePhotoUrl, language, timezone } = updateData;
@@ -125,6 +127,32 @@ export class UsersService {
 					return {
 						success: false,
 						error: USER_ERRORS.INVALID_TIMEZONE,
+					};
+				}
+			}
+
+			// Handle optional profile photo upload
+			if (profilePhoto) {
+				try {
+					const uploadResult = await uploadProfilePhoto(
+						profilePhoto.buffer,
+						userId,
+						profilePhoto.originalname,
+					);
+					updateFields.profilePhotoUrl = uploadResult.profileUrl;
+					
+					logger.info('Profile photo uploaded successfully', {
+						userId,
+						profileUrl: uploadResult.profileUrl,
+					});
+				} catch (uploadError: any) {
+					logger.error('Failed to upload profile photo', {
+						userId,
+						error: uploadError.message,
+					});
+					return {
+						success: false,
+						error: 'Failed to upload profile photo: ' + uploadError.message,
 					};
 				}
 			}

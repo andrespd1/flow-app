@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { authenticateToken } from '@middleware/authMiddleware';
+import { uploadProfilePhoto, handleUploadError } from '@middleware/uploadMiddleware';
 import { UsersController } from '@src/controllers/usersController';
 
 const router = Router();
@@ -53,7 +54,7 @@ router.get('/me', authenticateToken, UsersController.getCurrentUser);
  *     requestBody:
  *       required: true
  *       content:
- *         application/json:
+ *         multipart/form-data:
  *           schema:
  *             type: object
  *             properties:
@@ -71,6 +72,15 @@ router.get('/me', authenticateToken, UsersController.getCurrentUser);
  *                 nullable: true
  *                 description: User's preferred language code (use null or empty string to remove)
  *                 example: "en"
+ *               timezone:
+ *                 type: string
+ *                 nullable: true
+ *                 description: User's timezone (IANA format)
+ *                 example: "America/New_York"
+ *               profilePhoto:
+ *                 type: string
+ *                 format: binary
+ *                 description: Optional profile photo (JPEG, PNG, WebP up to 5MB)
  *             minProperties: 1
  *             additionalProperties: false
  *     responses:
@@ -105,7 +115,7 @@ router.get('/me', authenticateToken, UsersController.getCurrentUser);
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
-router.put('/profile', authenticateToken, UsersController.updateProfile);
+router.put('/profile', authenticateToken, uploadProfilePhoto, handleUploadError, UsersController.updateProfile);
 
 /**
  * @swagger

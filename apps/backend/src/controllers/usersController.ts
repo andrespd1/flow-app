@@ -2,7 +2,7 @@ import { Response, NextFunction } from 'express';
 import { usersService } from '@services/usersService';
 import type { AuthenticatedRequest } from '@middleware/authMiddleware';
 import { UpdateProfileRequestBody } from '@flow/shared/requests';
-import { AUTH_ERRORS } from '@constants/messages';
+import { AUTH_ERRORS, VALIDATION_ERRORS } from '@constants/messages';
 
 export class UsersController {
 	static async getCurrentUser(
@@ -46,17 +46,19 @@ export class UsersController {
 			}
 
 			const updateData = req.body as UpdateProfileRequestBody;
+			const profilePhoto = req.file;
 
 			// Validate that at least one field is provided
 			if (
 				!updateData.name &&
 				!updateData.profilePhotoUrl &&
-				!updateData.language
+				!updateData.language &&
+				!updateData.timezone &&
+				!profilePhoto
 			) {
 				res.status(400).json({
 					success: false,
-					error:
-						'At least one field (name, profilePhotoUrl, or language) must be provided',
+					error: VALIDATION_ERRORS.AT_LEAST_ONE_FIELD_REQUIRED,
 				});
 				return;
 			}
@@ -64,6 +66,7 @@ export class UsersController {
 			const result = await usersService.updateProfile(
 				req.user.userId,
 				updateData,
+				profilePhoto,
 			);
 
 			if (result.success) {
