@@ -2,9 +2,13 @@ import { openai } from '@config/openai';
 import logger from '@config/logger';
 import yaml from 'js-yaml';
 import { DateTime } from 'luxon';
-import { objectCamelToSnakeCase, shuffleArray} from '@utilities';
+import { objectCamelToSnakeCase, shuffleArray } from '@utilities';
 import { prisma } from '@config/db-client';
-import { EVENT_ERRORS, OPERATION_ERRORS, PROMPT_ERRORS } from '@constants/messages';
+import {
+	EVENT_ERRORS,
+	OPERATION_ERRORS,
+	PROMPT_ERRORS,
+} from '@constants/messages';
 import type {
 	GeneratePromptsResponse,
 	DistributePromptsResponse,
@@ -312,7 +316,7 @@ export class PhotoPromptsService {
 			logger.info('Retrieved event participants', {
 				eventId,
 				participantsCount: participants.length,
-				creatorId: event.creator.id,
+				creatorId: event.creatorId,
 			});
 
 			return participants;
@@ -435,7 +439,7 @@ export class PhotoPromptsService {
 							eventId,
 							userId: distribution.userId,
 							perspective: distribution.perspective,
-							promptText: prompt.prompt,
+							description: prompt.prompt,
 							scheduledAt,
 							timezone,
 							isShared: false,
@@ -600,7 +604,7 @@ export class PhotoPromptsService {
 				photoPrompts: photoPrompts.map((prompt) => ({
 					id: prompt.id,
 					perspective: prompt.perspective,
-					promptText: prompt.promptText,
+					description: prompt.description,
 					scheduledAt: prompt.scheduledAt.toISOString(),
 					isShared: prompt.isShared,
 					sharedWith: prompt.sharedWith,

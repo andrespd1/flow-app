@@ -11,7 +11,7 @@ export interface Perspective {
 export interface PhotoPromptItem {
 	id: string;
 	perspective: string;
-	promptText: string;
+	description: string;
 	scheduledAt: string;
 	isShared: boolean;
 	sharedWith: string[];

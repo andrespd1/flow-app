@@ -15,6 +15,5 @@ export interface InvitationListItem {
 		title: string;
 		startDate: string;
 		locationName: string | null;
-		coverPhotoUrl: string | null;
 	};
 }

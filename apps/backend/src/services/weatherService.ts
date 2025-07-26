@@ -36,7 +36,7 @@ export class WeatherService {
 					eventId,
 					lat,
 					lng,
-					dateUtc: eventDateOnly,
+					eventDateUtc: eventDateOnly,
 					fetchedAtUtc: {
 						gte: today, // Fetched today
 					},
@@ -75,7 +75,7 @@ export class WeatherService {
 					eventId,
 					lat,
 					lng,
-					dateUtc: eventDateOnly,
+					eventDateUtc: eventDateOnly,
 					data: JSON.parse(JSON.stringify(weatherData)),
 				},
 			});

@@ -46,7 +46,6 @@ export class EventsService {
 				locationName,
 				locationLat,
 				locationLng,
-				coverPhotoUrl,
 				visibility = EventVisibility.FRIENDS,
 				timezone,
 			} = eventData;
@@ -106,6 +105,22 @@ export class EventsService {
 				}
 			}
 
+			// Validate required fields
+			if (!locationName?.trim()) {
+				return {
+					success: false,
+					error: 'Location name is required',
+				};
+			}
+
+			if (locationLat === undefined || locationLng === undefined) {
+				return {
+					success: false,
+					error: 'Location coordinates are required',
+				};
+			}
+
+
 			const user = await prisma.user.findUnique({
 				where: { id: userId },
 			});
@@ -139,11 +154,10 @@ export class EventsService {
 					description: description?.trim() ?? null,
 					startDate: startDateTime,
 					endDate: endDateTime,
-					locationName: locationName?.trim(),
+					locationName: locationName.trim(),
 					locationLat: locationLat,
 					locationLng: locationLng,
-					country: country,
-					coverPhotoUrl: coverPhotoUrl ?? null,
+					country: country!,
 					eventType,
 					visibility,
 					status: EventStatus.UPCOMING,
@@ -171,7 +185,6 @@ export class EventsService {
 					locationLat: event.locationLat ? Number(event.locationLat) : null,
 					locationLng: event.locationLng ? Number(event.locationLng) : null,
 					country: event.country,
-					coverPhotoUrl: event.coverPhotoUrl,
 					eventType: event.eventType,
 					visibility: event.visibility as EventVisibility,
 					status: event.status as EventStatus,
@@ -243,7 +256,6 @@ export class EventsService {
 					locationLat: event.locationLat ? Number(event.locationLat) : null,
 					locationLng: event.locationLng ? Number(event.locationLng) : null,
 					country: event.country,
-					coverPhotoUrl: event.coverPhotoUrl,
 					eventType: event.eventType,
 					visibility: event.visibility as EventVisibility,
 					status: event.status as EventStatus,
@@ -301,7 +313,6 @@ export class EventsService {
 					endDate: event.endDate?.toISOString() ?? null,
 					locationName: event.locationName,
 					country: event.country,
-					coverPhotoUrl: event.coverPhotoUrl,
 					visibility: event.visibility as EventVisibility,
 					status: event.status as EventStatus,
 					creatorId: event.creatorId,
@@ -518,6 +529,7 @@ export class EventsService {
 							eventId,
 							invitedUserId: userId,
 							inviterUserId,
+							lastAttemptSentAtUtc: getUtcNow(),
 						},
 					});
 
@@ -662,6 +674,7 @@ export class EventsService {
 							eventId,
 							invitedUserId: user.id,
 							inviterUserId,
+							lastAttemptSentAtUtc: getUtcNow(),
 						},
 					});
 
@@ -860,7 +873,6 @@ export class EventsService {
 					endDate: invitation.event.endDate?.toISOString() ?? null,
 					locationName: invitation.event.locationName,
 					country: invitation.event.country,
-					coverPhotoUrl: invitation.event.coverPhotoUrl,
 					status: invitation.event.status as EventStatus,
 					host: {
 						name: invitation.event.creator.name,
@@ -1108,9 +1120,6 @@ export class EventsService {
 			}
 
 			// Process other fields
-			if (updateData.coverPhotoUrl !== undefined) {
-				processedData.coverPhotoUrl = updateData.coverPhotoUrl || null;
-			}
 
 			if (updateData.visibility !== undefined) {
 				processedData.visibility = updateData.visibility;
@@ -1162,7 +1171,6 @@ export class EventsService {
 						? Number(updatedEvent.locationLng)
 						: null,
 					country: updatedEvent.country,
-					coverPhotoUrl: updatedEvent.coverPhotoUrl,
 					eventType: updatedEvent.eventType,
 					visibility: updatedEvent.visibility as EventVisibility,
 					status: updatedEvent.status as EventStatus,

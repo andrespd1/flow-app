@@ -1,7 +1,10 @@
 import { Router } from 'express';
 import { PhotoPromptsController } from '@controllers/photoPromptsController';
 import { authenticateToken } from '@middleware/authMiddleware';
-import { uploadDualCameraPhotos, handleUploadError } from '@middleware/uploadMiddleware';
+import {
+	uploadDualCameraPhotos,
+	handleUploadError,
+} from '@middleware/uploadMiddleware';
 
 const router = Router();
 
@@ -85,7 +88,11 @@ const router = Router();
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
-router.post('/:eventId/generate', authenticateToken, PhotoPromptsController.generatePrompts);
+router.post(
+	'/:eventId/generate',
+	authenticateToken,
+	PhotoPromptsController.generatePrompts,
+);
 
 /**
  * @swagger
@@ -167,7 +174,11 @@ router.post('/:eventId/generate', authenticateToken, PhotoPromptsController.gene
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
-router.get('/:eventId', authenticateToken, PhotoPromptsController.getEventPhotoPrompts);
+router.get(
+	'/:eventId',
+	authenticateToken,
+	PhotoPromptsController.getEventPhotoPrompts,
+);
 
 /**
  * @swagger
@@ -300,7 +311,7 @@ router.post(
 	authenticateToken,
 	uploadDualCameraPhotos,
 	handleUploadError,
-	PhotoPromptsController.uploadPhotos
+	PhotoPromptsController.uploadPhotos,
 );
 
 export default router;

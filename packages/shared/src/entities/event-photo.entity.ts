@@ -4,7 +4,6 @@ export interface EventPhotoItem {
 	backImageUrl: string;
 	frontImageUrl?: string;
 	thumbnailUrl?: string;
-	caption?: string;
 	isDualCamera: boolean;
 	takenAt: string;
 	createdAt: string;
@@ -16,14 +15,13 @@ export interface EventPhotoWithPromptAndUser {
 	frontImageUrl: string | null;
 	backImageUrl: string;
 	thumbnailUrl: string | null;
-	caption: string | null;
 	isDualCamera: boolean;
 	takenAt: string;
 	createdAt: string;
 	prompt: {
 		id: string;
 		perspective: string;
-		promptText: string;
+		description: string;
 		scheduledAt: string;
 		isDualCamera: boolean;
 	} | null;

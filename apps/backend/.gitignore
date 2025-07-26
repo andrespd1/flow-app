@@ -2,4 +2,8 @@ node_modules
 # Keep environment variables out of version control
 .env
 
+*-key.json
+*credentials*.json
+service-account*.json
+
 /src/generated/prisma

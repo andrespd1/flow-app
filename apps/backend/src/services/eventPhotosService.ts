@@ -77,7 +77,7 @@ export class EventPhotosService {
 			const allUrls = photos.flatMap(photo => [
 				photo.frontImageUrl,
 				photo.backImageUrl,
-				photo.thumbnailUrl,
+				photo.backThumbnailUrl,
 			]).filter(Boolean) as string[];
 
 			if (allUrls.length > 0) {
@@ -255,7 +255,7 @@ export class EventPhotosService {
 						select: {
 							id: true,
 							perspective: true,
-							promptText: true,
+							description: true,
 							scheduledAt: true,
 							isDualCamera: true,
 						},
@@ -278,15 +278,14 @@ export class EventPhotosService {
 				id: photo.id,
 				frontImageUrl: photo.frontImageUrl,
 				backImageUrl: photo.backImageUrl,
-				thumbnailUrl: photo.thumbnailUrl,
-				caption: photo.caption,
+				thumbnailUrl: photo.backThumbnailUrl,
 				isDualCamera: photo.isDualCamera,
 				takenAt: photo.takenAt.toISOString(),
 				createdAt: photo.createdAtUtc.toISOString(),
 				prompt: photo.prompt ? {
 					id: photo.prompt.id,
 					perspective: photo.prompt.perspective,
-					promptText: photo.prompt.promptText,
+					description: photo.prompt.description,
 					scheduledAt: photo.prompt.scheduledAt.toISOString(),
 					isDualCamera: photo.prompt.isDualCamera,
 				} : null,

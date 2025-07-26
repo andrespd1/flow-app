@@ -8,17 +8,22 @@ import type { PhotoUploadFiles, PhotoUploadResult } from '@app-types/upload';
 
 export class PhotoUploadService {
 	async uploadPhotosForPrompt(
-		promptId: string,
+		photoPromptId: string,
 		userId: string,
 		files: PhotoUploadFiles,
 		caption?: string,
 	): Promise<UploadPhotoResponse> {
 		try {
-			logger.info('Starting photo upload for prompt', { promptId, userId, hasBackImage: !!files.backImage, hasFrontImage: !!files.frontImage });
+			logger.info('Starting photo upload for prompt', {
+				promptId: photoPromptId,
+				userId,
+				hasBackImage: !!files.backImage,
+				hasFrontImage: !!files.frontImage,
+			});
 
 			// Step 1: Validate photoPrompt exists and user has access
 			const photoPrompt = await prisma.photoPrompt.findUnique({
-				where: { id: promptId },
+				where: { id: photoPromptId },
 				include: {
 					event: {
 						select: {
@@ -37,7 +42,10 @@ export class PhotoUploadService {
 			});
 
 			if (!photoPrompt) {
-				logger.warn('Photo upload attempted for non-existent prompt', { promptId, userId });
+				logger.warn('Photo upload attempted for non-existent prompt', {
+					promptId: photoPromptId,
+					userId,
+				});
 				return {
 					success: false,
 					error: PHOTO_ERRORS.PROMPT_NOT_FOUND,
@@ -45,7 +53,10 @@ export class PhotoUploadService {
 			}
 
 			if (photoPrompt.deletedAtUtc) {
-				logger.warn('Photo upload attempted for deleted prompt', { promptId, userId });
+				logger.warn('Photo upload attempted for deleted prompt', {
+					promptId: photoPromptId,
+					userId,
+				});
 				return {
 					success: false,
 					error: PHOTO_ERRORS.PROMPT_NOT_AVAILABLE,
@@ -54,7 +65,10 @@ export class PhotoUploadService {
 
 			// Check if user owns the prompt
 			if (photoPrompt.userId !== userId) {
-				logger.warn('User attempted to upload photo for prompt they don\'t own', { promptId, userId, actualUserId: photoPrompt.userId });
+				logger.warn(
+					"User attempted to upload photo for prompt they don't own",
+					{ promptId: photoPromptId, userId, actualUserId: photoPrompt.userId },
+				);
 				return {
 					success: false,
 					error: PHOTO_ERRORS.NOT_AUTHORIZED_TO_UPLOAD,
@@ -62,9 +76,15 @@ export class PhotoUploadService {
 			}
 
 			// Verify user has access to the event (creator or accepted invitation)
-			const hasEventAccess = photoPrompt.event.creatorId === userId || photoPrompt.event.invitations.length > 0;
+			const hasEventAccess =
+				photoPrompt.event.creatorId === userId ||
+				photoPrompt.event.invitations.length > 0;
 			if (!hasEventAccess) {
-				logger.warn('User attempted to upload photo without event access', { promptId, userId, eventId: photoPrompt.event.id });
+				logger.warn('User attempted to upload photo without event access', {
+					promptId: photoPromptId,
+					userId,
+					eventId: photoPrompt.event.id,
+				});
 				return {
 					success: false,
 					error: PHOTO_ERRORS.NOT_AUTHORIZED_FOR_EVENT,
@@ -73,7 +93,7 @@ export class PhotoUploadService {
 
 			// Step 2: Check if photo already exists for this prompt
 			const existingPhoto = await prisma.eventPhoto.findFirst({
-				where: { promptId },
+				where: { photoPromptId: photoPromptId },
 			});
 
 			// Step 3: Upload images to Cloudinary
@@ -87,11 +107,10 @@ export class PhotoUploadService {
 			const eventPhotoData = {
 				eventId: photoPrompt.event.id,
 				userId,
-				promptId,
+				photoPromptId: photoPromptId,
 				backImageUrl: uploadResult.backImageUrl,
 				frontImageUrl: uploadResult.frontImageUrl,
-				thumbnailUrl: uploadResult.thumbnailUrl,
-				caption: caption?.trim() ?? null,
+				backThumbnailUrl: uploadResult.thumbnailUrl || uploadResult.backImageUrl,
 				isDualCamera: !!uploadResult.frontImageUrl,
 				takenAt: getUtcNow(),
 				timezone: photoPrompt.timezone,
@@ -100,8 +119,11 @@ export class PhotoUploadService {
 			let eventPhoto;
 			if (existingPhoto) {
 				// Update existing photo
-				logger.info('Updating existing event photo', { existingPhotoId: existingPhoto.id, promptId });
-				
+				logger.info('Updating existing event photo', {
+					existingPhotoId: existingPhoto.id,
+					promptId: photoPromptId,
+				});
+
 				// Delete old images from Cloudinary if they exist
 				if (existingPhoto.backImageUrl) {
 					await this.deleteImageSafely(existingPhoto.backImageUrl);
@@ -116,14 +138,14 @@ export class PhotoUploadService {
 				});
 			} else {
 				// Create new photo
-				logger.info('Creating new event photo', { promptId });
+				logger.info('Creating new event photo', { promptId: photoPromptId });
 				eventPhoto = await prisma.eventPhoto.create({
 					data: eventPhotoData,
 				});
 			}
 
 			logger.info('Photo upload completed successfully', {
-				promptId,
+				promptId: photoPromptId,
 				userId,
 				eventPhotoId: eventPhoto.id,
 				isDualCamera: eventPhoto.isDualCamera,
@@ -135,8 +157,7 @@ export class PhotoUploadService {
 					id: eventPhoto.id,
 					backImageUrl: eventPhoto.backImageUrl,
 					frontImageUrl: eventPhoto.frontImageUrl ?? undefined,
-					thumbnailUrl: eventPhoto.thumbnailUrl ?? undefined,
-					caption: eventPhoto.caption ?? undefined,
+					thumbnailUrl: eventPhoto.backThumbnailUrl ?? undefined,
 					isDualCamera: eventPhoto.isDualCamera,
 					takenAt: eventPhoto.takenAt.toISOString(),
 					createdAt: eventPhoto.createdAtUtc.toISOString(),
@@ -145,7 +166,7 @@ export class PhotoUploadService {
 		} catch (error: any) {
 			logger.error('Error uploading photos for prompt', {
 				error: error.message,
-				promptId,
+				promptId: photoPromptId,
 				userId,
 			});
 
@@ -162,13 +183,13 @@ export class PhotoUploadService {
 		userId: string,
 	): Promise<PhotoUploadResult> {
 		const uploadPromises: Promise<any>[] = [];
-		
+
 		// Upload back image (required)
 		const backImagePromise = uploadEventPhoto(
 			files.backImage.buffer,
 			eventId,
 			userId,
-			'back_camera'
+			'back_camera',
 		);
 		uploadPromises.push(backImagePromise);
 
@@ -179,7 +200,7 @@ export class PhotoUploadService {
 				files.frontImage.buffer,
 				eventId,
 				userId,
-				'front_camera'
+				'front_camera',
 			);
 			uploadPromises.push(frontImagePromise);
 		}
@@ -191,9 +212,10 @@ export class PhotoUploadService {
 			const frontImageResult = files.frontImage ? results[1] : null;
 
 			// Extract thumbnail URL from eager transformations
-			const thumbnailUrl = backImageResult.eager && backImageResult.eager.length > 0 
-				? backImageResult.eager[0].secure_url 
-				: null;
+			const thumbnailUrl =
+				backImageResult.eager && backImageResult.eager.length > 0
+					? backImageResult.eager[0].secure_url
+					: null;
 
 			const uploadResult: PhotoUploadResult = {
 				backImageUrl: backImageResult.secure_url,
@@ -214,7 +236,11 @@ export class PhotoUploadService {
 
 			return uploadResult;
 		} catch (error: any) {
-			logger.error('Failed to upload images to Cloudinary', { error: error.message, eventId, userId });
+			logger.error('Failed to upload images to Cloudinary', {
+				error: error.message,
+				eventId,
+				userId,
+			});
 			throw new Error('Failed to upload images to cloud storage');
 		}
 	}
@@ -225,17 +251,17 @@ export class PhotoUploadService {
 			const urlParts = imageUrl.split('/');
 			const filename = urlParts[urlParts.length - 1];
 			const publicId = filename.split('.')[0]; // Remove file extension
-			
+
 			// Reconstruct full public_id with folder path
 			const folderPath = urlParts.slice(-4, -1).join('/'); // events/eventId/photos/userId
 			const fullPublicId = `${folderPath}/${publicId}`;
-			
+
 			await deleteFromCloudinary(fullPublicId);
 		} catch (error: any) {
 			// Log error but don't fail the upload process
-			logger.warn('Failed to delete old image from Cloudinary', { 
-				imageUrl, 
-				error: error.message 
+			logger.warn('Failed to delete old image from Cloudinary', {
+				imageUrl,
+				error: error.message,
 			});
 		}
 	}

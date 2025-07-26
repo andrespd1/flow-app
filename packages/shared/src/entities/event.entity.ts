@@ -48,7 +48,6 @@ export interface Event {
 	locationLat: number | null;
 	locationLng: number | null;
 	country: string | null;
-	coverPhotoUrl: string | null;
 	eventType: string | null;
 	visibility: EventVisibility;
 	status: EventStatus;
@@ -68,7 +67,6 @@ export interface EventListItem {
 	endDate: string | null;
 	locationName: string | null;
 	country: string | null;
-	coverPhotoUrl: string | null;
 	visibility: EventVisibility;
 	status: EventStatus;
 	creatorId: string;
@@ -89,7 +87,6 @@ export interface AttendingEventItem {
 	endDate: string | null;
 	locationName: string | null;
 	country: string | null;
-	coverPhotoUrl: string | null;
 	status: EventStatus;
 	host: {
 		name: string;
