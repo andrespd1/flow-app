@@ -1,4 +1,4 @@
-import { UserProfile, UserProfileExtended } from '../entities/user.entity';
+import { UserProfile } from '../entities/user.entity';
 
 export interface VerifyOTPResponse {
 	success: boolean;
@@ -14,8 +14,3 @@ export interface CompleteProfileResponse {
 	error?: string;
 }
 
-export interface UpdateProfileResponse {
-	success: boolean;
-	user?: UserProfileExtended;
-	error?: string;
-}

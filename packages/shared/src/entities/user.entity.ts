@@ -9,6 +9,7 @@ export interface UserProfile {
 
 export interface UserProfileExtended extends UserProfile {
 	language: string | null;
+	timezone?: string | null;
 	hasCompletedProfile: boolean;
 	createdAt: string;
 	updatedAt: string;

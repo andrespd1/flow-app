@@ -1,0 +1,253 @@
+import { prisma } from '@config/db-client';
+import logger from '@config/logger';
+import { validateLanguageCode } from '@utilities';
+import type { UpdateProfileRequestBody } from '@flow/shared/requests';
+import type {
+	GetCurrentUserResponse,
+	SimpleResponse,
+	UpdateProfileResponse,
+} from '@flow/shared/responses';
+import {
+	USER_ERRORS,
+	SUCCESS_MESSAGES,
+	OPERATION_ERRORS,
+} from '@constants/messages';
+
+export class UsersService {
+	async getCurrentUser(userId: string): Promise<GetCurrentUserResponse> {
+		try {
+			const user = await prisma.user.findUnique({
+				where: { id: userId },
+				select: {
+					id: true,
+					phoneNumber: true,
+					name: true,
+					profilePhotoUrl: true,
+					language: true,
+					deletedAt: true,
+					createdAt: true,
+					updatedAt: true,
+				},
+			});
+
+			if (!user) {
+				return {
+					success: false,
+					error: USER_ERRORS.NOT_FOUND,
+				};
+			}
+
+			if (user.deletedAt) {
+				return {
+					success: false,
+					error: USER_ERRORS.ACCOUNT_DELETED,
+				};
+			}
+
+			logger.info('User profile retrieved successfully', {
+				userId: user.id,
+				hasName: !!user.name,
+			});
+
+			return {
+				success: true,
+				user: {
+					id: user.id,
+					phoneNumber: user.phoneNumber,
+					name: user.name || '',
+					profilePhotoUrl: user.profilePhotoUrl,
+					language: user.language,
+					hasCompletedProfile: !!user.name?.trim(),
+					createdAt: user.createdAt.toISOString(),
+					updatedAt: user.updatedAt.toISOString(),
+				},
+			};
+		} catch (error: any) {
+			logger.error('Error retrieving current user', {
+				error: error.message,
+				userId,
+			});
+			return {
+				success: false,
+				error: OPERATION_ERRORS.INTERNAL_SERVER_ERROR,
+			};
+		}
+	}
+
+	async updateProfile(
+		userId: string,
+		updateData: UpdateProfileRequestBody,
+	): Promise<UpdateProfileResponse> {
+		try {
+			const { name, profilePhotoUrl, language, timezone } = updateData;
+
+			// Validate inputs if provided
+			const updateFields: any = {};
+
+			if (name !== undefined) {
+				const trimmedName = name.trim();
+				if (trimmedName.length < 2) {
+					return {
+						success: false,
+						error: USER_ERRORS.NAME_TOO_SHORT,
+					};
+				}
+				if (trimmedName.length > 50) {
+					return {
+						success: false,
+						error: USER_ERRORS.NAME_TOO_LONG,
+					};
+				}
+				updateFields.name = trimmedName;
+			}
+
+			if (profilePhotoUrl !== undefined) {
+				// Allow null to clear profile photo
+				updateFields.profilePhotoUrl = profilePhotoUrl;
+			}
+
+			if (language !== undefined) {
+				if (!validateLanguageCode(language)) {
+					return {
+						success: false,
+						error: USER_ERRORS.INVALID_LANGUAGE_CODE,
+					};
+				}
+				updateFields.language = language;
+			}
+
+			if (timezone !== undefined) {
+				// Basic timezone validation - check if it's a valid IANA timezone
+				try {
+					Intl.DateTimeFormat(undefined, { timeZone: timezone });
+					updateFields.timezone = timezone;
+				} catch (error) {
+					return {
+						success: false,
+						error: USER_ERRORS.INVALID_TIMEZONE,
+					};
+				}
+			}
+
+			// Check if user exists and is not deleted
+			const existingUser = await prisma.user.findUnique({
+				where: { id: userId },
+				select: { id: true, deletedAt: true },
+			});
+
+			if (!existingUser) {
+				return {
+					success: false,
+					error: USER_ERRORS.NOT_FOUND,
+				};
+			}
+
+			if (existingUser.deletedAt) {
+				return {
+					success: false,
+					error: USER_ERRORS.ACCOUNT_DELETED,
+				};
+			}
+
+			// Update user profile
+			const updatedUser = await prisma.user.update({
+				where: { id: userId },
+				data: updateFields,
+				select: {
+					id: true,
+					phoneNumber: true,
+					name: true,
+					profilePhotoUrl: true,
+					language: true,
+					timezone: true,
+					createdAt: true,
+					updatedAt: true,
+				},
+			});
+
+			logger.info('User profile updated successfully', {
+				userId: updatedUser.id,
+				updatedFields: Object.keys(updateFields),
+			});
+
+			return {
+				success: true,
+				user: {
+					id: updatedUser.id,
+					phoneNumber: updatedUser.phoneNumber,
+					name: updatedUser.name || '',
+					profilePhotoUrl: updatedUser.profilePhotoUrl,
+					language: updatedUser.language,
+					hasCompletedProfile: !!updatedUser.name?.trim(),
+					createdAt: updatedUser.createdAt.toISOString(),
+					updatedAt: updatedUser.updatedAt.toISOString(),
+				},
+			};
+		} catch (error: any) {
+			logger.error('Error updating user profile', {
+				error: error.message,
+				userId,
+			});
+			return {
+				success: false,
+				error: OPERATION_ERRORS.INTERNAL_SERVER_ERROR,
+			};
+		}
+	}
+
+	async deleteAccount(userId: string): Promise<SimpleResponse> {
+		try {
+			// Check if user exists and is not already deleted
+			const existingUser = await prisma.user.findUnique({
+				where: { id: userId },
+				select: { id: true, deletedAt: true, name: true },
+			});
+
+			if (!existingUser) {
+				return {
+					success: false,
+					error: USER_ERRORS.NOT_FOUND,
+				};
+			}
+
+			if (existingUser.deletedAt) {
+				logger.debug('Delete account attempted on already deleted account', {
+					userId,
+				});
+				return {
+					success: false,
+					error: USER_ERRORS.ACCOUNT_ALREADY_DELETED,
+				};
+			}
+
+			// Soft delete the user
+			await prisma.user.update({
+				where: { id: userId },
+				data: {
+					deletedAt: new Date(),
+				},
+			});
+
+			logger.info('User account deleted successfully', {
+				userId,
+				userName: existingUser.name,
+			});
+
+			return {
+				success: true,
+				message: SUCCESS_MESSAGES.ACCOUNT_DELETED,
+			};
+		} catch (error: any) {
+			logger.error('Error deleting user account', {
+				error: error.message,
+				userId,
+			});
+			return {
+				success: false,
+				error: OPERATION_ERRORS.INTERNAL_SERVER_ERROR,
+			};
+		}
+	}
+}
+
+export const usersService = new UsersService();

@@ -10,4 +10,8 @@ export const USER_ERRORS = {
 	CANNOT_INVITE_SELF: 'Event owner cannot invite themselves',
 	ALREADY_INVITED: 'User already invited',
 	AUTHENTICATION_REQUIRED: 'User authentication required',
+	ACCOUNT_DELETED: 'User account has been deleted',
+	ACCOUNT_ALREADY_DELETED: 'User account is already deleted',
+	INVALID_LANGUAGE_CODE: 'Invalid language code provided',
+	INVALID_TIMEZONE: 'Invalid timezone provided',
 } as const;

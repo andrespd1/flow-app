@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { prisma } from '@config/db-client';
 import authRoutes from './authRoute';
+import usersRoutes from './usersRoute';
 import photoPromptsRoutes from './photoPromptsRoute';
 import eventsRoutes from './eventsRoute';
 import invitationsRoutes from './invitationsRoute';
@@ -10,6 +11,7 @@ import pushNotifcationsRoutes from './pushNotificationRoute';
 const router = Router();
 
 router.use('/auth', authRoutes);
+router.use('/users', usersRoutes);
 router.use('/photo-prompts', photoPromptsRoutes);
 router.use('/events', eventsRoutes);
 router.use('/invitations', invitationsRoutes);
