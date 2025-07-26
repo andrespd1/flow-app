@@ -2,12 +2,17 @@ import jwt from 'jsonwebtoken';
 import { prisma } from '@config/db-client';
 import logger from '@config/logger';
 import { sendOTP, validateOTP } from '@config/twilio-verifier';
-import { validatePhoneNumber, validateLanguageCode, getUtcNow } from '@utilities';
+import {
+	validatePhoneNumber,
+	validateLanguageCode,
+	getUtcNow,
+} from '@utilities';
 import type {
 	SimpleResponse,
 	VerifyOTPResponse,
 	CompleteProfileResponse,
 	AcceptTermsResponse,
+	UpdatePhoneResponse,
 } from '@flow/shared/responses';
 import type { OTPChannel } from '@flow/shared/enums';
 import {
@@ -269,7 +274,7 @@ export class AuthService {
 						profilePhoto.originalname,
 					);
 					updateData.profilePhotoUrl = uploadResult.profileUrl;
-					
+
 					logger.info('Profile photo uploaded successfully', {
 						userId,
 						profileUrl: uploadResult.profileUrl,
@@ -384,6 +389,138 @@ export class AuthService {
 		}
 	}
 
+	async updatePhone(
+		userId: string,
+		newPhoneNumber: string,
+		code: string,
+	): Promise<UpdatePhoneResponse> {
+		try {
+			// Validate new phone number format
+			const validation = validatePhoneNumber(newPhoneNumber);
+			if (!validation.isValid) {
+				return {
+					success: false,
+					error: validation.error!,
+				};
+			}
+
+			// Check if user exists and is not deleted
+			const existingUser = await prisma.user.findUnique({
+				where: { id: userId },
+				select: {
+					id: true,
+					phoneNumber: true,
+					name: true,
+					profilePhotoUrl: true,
+					deletedAtUtc: true,
+				},
+			});
+
+			if (!existingUser) {
+				return {
+					success: false,
+					error: USER_ERRORS.NOT_FOUND,
+				};
+			}
+
+			if (existingUser.deletedAtUtc) {
+				return {
+					success: false,
+					error: USER_ERRORS.ACCOUNT_DELETED,
+				};
+			}
+
+			// Check if new phone number is already in use by another user
+			const phoneExists = await prisma.user.findUnique({
+				where: { phoneNumber: newPhoneNumber },
+				select: { id: true },
+			});
+
+			if (phoneExists?.id !== userId) {
+				return {
+					success: false,
+					error: USER_ERRORS.PHONE_ALREADY_EXISTS,
+				};
+			}
+
+			logger.info('Verifying OTP for phone update', {
+				userId,
+				oldPhoneNumber: existingUser.phoneNumber.replace(/\d(?=\d{4})/g, '*'),
+				newPhoneNumber: newPhoneNumber.replace(/\d(?=\d{4})/g, '*'),
+			});
+
+			// Verify OTP for the new phone number
+			const otpResult = await validateOTP({
+				to: newPhoneNumber,
+				code,
+			});
+
+			if (!otpResult.success) {
+				return {
+					success: false,
+					error: otpResult.error ?? AUTH_ERRORS.INVALID_VERIFICATION_CODE,
+				};
+			}
+
+			// Update verification code status
+			await prisma.verificationCode.updateMany({
+				where: {
+					phoneNumber: newPhoneNumber,
+					status: 'sent',
+				},
+				data: {
+					status: 'verified',
+					verifiedAtUtc: getUtcNow(),
+				},
+			});
+
+			// Update user's phone number
+			const updatedUser = await prisma.user.update({
+				where: { id: userId },
+				data: { phoneNumber: newPhoneNumber },
+			});
+
+			// Generate new JWT with updated phone number
+			const token = jwt.sign(
+				{
+					userId: updatedUser.id,
+					phoneNumber: updatedUser.phoneNumber,
+				},
+				JWT_SECRET,
+				{
+					expiresIn: JWT_EXPIRES_IN,
+				},
+			);
+
+			logger.info('Phone number updated successfully', {
+				userId,
+				oldPhoneNumber: existingUser.phoneNumber.replace(/\d(?=\d{4})/g, '*'),
+				newPhoneNumber: newPhoneNumber.replace(/\d(?=\d{4})/g, '*'),
+			});
+
+			return {
+				success: true,
+				token,
+				user: {
+					id: updatedUser.id,
+					phoneNumber: updatedUser.phoneNumber,
+					name: updatedUser.name,
+					profilePhotoUrl: updatedUser.profilePhotoUrl,
+				},
+			};
+		} catch (error: any) {
+			logger.error('Error in updatePhone service', {
+				error: error.message,
+				userId,
+				newPhoneNumber: newPhoneNumber.replace(/\d(?=\d{4})/g, '*'),
+			});
+
+			return {
+				success: false,
+				error: OPERATION_ERRORS.INTERNAL_SERVER_ERROR,
+			};
+		}
+	}
 }
 
 export const authService = new AuthService();

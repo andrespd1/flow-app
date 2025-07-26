@@ -261,4 +261,81 @@ router.post(
 	AuthController.acceptTerms,
 );
 
+/**
+ * @swagger
+ * /api/auth/update-phone:
+ *   post:
+ *     summary: Update user's phone number
+ *     description: Update the authenticated user's phone number after OTP verification
+ *     tags: [Authentication]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               newPhoneNumber:
+ *                 type: string
+ *                 description: New phone number in international format
+ *                 example: "+1234567890"
+ *               code:
+ *                 type: string
+ *                 description: The OTP code received for the new phone number
+ *                 example: "123456"
+ *             required:
+ *               - newPhoneNumber
+ *               - code
+ *     responses:
+ *       200:
+ *         description: Phone number updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 token:
+ *                   type: string
+ *                   description: New JWT token with updated phone number
+ *                   example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+ *                 user:
+ *                   type: object
+ *                   properties:
+ *                     id:
+ *                       type: string
+ *                       example: "usr_123456"
+ *                     phoneNumber:
+ *                       type: string
+ *                       example: "+1234567890"
+ *                     name:
+ *                       type: string
+ *                       example: "John Doe"
+ *                     profilePhotoUrl:
+ *                       type: string
+ *                       nullable: true
+ *                       example: "https://example.com/avatar.jpg"
+ *       400:
+ *         description: Invalid request data or OTP verification failed
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       401:
+ *         description: Authentication required
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+router.post(
+	'/update-phone',
+	authenticateToken,
+	AuthController.updatePhone,
+);
+
 export default router;

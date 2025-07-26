@@ -19,3 +19,8 @@ export interface AcceptTermsResponse extends BaseResponse {
 	message?: string;
 }
 
+export interface UpdatePhoneResponse extends BaseResponse {
+	token?: string;
+	user?: UserProfile;
+}
+

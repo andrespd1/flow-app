@@ -7,6 +7,7 @@ import {
 	VerifyOTPRequestBody,
 	CompleteProfileRequestBody,
 	AcceptTermsRequestBody,
+	UpdatePhoneRequestBody,
 } from '@flow/shared/requests';
 import { OTPChannel } from '@flow/shared/enums';
 import { AUTH_ERRORS, VALIDATION_ERRORS } from '@constants/messages';
@@ -168,6 +169,56 @@ export class AuthController {
 			const result = await authService.acceptTerms(
 				req.user.userId,
 				termsVersion,
+			);
+
+			if (result.success) {
+				res.status(200).json(result);
+			} else {
+				res.status(400).json(result);
+			}
+		} catch (error) {
+			next(error);
+		}
+	}
+
+	static async updatePhone(
+		req: AuthenticatedRequest,
+		res: Response,
+		next: NextFunction,
+	): Promise<void> {
+		try {
+			if (!req.user) {
+				res.status(401).json({
+					success: false,
+					error: AUTH_ERRORS.USER_NOT_AUTHENTICATED,
+				});
+				return;
+			}
+
+			const { newPhoneNumber, code } = req.body as UpdatePhoneRequestBody;
+
+			logger.debug('Update phone request received', {
+				userId: req.user.userId,
+				newPhoneNumber: newPhoneNumber?.replace(/\d(?=\d{4})/g, '*'),
+				hasCode: !!code,
+			});
+
+			if (!newPhoneNumber || !code) {
+				logger.debug('Update phone failed: missing required fields', {
+					hasNewPhoneNumber: !!newPhoneNumber,
+					hasCode: !!code,
+				});
+				res.status(400).json({
+					success: false,
+					error: VALIDATION_ERRORS.PHONE_AND_CODE_REQUIRED,
+				});
+				return;
+			}
+
+			const result = await authService.updatePhone(
+				req.user.userId,
+				newPhoneNumber,
+				code,
 			);
 
 			if (result.success) {

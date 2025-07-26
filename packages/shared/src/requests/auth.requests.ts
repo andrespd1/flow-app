@@ -20,3 +20,8 @@ export interface AcceptTermsRequestBody {
 	termsVersion: string;
 }
 
+export interface UpdatePhoneRequestBody {
+	newPhoneNumber: string;
+	code: string;
+}
+

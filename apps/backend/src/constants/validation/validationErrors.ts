@@ -31,4 +31,5 @@ export const VALIDATION_ERRORS = {
 	LANGUAGE_INVALID_FORMAT: 'Language must be a valid language code (e.g., en-US, es-CO)',
 	LANGUAGE_NOT_SUPPORTED: 'Unsupported language code',
 	TERMS_VERSION_REQUIRED: 'Terms version is required',
+	PHONE_AND_CODE_REQUIRED: 'Phone number and verification code are required',
 } as const;

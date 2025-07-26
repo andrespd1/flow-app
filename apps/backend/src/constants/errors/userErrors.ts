@@ -14,4 +14,5 @@ export const USER_ERRORS = {
 	ACCOUNT_ALREADY_DELETED: 'User account is already deleted',
 	INVALID_LANGUAGE_CODE: 'Invalid language code provided',
 	INVALID_TIMEZONE: 'Invalid timezone provided',
+	PHONE_ALREADY_EXISTS: 'Phone number is already associated with another account',
 } as const;
