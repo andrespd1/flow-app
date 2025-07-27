@@ -235,7 +235,7 @@ router.get('/:eventId', authenticateToken, EventsController.getEvent);
  *                 enum: [PRIVATE, FRIENDS, PUBLIC]
  *                 default: PRIVATE
  *                 description: Event visibility setting
- *                visibility:
+ *               timezone:
  *                 type: string
  *                 description: America/Bogota
  *             required:
@@ -245,7 +245,7 @@ router.get('/:eventId', authenticateToken, EventsController.getEvent);
  *               - locationName
  *               - locationLat
  *               - locationLng
- *               - Timezone
+ *               - timezone
  *     responses:
  *       201:
  *         description: Event created successfully
