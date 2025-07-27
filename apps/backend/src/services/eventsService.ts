@@ -29,8 +29,14 @@ import { weatherService } from './weatherService';
 import { reverseGeocode } from '@config/openweathermap';
 import { openaiService } from './openaiService';
 import { sendSMS } from '@config/twilio-verifier';
-import { calculatePagination, validatePhoneNumber, getUtcNow } from '@utilities';
+import {
+	calculatePagination,
+	validatePhoneNumber,
+	getUtcNow,
+	convertToUtc,
+} from '@utilities';
 import { eventPhotosService } from './eventPhotosService';
+import { DateTime } from 'luxon';
 
 export class EventsService {
 	async createEvent(
@@ -46,7 +52,8 @@ export class EventsService {
 				locationName,
 				locationLat,
 				locationLng,
-				visibility = EventVisibility.FRIENDS,
+				locationDetails,
+				visibility = EventVisibility.PRIVATE,
 				timezone,
 			} = eventData;
 
@@ -69,15 +76,16 @@ export class EventsService {
 				};
 			}
 
-			const startDateTime = new Date(startDate);
-			if (isNaN(startDateTime.getTime())) {
+			const startDateTime = DateTime.fromISO(startDate);
+			if (startDateTime.isValid) {
 				return {
 					success: false,
 					error: VALIDATION_ERRORS.INVALID_START_DATE_FORMAT,
 				};
 			}
+			const startDateObj = startDateTime.toJSDate();
 
-			if (startDateTime < getUtcNow()) {
+			if (convertToUtc(startDateTime, timezone) < getUtcNow()) {
 				logger.debug('Event creation failed: past start date', {
 					userId,
 					startDate,
@@ -88,38 +96,38 @@ export class EventsService {
 				};
 			}
 
-			let endDateTime: Date = new Date(endDate);
-			if (endDate) {
-				if (isNaN(endDateTime.getTime())) {
-					return {
-						success: false,
-						error: VALIDATION_ERRORS.INVALID_END_DATE_FORMAT,
-					};
-				}
+			const endDateTime = DateTime.fromISO(endDate);
 
-				if (endDateTime <= startDateTime) {
-					return {
-						success: false,
-						error: EVENT_ERRORS.END_DATE_AFTER_START,
-					};
-				}
+			if (endDateTime.isValid) {
+				return {
+					success: false,
+					error: VALIDATION_ERRORS.INVALID_END_DATE_FORMAT,
+				};
+			}
+
+			const endDateObj = endDateTime.toJSDate();
+
+			if (endDateTime.toJSDate() <= startDateObj) {
+				return {
+					success: false,
+					error: EVENT_ERRORS.END_DATE_AFTER_START,
+				};
 			}
 
 			// Validate required fields
-			if (!locationName?.trim()) {
+			if (locationName?.trim()) {
 				return {
 					success: false,
-					error: 'Location name is required',
+					error: EVENT_ERRORS.LOCATION_NAME_REQUIRED,
 				};
 			}
 
-			if (locationLat === undefined || locationLng === undefined) {
+			if (locationLat || locationLng) {
 				return {
 					success: false,
-					error: 'Location coordinates are required',
+					error: EVENT_ERRORS.LOCATION_COORDINATES_REQUIRED,
 				};
 			}
-
 
 			const user = await prisma.user.findUnique({
 				where: { id: userId },
@@ -135,10 +143,17 @@ export class EventsService {
 				};
 			}
 
+			if (timezone) {
+				return {
+					success: false,
+					error: EVENT_ERRORS.TIMEZONE_REQUIRED,
+				};
+			}
+
 			// Classify the event using AI
 			const eventType = await openaiService.classifyEvent(
 				title.trim(),
-				startDateTime,
+				startDateObj,
 				description?.trim(),
 			);
 
@@ -152,11 +167,12 @@ export class EventsService {
 				data: {
 					title: title.trim(),
 					description: description?.trim() ?? null,
-					startDate: startDateTime,
-					endDate: endDateTime,
+					startDate: startDateObj,
+					endDate: endDateObj,
 					locationName: locationName.trim(),
 					locationLat: locationLat,
 					locationLng: locationLng,
+					locationDetails: locationDetails,
 					country: country!,
 					eventType,
 					visibility,
@@ -182,8 +198,9 @@ export class EventsService {
 					startDate: event.startDate.toISOString(),
 					endDate: event.endDate?.toISOString() ?? null,
 					locationName: event.locationName,
-					locationLat: event.locationLat ? Number(event.locationLat) : null,
-					locationLng: event.locationLng ? Number(event.locationLng) : null,
+					locationLat: Number(event.locationLat),
+					locationLng: Number(event.locationLng),
+					locationDetails: event.locationDetails,
 					country: event.country,
 					eventType: event.eventType,
 					visibility: event.visibility as EventVisibility,
@@ -222,7 +239,6 @@ export class EventsService {
 						},
 					},
 				},
-				// Note: eventType is included by default in the base event query
 			});
 
 			if (!event) {
@@ -253,8 +269,9 @@ export class EventsService {
 					startDate: event.startDate.toISOString(),
 					endDate: event.endDate?.toISOString() ?? null,
 					locationName: event.locationName,
-					locationLat: event.locationLat ? Number(event.locationLat) : null,
-					locationLng: event.locationLng ? Number(event.locationLng) : null,
+					locationLat: Number(event.locationLat),
+					locationLng: Number(event.locationLng),
+					locationDetails: event.locationDetails,
 					country: event.country,
 					eventType: event.eventType,
 					visibility: event.visibility as EventVisibility,
@@ -1164,12 +1181,9 @@ export class EventsService {
 					startDate: updatedEvent.startDate.toISOString(),
 					endDate: updatedEvent.endDate?.toISOString() ?? null,
 					locationName: updatedEvent.locationName,
-					locationLat: updatedEvent.locationLat
-						? Number(updatedEvent.locationLat)
-						: null,
-					locationLng: updatedEvent.locationLng
-						? Number(updatedEvent.locationLng)
-						: null,
+					locationLat: Number(updatedEvent.locationLat),
+					locationLng: Number(updatedEvent.locationLng),
+					locationDetails: updatedEvent.locationDetails,
 					country: updatedEvent.country,
 					eventType: updatedEvent.eventType,
 					visibility: updatedEvent.visibility as EventVisibility,

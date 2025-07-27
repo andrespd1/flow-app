@@ -43,15 +43,16 @@ export interface Event {
 	title: string;
 	description: string | null;
 	startDate: string;
-	endDate: string | null;
-	locationName: string | null;
-	locationLat: number | null;
-	locationLng: number | null;
+	endDate: string;
+	locationName: string;
+	locationLat: number;
+	locationLng: number;
+	locationDetails: string | null;
 	country: string | null;
 	eventType: string | null;
 	visibility: EventVisibility;
 	status: EventStatus;
-	timezone: string | null; // IANA timezone identifier
+	timezone: string; // IANA timezone identifier
 	promptsGenerated: boolean;
 	creatorId: string;
 	createdAt: string;

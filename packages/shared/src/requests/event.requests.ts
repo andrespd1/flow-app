@@ -5,10 +5,10 @@ export interface CreateEventRequestBody {
 	description?: string;
 	startDate: string;
 	endDate: string;
-	locationName?: string;
-	locationLat?: number;
-	locationLng?: number;
-	coverPhotoUrl?: string;
+	locationName: string;
+	locationLat: number;
+	locationLng: number;
+	locationDetails?: string;
 	visibility?: EventVisibility;
 	timezone: string; // IANA timezone identifier (e.g., "America/Bogota", "Europe/London")
 }

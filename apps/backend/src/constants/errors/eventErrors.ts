@@ -25,4 +25,7 @@ export const EVENT_ERRORS = {
 	CANNOT_INVITE_TO_DELETED: 'Cannot send invitations to deleted events',
 	TOO_MANY_INVITATIONS: 'Cannot send more than 100 invitations per event',
 	EMPTY_INVITATION_LIST: 'Please provide at least one user ID or phone number to invite',
+	LOCATION_NAME_REQUIRED: 'Locaton name is required',
+	LOCATION_COORDINATES_REQUIRED: 'Location coordinates are required',
+	TIMEZONE_REQUIRED: 'Timezone is required for creating the event'
 } as const;

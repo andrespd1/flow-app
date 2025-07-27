@@ -122,7 +122,11 @@ router.get('/my-events', authenticateToken, EventsController.getHostedEvents);
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
-router.get('/attending', authenticateToken, EventsController.getAttendingEvents);
+router.get(
+	'/attending',
+	authenticateToken,
+	EventsController.getAttendingEvents,
+);
 
 /**
  * @swagger
@@ -222,18 +226,26 @@ router.get('/:eventId', authenticateToken, EventsController.getEvent);
  *                 type: number
  *                 description: Location longitude
  *                 example: -73.9654
- *               coverPhotoUrl:
+ *               locationDetails:
  *                 type: string
- *                 description: URL to event cover photo
- *                 example: "https://example.com/cover.jpg"
+ *                 description: Location details
+ *                 example: "Building 2"
  *               visibility:
  *                 type: string
  *                 enum: [PRIVATE, FRIENDS, PUBLIC]
- *                 default: FRIENDS
+ *                 default: PRIVATE
  *                 description: Event visibility setting
+ *                visibility:
+ *                 type: string
+ *                 description: America/Bogota
  *             required:
  *               - title
  *               - startDate
+ *               - endDate
+ *               - locationName
+ *               - locationLat
+ *               - locationLng
+ *               - Timezone
  *     responses:
  *       201:
  *         description: Event created successfully
@@ -388,7 +400,11 @@ router.post('/create', authenticateToken, EventsController.createEvent);
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
-router.post('/:eventId/invite', authenticateToken, EventsController.sendInvitations);
+router.post(
+	'/:eventId/invite',
+	authenticateToken,
+	EventsController.sendInvitations,
+);
 
 /**
  * @swagger
