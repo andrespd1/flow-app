@@ -1,19 +1,26 @@
 import { BaseResponse } from './base.responses';
-import { Perspective, PhotoPromptItem } from '../entities/photo-prompt.entity';
+import { Perspective, PhotoPrompt } from '../entities/';
 
-export interface GeneratePromptsResponse {
-	success: boolean;
+export interface GeneratePromptsResponse extends BaseResponse {
 	perspectives?: Perspective[];
-	error?: string;
 }
 
-export interface DistributePromptsResponse {
-	success: boolean;
+export interface DistributePromptsResponse extends BaseResponse {
 	createdPromptsCount: number;
 	createdNotificationsCount: number;
-	error?: string;
 }
 
 export interface GetEventPhotoPromptsResponse extends BaseResponse {
-	photoPrompts?: PhotoPromptItem[];
+	photoPrompts?: Pick<
+		PhotoPrompt,
+		| 'id'
+		| 'perspective'
+		| 'description'
+		| 'scheduledAt'
+		| 'timezone'
+		| 'isShared'
+		| 'sharedWith'
+		| 'isDualCamera'
+		| 'createdAtUtc'
+	>[];
 }

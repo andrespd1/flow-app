@@ -1,26 +1,22 @@
 import { BaseResponse } from './base.responses';
-import { UserProfile } from '../entities/user.entity';
+import { User } from '../entities/';
 
-export interface VerifyOTPResponse {
-	success: boolean;
+type UserBasicData = Pick<
+	User,
+	'id' | 'phoneNumber' | 'name' | 'profilePhotoUrl'
+>;
+
+export interface VerifyOTPResponse extends BaseResponse {
 	token?: string;
-	user?: UserProfile;
+	user?: UserBasicData;
 	isNewUser?: boolean;
-	error?: string;
 }
 
-export interface CompleteProfileResponse {
-	success: boolean;
-	user?: UserProfile;
-	error?: string;
-}
-
-export interface AcceptTermsResponse extends BaseResponse {
-	message?: string;
+export interface CompleteProfileResponse extends BaseResponse {
+	user?: UserBasicData;
 }
 
 export interface UpdatePhoneResponse extends BaseResponse {
 	token?: string;
-	user?: UserProfile;
+	user?: UserBasicData;
 }
-

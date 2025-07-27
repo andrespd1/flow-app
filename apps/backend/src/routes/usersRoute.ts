@@ -26,7 +26,8 @@ const router = Router();
  *                   type: boolean
  *                   example: true
  *                 user:
- *                   $ref: '#/components/schemas/User'
+ *                   type: object
+ *                   description: User profile information
  *       401:
  *         description: Authentication required
  *         content:
@@ -95,7 +96,8 @@ router.get('/me', authenticateToken, UsersController.getCurrentUser);
  *                   type: boolean
  *                   example: true
  *                 user:
- *                   $ref: '#/components/schemas/User'
+ *                   type: object
+ *                   description: User profile information
  *       400:
  *         description: Invalid request data or validation error
  *         content:

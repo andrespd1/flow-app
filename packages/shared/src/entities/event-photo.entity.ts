@@ -15,17 +15,6 @@ export interface EventPhoto {
 	createdAtUtc: string;
 }
 
-// Base event photo item
-export interface EventPhotoItem {
-	id: string;
-	backImageUrl: string;
-	frontImageUrl?: string;
-	thumbnailUrl?: string;
-	isDualCamera: boolean;
-	takenAt: string;
-	createdAt: string;
-}
-
 // Event photo with associated prompt and user information
 export interface EventPhotoWithPromptAndUser {
 	id: string;

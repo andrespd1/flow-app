@@ -1,13 +1,22 @@
 import { BaseResponse } from './base.responses';
-import {
-	EventPhotoItem,
-	EventPhotoWithPromptAndUser,
-} from '../entities/event-photo.entity';
+import { EventPhoto, EventPhotoWithPromptAndUser } from '../entities/';
 
 export interface UploadPhotoResponse extends BaseResponse {
-	eventPhoto?: EventPhotoItem;
+	eventPhoto?: Pick<
+		EventPhoto,
+		| 'id'
+		| 'backImageUrl'
+		| 'frontImageUrl'
+		| 'backThumbnailUrl'
+		| 'frontThumbnailUrl'
+		| 'isDualCamera'
+		| 'takenAt'
+		| 'timezone'
+		| 'createdAtUtc'
+	>;
 }
 
+//TODO: Check this endpoint later if it is still valid
 export interface GetEventPhotosResponse extends BaseResponse {
 	photos?: EventPhotoWithPromptAndUser[];
 }

@@ -1,14 +1,24 @@
 import { BaseResponse } from './base.responses';
-import { UserProfileExtended } from '../entities/user.entity';
+import { User } from '../entities/user.entity';
 
 export interface GetCurrentUserResponse extends BaseResponse {
-	user?: UserProfileExtended & { deletedAt?: Date | null };
+	user?: Pick<
+		User,
+		| 'id'
+		| 'phoneNumber'
+		| 'name'
+		| 'profilePhotoUrl'
+		| 'language'
+		| 'timezone'
+		| 'deletedAtUtc'
+	>;
 }
 
-export interface UpdateProfileResponse {
-	success: boolean;
-	user?: UserProfileExtended;
-	error?: string;
+export interface UpdateProfileResponse extends BaseResponse {
+	user?: Pick<
+		User,
+		'id' | 'phoneNumber' | 'name' | 'profilePhotoUrl' | 'language' | 'timezone'
+	>;
 }
 
 export interface DeleteAccountResponse extends BaseResponse {

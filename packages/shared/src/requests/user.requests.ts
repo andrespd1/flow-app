@@ -1,5 +1,4 @@
-export interface UpdateProfileRequestBody {
-	name?: string;
-	language?: string;
-	timezone?: string; // IANA timezone identifier (e.g., "America/Bogota", "Europe/London")
-}
+import { User } from 'src/entities';
+
+export interface UpdateProfileRequestBody
+	extends Partial<Pick<User, 'name' | 'language' | 'timezone'>> {}

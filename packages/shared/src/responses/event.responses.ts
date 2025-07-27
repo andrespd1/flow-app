@@ -4,7 +4,6 @@ import {
 	AttendingEventItem,
 	WeatherData,
 } from '../entities/event.entity';
-import { InvitationListItem } from '../entities/invitation.entity';
 import { InvitationStatus } from '../enums';
 import { User } from 'src/entities/user.entity';
 import { EventPhoto, PhotoPrompt } from 'src/entities';
@@ -100,11 +99,7 @@ export interface SendInvitationsResponse extends BaseResponse {
 	};
 }
 
-export interface GetInvitationsResponse extends BaseResponse {
-	invitations?: InvitationListItem[];
-	pagination?: Pagination;
-}
-
+//TODO: Check this endpoint later if it is still valid
 export interface GetAttendingEventsResponse extends BaseResponse {
 	events?: AttendingEventItem[];
 	pagination?: Pagination;

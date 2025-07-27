@@ -81,7 +81,10 @@ export class InvitationsService {
 						eventId,
 						inviter: inviter.userId,
 					});
-					return { success: false, error: INVITATION_ERRORS.CANNOT_INVITE_TO_DRAFT };
+					return {
+						success: false,
+						error: INVITATION_ERRORS.CANNOT_INVITE_TO_DRAFT,
+					};
 				case EventStatus.CANCELLED:
 					logger.debug('Invitation attempt to cancelled event', {
 						eventId,
@@ -534,6 +537,7 @@ export class InvitationsService {
 							id: true,
 							title: true,
 							startDate: true,
+							timezone: true,
 							locationName: true,
 						},
 					},
@@ -548,8 +552,8 @@ export class InvitationsService {
 				invitations: invitations.map((invitation) => ({
 					id: invitation.id,
 					status: invitation.status as InvitationStatus,
-					respondedAt: invitation.respondedAtUtc?.toISOString() ?? null,
-					createdAt: invitation.createdAtUtc.toISOString(),
+					respondedAtUtc: invitation.respondedAtUtc?.toISOString() ?? null,
+					createdAtUtc: invitation.createdAtUtc.toISOString(),
 					inviter: {
 						name: invitation.inviterUser.name,
 						profilePhotoUrl: invitation.inviterUser.profilePhotoUrl,
@@ -558,6 +562,7 @@ export class InvitationsService {
 						id: invitation.event.id,
 						title: invitation.event.title,
 						startDate: invitation.event.startDate.toISOString(),
+						timezone: invitation.event.timezone,
 						locationName: invitation.event.locationName,
 					},
 				})),

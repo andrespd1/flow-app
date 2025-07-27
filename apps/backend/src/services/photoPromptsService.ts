@@ -606,10 +606,11 @@ export class PhotoPromptsService {
 					perspective: prompt.perspective,
 					description: prompt.description,
 					scheduledAt: prompt.scheduledAt.toISOString(),
+					timezone: prompt.timezone,
 					isShared: prompt.isShared,
 					sharedWith: prompt.sharedWith,
 					isDualCamera: prompt.isDualCamera,
-					createdAt: prompt.createdAtUtc.toISOString(),
+					createdAtUtc: prompt.createdAtUtc.toISOString(),
 				})),
 			};
 		} catch (error: any) {

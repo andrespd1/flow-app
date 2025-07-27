@@ -1,4 +1,4 @@
-import type { PromptItem } from '@flow/shared/entities';
+import type { PromptResponse } from '@flow/shared/entities';
 
 export interface EventParticipant {
 	id: string;
@@ -9,5 +9,5 @@ export interface EventParticipant {
 export interface PromptDistribution {
 	userId: string;
 	perspective: string;
-	prompts: PromptItem[];
+	prompts: PromptResponse[];
 }

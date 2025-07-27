@@ -43,7 +43,8 @@ const router = Router();
  *                 events:
  *                   type: array
  *                   items:
- *                     $ref: '#/components/schemas/EventListItem'
+ *                     type: object
+ *                     description: Event list item with basic information
  *                 pagination:
  *                   $ref: '#/components/schemas/Pagination'
  *       400:
@@ -106,7 +107,8 @@ router.get('/my-events', authenticateToken, EventsController.getHostedEvents);
  *                 events:
  *                   type: array
  *                   items:
- *                     $ref: '#/components/schemas/AttendingEventItem'
+ *                     type: object
+ *                     description: Attending event item with attendance details
  *                 pagination:
  *                   $ref: '#/components/schemas/Pagination'
  *       400:
@@ -258,7 +260,8 @@ router.get('/:eventId', authenticateToken, EventsController.getEvent);
  *                   type: boolean
  *                   example: true
  *                 event:
- *                   $ref: '#/components/schemas/EventListItem'
+ *                   type: object
+ *                   description: Created event details
  *       400:
  *         description: Invalid request data
  *         content:

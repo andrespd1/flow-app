@@ -1,3 +1,4 @@
+import { User } from 'src/entities';
 import { OTPChannel } from '../enums';
 
 export interface SendOTPRequestBody {
@@ -10,18 +11,12 @@ export interface VerifyOTPRequestBody {
 	code: string;
 }
 
-export interface CompleteProfileRequestBody {
-	name: string;
-	language: string;
-	timezone: string; // IANA timezone identifier (e.g., "America/Bogota", "Europe/London")
-}
+export interface CompleteProfileRequestBody
+	extends Partial<Pick<User, 'name' | 'language' | 'timezone'>> {}
 
-export interface AcceptTermsRequestBody {
-	termsVersion: string;
-}
+export interface AcceptTermsRequestBody extends Pick<User, 'termsVersion'> {}
 
 export interface UpdatePhoneRequestBody {
 	newPhoneNumber: string;
 	code: string;
 }
-

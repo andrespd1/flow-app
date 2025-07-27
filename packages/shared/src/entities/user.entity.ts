@@ -13,21 +13,3 @@ export interface User {
 	createdAtUtc: string;
 	updatedAtUtc: string;
 }
-
-export interface UserProfile {
-	id: string;
-	phoneNumber: string;
-	name: string;
-	profilePhotoUrl: string | null;
-}
-
-export interface UserProfileExtended extends UserProfile {
-	language: string | null;
-	timezone: string | null;
-}
-
-export interface UserBasic {
-	id: string;
-	name: string;
-	profilePhotoUrl: string | null;
-}

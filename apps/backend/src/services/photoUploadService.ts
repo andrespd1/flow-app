@@ -110,7 +110,8 @@ export class PhotoUploadService {
 				photoPromptId: photoPromptId,
 				backImageUrl: uploadResult.backImageUrl,
 				frontImageUrl: uploadResult.frontImageUrl,
-				backThumbnailUrl: uploadResult.thumbnailUrl || uploadResult.backImageUrl,
+				backThumbnailUrl:
+					uploadResult.thumbnailUrl || uploadResult.backImageUrl,
 				isDualCamera: !!uploadResult.frontImageUrl,
 				takenAt: getUtcNow(),
 				timezone: photoPrompt.timezone,
@@ -156,11 +157,13 @@ export class PhotoUploadService {
 				eventPhoto: {
 					id: eventPhoto.id,
 					backImageUrl: eventPhoto.backImageUrl,
-					frontImageUrl: eventPhoto.frontImageUrl ?? undefined,
-					thumbnailUrl: eventPhoto.backThumbnailUrl ?? undefined,
+					frontImageUrl: eventPhoto.frontImageUrl ?? null,
+					backThumbnailUrl: eventPhoto.backThumbnailUrl,
+					frontThumbnailUrl: eventPhoto.frontThumbnailUrl ?? null,
 					isDualCamera: eventPhoto.isDualCamera,
 					takenAt: eventPhoto.takenAt.toISOString(),
-					createdAt: eventPhoto.createdAtUtc.toISOString(),
+					timezone: eventPhoto.timezone,
+					createdAtUtc: eventPhoto.createdAtUtc.toISOString(),
 				},
 			};
 		} catch (error: any) {

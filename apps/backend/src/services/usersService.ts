@@ -58,7 +58,7 @@ export class UsersService {
 					profilePhotoUrl: user.profilePhotoUrl,
 					language: user.language,
 					timezone: user.timezone,
-					deletedAt: user.deletedAtUtc,
+					deletedAtUtc: user.deletedAtUtc,
 				},
 			};
 		} catch (error: any) {

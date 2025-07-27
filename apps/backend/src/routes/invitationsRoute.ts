@@ -195,7 +195,8 @@ router.post(
  *                 invitations:
  *                   type: array
  *                   items:
- *                     $ref: '#/components/schemas/InvitationListItem'
+ *                     type: object
+ *                     description: Invitation details with event and inviter information
  *                 pagination:
  *                   $ref: '#/components/schemas/Pagination'
  *       400:

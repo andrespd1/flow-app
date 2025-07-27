@@ -11,7 +11,6 @@ import type {
 	SimpleResponse,
 	VerifyOTPResponse,
 	CompleteProfileResponse,
-	AcceptTermsResponse,
 	UpdatePhoneResponse,
 } from '@flow/shared/responses';
 import type { OTPChannel } from '@flow/shared/enums';
@@ -326,7 +325,7 @@ export class AuthService {
 	async acceptTerms(
 		userId: string,
 		termsVersion: string,
-	): Promise<AcceptTermsResponse> {
+	): Promise<SimpleResponse> {
 		try {
 			// Validate terms version
 			if (!termsVersion?.trim()) {

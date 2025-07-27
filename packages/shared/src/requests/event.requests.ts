@@ -1,34 +1,32 @@
-import { EventVisibility, EventStatus } from '../enums';
+import { Event } from 'src/entities';
 
-export interface CreateEventRequestBody {
-	title: string;
-	description?: string;
-	startDate: string;
-	endDate: string;
-	locationName: string;
-	locationLat: number;
-	locationLng: number;
-	locationDetails?: string;
-	visibility?: EventVisibility;
-	timezone: string; // IANA timezone identifier (e.g., "America/Bogota", "Europe/London")
-}
+export interface CreateEventRequestBody
+	extends Pick<
+			Event,
+			| 'title'
+			| 'startDate'
+			| 'endDate'
+			| 'locationName'
+			| 'locationLat'
+			| 'locationLng'
+			| 'timezone'
+		>,
+		Partial<Pick<Event, 'description' | 'locationDetails' | 'visibility'>> {}
 
-export interface UpdateEventRequestBody {
-	title?: string;
-	description?: string;
-	startDate?: string;
-	endDate?: string;
-	locationName?: string;
-	locationLat?: number;
-	locationLng?: number;
-	coverPhotoUrl?: string;
-	visibility?: EventVisibility;
-	status?: EventStatus;
-	timezone?: string; // IANA timezone identifier (e.g., "America/Bogota", "Europe/London")
-}
-
-export interface SendInvitationsRequest {
-	eventId: string;
-	userIds?: string[]; // Registered users to invite
-	phoneNumbers?: string[]; // Unregistered users to invite via phone/SMS
-}
+export interface UpdateEventRequestBody
+	extends Partial<
+		Pick<
+			Event,
+			| 'title'
+			| 'description'
+			| 'startDate'
+			| 'endDate'
+			| 'timezone'
+			| 'locationName'
+			| 'locationLat'
+			| 'locationLng'
+			| 'locationDetails'
+			| 'visibility'
+			| 'status'
+		>
+	> {}

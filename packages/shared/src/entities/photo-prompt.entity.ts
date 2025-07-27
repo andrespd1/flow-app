@@ -14,23 +14,12 @@ export interface PhotoPrompt {
 	createdAtUtc: string;
 }
 
-export interface PromptItem {
+export interface PromptResponse {
 	timestamp: string;
 	prompt: string;
 }
 
 export interface Perspective {
 	name: string;
-	prompts: PromptItem[];
-}
-
-export interface PhotoPromptItem {
-	id: string;
-	perspective: string;
-	description: string;
-	scheduledAt: string;
-	isShared: boolean;
-	sharedWith: string[];
-	isDualCamera: boolean;
-	createdAt: string;
+	prompts: PromptResponse[];
 }
