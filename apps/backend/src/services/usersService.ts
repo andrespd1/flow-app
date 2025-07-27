@@ -140,7 +140,7 @@ export class UsersService {
 						profilePhoto.originalname,
 					);
 					updateFields.profilePhotoUrl = uploadResult.profileUrl;
-					
+
 					logger.info('Profile photo uploaded successfully', {
 						userId,
 						profileUrl: uploadResult.profileUrl,
@@ -253,6 +253,7 @@ export class UsersService {
 				where: { id: userId },
 				data: {
 					deletedAtUtc: getUtcNow(),
+					phoneNumber: `deleted-${userId}`,
 				},
 			});
 
