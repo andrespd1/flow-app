@@ -18,6 +18,17 @@ export enum InvitationStatus {
 	DECLINED = 'DECLINED',
 }
 
+export enum NotificationType {
+	EVENT_REMINDERS = 'EVENT_REMINDERS',
+	PHOTO_PROMPTS = 'PHOTO_PROMPTS',
+	INVITATIONS = 'INVITATIONS',
+}
+
+export enum TokenPlatform {
+	IOS = 'IOS',
+	ANDROID = 'ANDROID',
+}
+
 export enum OTPChannel {
 	SMS = 'sms',
 	CALL = 'call',

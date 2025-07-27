@@ -1,3 +1,20 @@
+// Base EventPhoto entity matching Prisma schema
+export interface EventPhoto {
+	id: string;
+	eventId: string;
+	userId: string;
+	photoPromptId: string | null;
+	frontImageUrl: string | null;
+	backImageUrl: string;
+	frontThumbnailUrl: string | null;
+	backThumbnailUrl: string;
+	isDualCamera: boolean;
+	isDeleted: boolean;
+	takenAt: string;
+	timezone: string;
+	createdAtUtc: string;
+}
+
 // Base event photo item
 export interface EventPhotoItem {
 	id: string;

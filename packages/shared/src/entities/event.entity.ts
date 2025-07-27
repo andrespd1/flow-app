@@ -1,6 +1,4 @@
 import { EventVisibility, EventStatus } from '../enums';
-import { UserBasic } from './user.entity';
-
 // Weather data interface
 export interface WeatherData {
 	provider: 'openweathermap';
@@ -44,6 +42,7 @@ export interface Event {
 	description: string | null;
 	startDate: string;
 	endDate: string;
+	timezone: string; // IANA timezone identifier
 	locationName: string;
 	locationLat: number;
 	locationLng: number;
@@ -52,31 +51,11 @@ export interface Event {
 	eventType: string | null;
 	visibility: EventVisibility;
 	status: EventStatus;
-	timezone: string; // IANA timezone identifier
 	promptsGenerated: boolean;
 	creatorId: string;
-	createdAt: string;
-	updatedAt: string;
-}
-
-// Simplified Event type for list views
-export interface EventListItem {
-	id: string;
-	title: string;
-	description: string | null;
-	startDate: string;
-	endDate: string | null;
-	locationName: string | null;
-	country: string | null;
-	visibility: EventVisibility;
-	status: EventStatus;
-	creatorId: string;
-}
-
-// Event details with weather data
-export interface EventDetails extends Event {
-	creator?: UserBasic;
-	weather?: WeatherData;
+	deletedAtUtc: string | null;
+	createdAtUtc: string;
+	updatedAtUtc: string;
 }
 
 // Attending events types (for schedule/calendar view)

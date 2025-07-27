@@ -3,7 +3,6 @@ import { eventsService } from '@services/eventsService';
 import type { AuthenticatedRequest } from '@middleware/authMiddleware';
 import type {
 	CreateEventRequestBody,
-	SendInvitationsRequest,
 	UpdateEventRequestBody,
 } from '@flow/shared/requests';
 import { validateAndParsePagination } from '@utilities';
@@ -157,76 +156,6 @@ export class EventsController {
 				res.status(200).json(result);
 			} else {
 				res.status(500).json(result);
-			}
-		} catch (error) {
-			next(error);
-		}
-	}
-
-	static async sendInvitations(
-		req: AuthenticatedRequest,
-		res: Response,
-		next: NextFunction,
-	): Promise<void> {
-		try {
-			const { eventId } = req.params;
-			const invitationData = req.body as SendInvitationsRequest;
-
-			if (!req.user) {
-				res.status(401).json({
-					success: false,
-					error: AUTH_ERRORS.USER_NOT_AUTHENTICATED,
-				});
-				return;
-			}
-
-			if (!eventId) {
-				res.status(400).json({
-					success: false,
-					error: VALIDATION_ERRORS.EVENT_ID_REQUIRED,
-				});
-				return;
-			}
-
-			// Validate request body
-			if (!invitationData.userIds && !invitationData.phoneNumbers) {
-				res.status(400).json({
-					success: false,
-					error: VALIDATION_ERRORS.AT_LEAST_ONE_INVITATION_REQUIRED,
-				});
-				return;
-			}
-
-			if (invitationData.userIds && !Array.isArray(invitationData.userIds)) {
-				res.status(400).json({
-					success: false,
-					error: VALIDATION_ERRORS.ARRAY_REQUIRED,
-				});
-				return;
-			}
-
-			if (
-				invitationData.phoneNumbers &&
-				!Array.isArray(invitationData.phoneNumbers)
-			) {
-				res.status(400).json({
-					success: false,
-					error: VALIDATION_ERRORS.ARRAY_REQUIRED,
-				});
-				return;
-			}
-
-			const result = await eventsService.sendInvitations(
-				eventId,
-				req.user.userId,
-				req.user.phoneNumber,
-				invitationData,
-			);
-
-			if (result.success) {
-				res.status(200).json(result);
-			} else {
-				res.status(400).json(result);
 			}
 		} catch (error) {
 			next(error);

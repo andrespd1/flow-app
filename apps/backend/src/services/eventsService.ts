@@ -14,24 +14,20 @@ import {
 import type {
 	CreateEventRequestBody,
 	UpdateEventRequestBody,
-	SendInvitationsRequest,
 } from '@flow/shared/requests';
 import type {
 	EventResponse,
 	GetHostedEventsResponse,
 	GetEventDetailsResponse,
 	GetAttendingEventsResponse,
-	SendInvitationsResponse,
 	DeleteEventResponse,
 } from '@flow/shared/responses';
 import type { WeatherData } from '@flow/shared/entities';
 import { weatherService } from './weatherService';
 import { reverseGeocode } from '@config/openweathermap';
 import { openaiService } from './openaiService';
-import { sendSMS } from '@config/twilio-verifier';
 import {
 	calculatePagination,
-	validatePhoneNumber,
 	getUtcNow,
 	convertToUtc,
 } from '@utilities';
@@ -208,8 +204,9 @@ export class EventsService {
 					timezone: event.timezone,
 					promptsGenerated: event.promptsGenerated,
 					creatorId: event.creatorId,
-					createdAt: event.createdAtUtc.toISOString(),
-					updatedAt: event.updatedAtUtc.toISOString(),
+					createdAtUtc: event.createdAtUtc.toISOString(),
+					updatedAtUtc: event.updatedAtUtc.toISOString(),
+					deletedAtUtc: event.deletedAtUtc?.toISOString() ?? null,
 				},
 			};
 		} catch (error: any) {
@@ -262,27 +259,20 @@ export class EventsService {
 
 			return {
 				success: true,
-				event: {
+				details: {
 					id: event.id,
 					title: event.title,
 					description: event.description,
 					startDate: event.startDate.toISOString(),
-					endDate: event.endDate?.toISOString() ?? null,
+					endDate: event.endDate?.toISOString(),
 					locationName: event.locationName,
 					locationLat: Number(event.locationLat),
 					locationLng: Number(event.locationLng),
 					locationDetails: event.locationDetails,
-					country: event.country,
-					eventType: event.eventType,
-					visibility: event.visibility as EventVisibility,
 					status: event.status as EventStatus,
 					timezone: event.timezone,
-					promptsGenerated: event.promptsGenerated,
-					creatorId: event.creatorId,
-					createdAt: event.createdAtUtc.toISOString(),
-					updatedAt: event.updatedAtUtc.toISOString(),
 					creator: event.creator,
-					weather: weather ?? undefined,
+					weather: weather ?? null,
 				},
 			};
 		} catch (error: any) {
@@ -347,466 +337,6 @@ export class EventsService {
 			return {
 				success: false,
 				error: OPERATION_ERRORS.FAILED_TO_GET_USER_EVENTS,
-			};
-		}
-	}
-
-	async sendInvitations(
-		eventId: string,
-		inviterUserId: string,
-		inviterPhoneNumber: string,
-		request: SendInvitationsRequest,
-	): Promise<SendInvitationsResponse> {
-		try {
-			// Validate event exists and get all necessary fields for business rule validation
-			const event = await prisma.event.findUnique({
-				where: { id: eventId },
-				select: {
-					id: true,
-					title: true,
-					startDate: true,
-					locationName: true,
-					creatorId: true,
-					status: true,
-					deletedAtUtc: true,
-				},
-			});
-
-			if (!event) {
-				return {
-					success: false,
-					error: EVENT_ERRORS.NOT_FOUND,
-				};
-			}
-
-			// Business Rule: Only event creator can send invitations
-			if (event.creatorId !== inviterUserId) {
-				logger.warn('Non-creator attempted to send invitations', {
-					eventId,
-					inviterUserId,
-					actualCreatorId: event.creatorId,
-				});
-				return {
-					success: false,
-					error: EVENT_ERRORS.ONLY_CREATOR_CAN_INVITE,
-				};
-			}
-
-			// Business Rule: Cannot send invitations to deleted events
-			if (event.deletedAtUtc) {
-				logger.debug('Invitation attempt to deleted event', {
-					eventId,
-					deletedAt: event.deletedAtUtc,
-				});
-				return {
-					success: false,
-					error: EVENT_ERRORS.CANNOT_INVITE_TO_DELETED,
-				};
-			}
-
-			// Business Rule: Cannot send invitations based on event status
-			switch (event.status) {
-				case EventStatus.DRAFT:
-					logger.debug('Invitation attempt to draft event', {
-						eventId,
-						inviterUserId,
-					});
-					return { success: false, error: EVENT_ERRORS.CANNOT_INVITE_TO_DRAFT };
-				case EventStatus.CANCELLED:
-					logger.debug('Invitation attempt to cancelled event', {
-						eventId,
-						inviterUserId,
-					});
-					return {
-						success: false,
-						error: EVENT_ERRORS.CANNOT_INVITE_TO_CANCELLED,
-					};
-				case EventStatus.COMPLETED:
-					logger.debug('Invitation attempt to completed event', {
-						eventId,
-						inviterUserId,
-					});
-					return {
-						success: false,
-						error: EVENT_ERRORS.CANNOT_INVITE_TO_COMPLETED,
-					};
-				case EventStatus.ACTIVE:
-					logger.debug('Invitation attempt to active event', {
-						eventId,
-						inviterUserId,
-					});
-					return {
-						success: false,
-						error: EVENT_ERRORS.CANNOT_INVITE_TO_ACTIVE,
-					};
-			}
-
-			// Business Rule: Cannot send invitations to past events
-			if (event.startDate < getUtcNow()) {
-				logger.debug('Invitation attempt to past event', {
-					eventId,
-					startDate: event.startDate,
-				});
-				return {
-					success: false,
-					error: EVENT_ERRORS.CANNOT_INVITE_TO_PAST,
-				};
-			}
-
-			const { userIds = [], phoneNumbers = [] } = request;
-
-			// Business Rule: Limit total invitations per request (prevent spam/abuse)
-			const totalInvitations = userIds.length + phoneNumbers.length;
-			if (totalInvitations > 100) {
-				logger.debug('Too many invitations attempted', {
-					eventId,
-					totalInvitations,
-					limit: 100,
-				});
-				return {
-					success: false,
-					error: EVENT_ERRORS.TOO_MANY_INVITATIONS,
-				};
-			}
-
-			// Business Rule: Require at least one invitation
-			if (totalInvitations === 0) {
-				return {
-					success: false,
-					error: EVENT_ERRORS.EMPTY_INVITATION_LIST,
-				};
-			}
-
-			const results = {
-				registeredUsers: {
-					total: userIds.length,
-					successful: 0,
-					failed: 0,
-					details: [] as any[],
-				},
-				phoneNumbers: {
-					total: phoneNumbers.length,
-					successful: 0,
-					failed: 0,
-					details: [] as any[],
-				},
-			};
-
-			// Handle registered users
-			for (const userId of userIds) {
-				try {
-					// Prevent owner from inviting themselves
-					if (userId === inviterUserId) {
-						results.registeredUsers.failed++;
-						results.registeredUsers.details.push({
-							userId,
-							success: false,
-							error: USER_ERRORS.CANNOT_INVITE_SELF,
-						});
-						continue;
-					}
-
-					// Check if user exists
-					const user = await prisma.user.findUnique({
-						where: { id: userId },
-						select: { id: true, name: true },
-					});
-
-					if (!user) {
-						results.registeredUsers.failed++;
-						results.registeredUsers.details.push({
-							userId,
-							success: false,
-							error: USER_ERRORS.NOT_FOUND,
-						});
-						continue;
-					}
-
-					// Check if invitation already exists
-					const existingInvitation = await prisma.invitation.findFirst({
-						where: {
-							eventId,
-							invitedUserId: userId,
-						},
-					});
-
-					if (existingInvitation) {
-						results.registeredUsers.failed++;
-						results.registeredUsers.details.push({
-							userId,
-							success: false,
-							error: USER_ERRORS.ALREADY_INVITED,
-						});
-						continue;
-					}
-
-					// Create invitation
-					await prisma.invitation.create({
-						data: {
-							eventId,
-							invitedUserId: userId,
-							inviterUserId,
-							lastAttemptSentAtUtc: getUtcNow(),
-						},
-					});
-
-					// Create notification
-					await prisma.notification.create({
-						data: {
-							userId,
-							eventId,
-							type: 'EVENT_INVITE',
-							title: `You're invited to ${event.title}`,
-							body: `${
-								event.locationName
-									? `Join us at ${event.locationName} on`
-									: 'Join us on'
-							} ${event.startDate.toLocaleDateString()}`,
-							data: {
-								eventId,
-								inviterUserId,
-							},
-						},
-					});
-
-					results.registeredUsers.successful++;
-					results.registeredUsers.details.push({
-						userId,
-						success: true,
-					});
-
-					logger.info('Invitation sent to registered user', {
-						eventId,
-						userId,
-						inviterUserId,
-					});
-				} catch (error: any) {
-					results.registeredUsers.failed++;
-					results.registeredUsers.details.push({
-						userId,
-						success: false,
-						error: error.message,
-					});
-				}
-			}
-
-			// Handle phone numbers
-			for (const phoneNumber of phoneNumbers) {
-				try {
-					// Validate phone number format first
-					const validation = validatePhoneNumber(phoneNumber);
-					if (!validation.isValid) {
-						results.phoneNumbers.failed++;
-						results.phoneNumbers.details.push({
-							phoneNumber,
-							success: false,
-							error: validation.error!,
-							userCreated: false,
-						});
-						continue;
-					}
-					// Check if phone number belongs to event owner
-					if (phoneNumber === inviterPhoneNumber) {
-						results.phoneNumbers.failed++;
-						results.phoneNumbers.details.push({
-							phoneNumber,
-							success: false,
-							error: USER_ERRORS.CANNOT_INVITE_SELF,
-							userCreated: false,
-						});
-						continue;
-					}
-
-					let user = await prisma.user.findUnique({
-						where: { phoneNumber },
-						select: {
-							id: true,
-							name: true,
-							profilePhotoUrl: true,
-							_count: {
-								select: {
-									pushTokens: true,
-								},
-							},
-						},
-					});
-
-					let userCreated = false;
-					let isRegisteredUser = false;
-
-					// Create user if doesn't exist
-					if (!user) {
-						user = await prisma.user.create({
-							data: {
-								phoneNumber,
-								name: '', // Empty name for unregistered users
-							},
-							select: {
-								id: true,
-								name: true,
-								profilePhotoUrl: true,
-								_count: {
-									select: {
-										pushTokens: true,
-									},
-								},
-							},
-						});
-						userCreated = true;
-						logger.info('Created user for phone number invitation', {
-							phoneNumber: phoneNumber.replace(/\d(?=\d{4})/g, '*'),
-							userId: user.id,
-						});
-					} else {
-						// Check if user is registered (has name or profile photo or push tokens)
-						isRegisteredUser = !!(
-							user.name.trim() ||
-							user._count.pushTokens > 0 ||
-							user.profilePhotoUrl
-						);
-					}
-
-					// Check if invitation already exists
-					const existingInvitation = await prisma.invitation.findFirst({
-						where: {
-							eventId,
-							invitedUserId: user.id,
-						},
-					});
-
-					if (existingInvitation) {
-						results.phoneNumbers.failed++;
-						results.phoneNumbers.details.push({
-							phoneNumber,
-							success: false,
-							error: USER_ERRORS.ALREADY_INVITED,
-							userCreated,
-						});
-						continue;
-					}
-
-					// Create invitation
-					await prisma.invitation.create({
-						data: {
-							eventId,
-							invitedUserId: user.id,
-							inviterUserId,
-							lastAttemptSentAtUtc: getUtcNow(),
-						},
-					});
-
-					if (isRegisteredUser) {
-						// For registered users, create notification instead of sending SMS
-						await prisma.notification.create({
-							data: {
-								userId: user.id,
-								eventId,
-								type: 'EVENT_INVITE',
-								title: `You're invited to ${event.title}`,
-								body: `${
-									event.locationName
-										? `Join us at ${event.locationName} on`
-										: 'Join us on'
-								} ${event.startDate.toLocaleDateString()}`,
-								data: {
-									eventId,
-									inviterUserId,
-								},
-							},
-						});
-
-						results.phoneNumbers.successful++;
-						results.phoneNumbers.details.push({
-							phoneNumber,
-							success: true,
-							userCreated,
-							isRegisteredUser: true,
-						});
-
-						logger.info('Invitation sent to registered user via notification', {
-							eventId,
-							phoneNumber: phoneNumber.replace(/\d(?=\d{4})/g, '*'),
-							userId: user.id,
-							userCreated,
-						});
-					} else {
-						// For unregistered users, send SMS
-						const locationName = event.locationName ?? '';
-						const smsMessage = `🎉 You're invited to "${
-							event.title
-						}"! ${locationName} 📅 ${event.startDate.toLocaleDateString()}`;
-
-						const downloadAppMessage =
-							'\n\nDownload Flow to join the event and see all the details: https://joinflow.app/download';
-
-						const smsResult = await sendSMS(
-							phoneNumber,
-							process.env.CURRENT_ENV === 'production'
-								? smsMessage + downloadAppMessage
-								: smsMessage,
-						);
-
-						if (!smsResult.success) {
-							results.phoneNumbers.failed++;
-							results.phoneNumbers.details.push({
-								phoneNumber,
-								success: false,
-								error: `Failed to send SMS: ${smsResult.error}`,
-								userCreated,
-								isRegisteredUser: false,
-							});
-							continue;
-						}
-
-						results.phoneNumbers.successful++;
-						results.phoneNumbers.details.push({
-							phoneNumber,
-							success: true,
-							userCreated,
-							isRegisteredUser: false,
-						});
-
-						logger.info('Invitation sent via SMS', {
-							eventId,
-							phoneNumber: phoneNumber.replace(/\d(?=\d{4})/g, '*'),
-							userId: user.id,
-							userCreated,
-						});
-					}
-				} catch (error: any) {
-					results.phoneNumbers.failed++;
-					results.phoneNumbers.details.push({
-						phoneNumber,
-						success: false,
-						error: error.message,
-						userCreated: false,
-					});
-				}
-			}
-
-			logger.info('Invitation sending completed', {
-				eventId,
-				inviterUserId,
-				registeredUsersSuccessful: results.registeredUsers.successful,
-				registeredUsersFailed: results.registeredUsers.failed,
-				phoneNumbersSuccessful: results.phoneNumbers.successful,
-				phoneNumbersFailed: results.phoneNumbers.failed,
-			});
-
-			return {
-				success: true,
-				results,
-			};
-		} catch (error: any) {
-			logger.error('Error sending invitations', {
-				error: error.message,
-				eventId,
-				inviterUserId,
-			});
-
-			return {
-				success: false,
-				error: OPERATION_ERRORS.FAILED_TO_SEND,
 			};
 		}
 	}
@@ -1191,8 +721,9 @@ export class EventsService {
 					timezone: updatedEvent.timezone,
 					promptsGenerated: updatedEvent.promptsGenerated,
 					creatorId: updatedEvent.creatorId,
-					createdAt: updatedEvent.createdAtUtc.toISOString(),
-					updatedAt: updatedEvent.updatedAtUtc.toISOString(),
+					createdAtUtc: updatedEvent.createdAtUtc.toISOString(),
+					updatedAtUtc: updatedEvent.updatedAtUtc.toISOString(),
+					deletedAtUtc: updatedEvent.deletedAtUtc?.toISOString() ?? null,
 				},
 			};
 		} catch (error: any) {

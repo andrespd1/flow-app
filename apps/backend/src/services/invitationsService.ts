@@ -1,11 +1,486 @@
 import { prisma } from '@config/db-client';
 import logger from '@config/logger';
-import { InvitationStatus } from '@flow/shared/enums';
-import type { RespondToInvitationResponse, GetInvitationsResponse } from '@flow/shared/responses';
-import { calculatePagination, getUtcNow } from '@utilities';
-import { INVITATION_ERRORS, OPERATION_ERRORS } from '@constants/messages';
+import { EventStatus, InvitationStatus } from '@flow/shared/enums';
+import type {
+	RespondToInvitationResponse,
+	GetInvitationsResponse,
+	SendInvitationsResponse,
+} from '@flow/shared/responses';
+import {
+	calculatePagination,
+	getUtcNow,
+	validatePhoneNumber,
+} from '@utilities';
+import {
+	INVITATION_ERRORS,
+	OPERATION_ERRORS,
+	USER_ERRORS,
+} from '@constants/messages';
+import { SendInvitationsRequest } from '@flow/shared/requests';
+import { sendSMS } from '@src/config/twilio-verifier';
 
 export class InvitationsService {
+	async sendInvitations(
+		eventId: string,
+		inviter: { userId: string; phoneNumber: string },
+		invitationList: Partial<
+			Pick<SendInvitationsRequest, 'userIds' | 'phoneNumbers'>
+		>,
+	): Promise<SendInvitationsResponse> {
+		try {
+			// Validate event exists and get all necessary fields for business rule validation
+			const event = await prisma.event.findUnique({
+				where: { id: eventId },
+				select: {
+					id: true,
+					title: true,
+					startDate: true,
+					locationName: true,
+					creatorId: true,
+					status: true,
+					deletedAtUtc: true,
+				},
+			});
+
+			if (!event) {
+				return {
+					success: false,
+					error: INVITATION_ERRORS.EVENT_NOT_FOUND,
+				};
+			}
+
+			// Business Rule: Only event creator can send invitations
+			if (event.creatorId !== inviter.userId) {
+				logger.warn('Non-creator attempted to send invitations', {
+					eventId,
+					inviter: inviter.userId,
+					actualCreatorId: event.creatorId,
+				});
+				return {
+					success: false,
+					error: INVITATION_ERRORS.ONLY_CREATOR_CAN_INVITE,
+				};
+			}
+
+			// Business Rule: Cannot send invitations to deleted events
+			if (event.deletedAtUtc) {
+				logger.debug('Invitation attempt to deleted event', {
+					eventId,
+					deletedAt: event.deletedAtUtc,
+				});
+				return {
+					success: false,
+					error: INVITATION_ERRORS.CANNOT_INVITE_TO_DELETED,
+				};
+			}
+
+			// Business Rule: Cannot send invitations based on event status
+			switch (event.status) {
+				case EventStatus.DRAFT:
+					logger.debug('Invitation attempt to draft event', {
+						eventId,
+						inviter: inviter.userId,
+					});
+					return { success: false, error: INVITATION_ERRORS.CANNOT_INVITE_TO_DRAFT };
+				case EventStatus.CANCELLED:
+					logger.debug('Invitation attempt to cancelled event', {
+						eventId,
+						inviter: inviter.userId,
+					});
+					return {
+						success: false,
+						error: INVITATION_ERRORS.CANNOT_INVITE_TO_CANCELLED,
+					};
+				case EventStatus.COMPLETED:
+					logger.debug('Invitation attempt to completed event', {
+						eventId,
+						inviter: inviter.userId,
+					});
+					return {
+						success: false,
+						error: INVITATION_ERRORS.CANNOT_INVITE_TO_COMPLETED,
+					};
+				case EventStatus.ACTIVE:
+					logger.debug('Invitation attempt to active event', {
+						eventId,
+						inviter: inviter.userId,
+					});
+					return {
+						success: false,
+						error: INVITATION_ERRORS.CANNOT_INVITE_TO_ACTIVE,
+					};
+			}
+
+			// Business Rule: Cannot send invitations to past events
+			if (event.startDate < getUtcNow()) {
+				logger.debug('Invitation attempt to past event', {
+					eventId,
+					startDate: event.startDate,
+				});
+				return {
+					success: false,
+					error: INVITATION_ERRORS.CANNOT_INVITE_TO_PAST,
+				};
+			}
+
+			const { userIds = [], phoneNumbers = [] } = invitationList;
+
+			// Business Rule: Limit total invitations per request (prevent spam/abuse)
+			const totalInvitations = userIds.length + phoneNumbers.length;
+			if (totalInvitations > 100) {
+				logger.debug('Too many invitations attempted', {
+					eventId,
+					totalInvitations,
+					limit: 100,
+				});
+				return {
+					success: false,
+					error: INVITATION_ERRORS.TOO_MANY_INVITATIONS,
+				};
+			}
+
+			// Business Rule: Require at least one invitation
+			if (totalInvitations === 0) {
+				return {
+					success: false,
+					error: INVITATION_ERRORS.EMPTY_INVITATION_LIST,
+				};
+			}
+
+			const results = {
+				registeredUsers: {
+					total: userIds.length,
+					successful: 0,
+					failed: 0,
+					details: [] as any[],
+				},
+				phoneNumbers: {
+					total: phoneNumbers.length,
+					successful: 0,
+					failed: 0,
+					details: [] as any[],
+				},
+			};
+
+			// Handle registered users
+			for (const userId of userIds) {
+				try {
+					// Prevent owner from inviting themselves
+					if (userId === inviter.userId) {
+						results.registeredUsers.failed++;
+						results.registeredUsers.details.push({
+							userId,
+							success: false,
+							error: USER_ERRORS.CANNOT_INVITE_SELF,
+						});
+						continue;
+					}
+
+					// Check if user exists
+					const user = await prisma.user.findUnique({
+						where: { id: userId },
+						select: { id: true, name: true },
+					});
+
+					if (!user) {
+						results.registeredUsers.failed++;
+						results.registeredUsers.details.push({
+							userId,
+							success: false,
+							error: USER_ERRORS.NOT_FOUND,
+						});
+						continue;
+					}
+
+					// Check if invitation already exists
+					const existingInvitation = await prisma.invitation.findFirst({
+						where: {
+							eventId,
+							invitedUserId: userId,
+						},
+					});
+
+					if (existingInvitation) {
+						results.registeredUsers.failed++;
+						results.registeredUsers.details.push({
+							userId,
+							success: false,
+							error: USER_ERRORS.ALREADY_INVITED,
+						});
+						continue;
+					}
+
+					// Create invitation
+					await prisma.invitation.create({
+						data: {
+							eventId,
+							invitedUserId: userId,
+							inviterUserId: inviter.userId,
+							lastAttemptSentAtUtc: getUtcNow(),
+						},
+					});
+
+					// Create notification
+					await prisma.notification.create({
+						data: {
+							userId,
+							eventId,
+							type: 'EVENT_INVITE',
+							title: `You're invited to ${event.title}`,
+							body: `${
+								event.locationName
+									? `Join us at ${event.locationName} on`
+									: 'Join us on'
+							} ${event.startDate.toLocaleDateString()}`,
+							data: {
+								eventId,
+								inviter: inviter.userId,
+							},
+						},
+					});
+
+					results.registeredUsers.successful++;
+					results.registeredUsers.details.push({
+						userId,
+						success: true,
+					});
+
+					logger.info('Invitation sent to registered user', {
+						eventId,
+						userId,
+						inviter: inviter.userId,
+					});
+				} catch (error: any) {
+					results.registeredUsers.failed++;
+					results.registeredUsers.details.push({
+						userId,
+						success: false,
+						error: error.message,
+					});
+				}
+			}
+
+			// Handle phone numbers
+			for (const phoneNumber of phoneNumbers) {
+				try {
+					// Validate phone number format first
+					const validation = validatePhoneNumber(phoneNumber);
+					if (!validation.isValid) {
+						results.phoneNumbers.failed++;
+						results.phoneNumbers.details.push({
+							phoneNumber,
+							success: false,
+							error: validation.error!,
+							userCreated: false,
+						});
+						continue;
+					}
+					// Check if phone number belongs to event owner
+					if (phoneNumber === inviter.phoneNumber) {
+						results.phoneNumbers.failed++;
+						results.phoneNumbers.details.push({
+							phoneNumber,
+							success: false,
+							error: USER_ERRORS.CANNOT_INVITE_SELF,
+							userCreated: false,
+						});
+						continue;
+					}
+
+					let user = await prisma.user.findUnique({
+						where: { phoneNumber },
+						select: {
+							id: true,
+							name: true,
+							profilePhotoUrl: true,
+							_count: {
+								select: {
+									pushTokens: true,
+								},
+							},
+						},
+					});
+
+					let userCreated = false;
+					let isRegisteredUser = false;
+
+					// Create user if doesn't exist
+					if (!user) {
+						user = await prisma.user.create({
+							data: {
+								phoneNumber,
+								name: '', // Empty name for unregistered users
+							},
+							select: {
+								id: true,
+								name: true,
+								profilePhotoUrl: true,
+								_count: {
+									select: {
+										pushTokens: true,
+									},
+								},
+							},
+						});
+						userCreated = true;
+						logger.info('Created user for phone number invitation', {
+							phoneNumber: phoneNumber.replace(/\d(?=\d{4})/g, '*'),
+							userId: user.id,
+						});
+					} else {
+						// Check if user is registered (has name or profile photo or push tokens)
+						isRegisteredUser = !!(
+							user.name.trim() ||
+							user._count.pushTokens > 0 ||
+							user.profilePhotoUrl
+						);
+					}
+
+					// Check if invitation already exists
+					const existingInvitation = await prisma.invitation.findFirst({
+						where: {
+							eventId,
+							invitedUserId: user.id,
+						},
+					});
+
+					if (existingInvitation) {
+						results.phoneNumbers.failed++;
+						results.phoneNumbers.details.push({
+							phoneNumber,
+							success: false,
+							error: USER_ERRORS.ALREADY_INVITED,
+							userCreated,
+						});
+						continue;
+					}
+
+					// Create invitation
+					await prisma.invitation.create({
+						data: {
+							eventId,
+							invitedUserId: user.id,
+							inviterUserId: inviter.userId,
+							lastAttemptSentAtUtc: getUtcNow(),
+						},
+					});
+
+					if (isRegisteredUser) {
+						// For registered users, create notification instead of sending SMS
+						await prisma.notification.create({
+							data: {
+								userId: user.id,
+								eventId,
+								type: 'EVENT_INVITE',
+								title: `You're invited to ${event.title}`,
+								body: `${
+									event.locationName
+										? `Join us at ${event.locationName} on`
+										: 'Join us on'
+								} ${event.startDate.toLocaleDateString()}`,
+								data: {
+									eventId,
+									inviterUserId: inviter.userId,
+								},
+							},
+						});
+
+						results.phoneNumbers.successful++;
+						results.phoneNumbers.details.push({
+							phoneNumber,
+							success: true,
+							userCreated,
+							isRegisteredUser: true,
+						});
+
+						logger.info('Invitation sent to registered user via notification', {
+							eventId,
+							phoneNumber: phoneNumber.replace(/\d(?=\d{4})/g, '*'),
+							userId: user.id,
+							userCreated,
+						});
+					} else {
+						// For unregistered users, send SMS
+						const locationName = event.locationName ?? '';
+						const smsMessage = `🎉 You're invited to "${
+							event.title
+						}"! ${locationName} 📅 ${event.startDate.toLocaleDateString()}`;
+
+						const downloadAppMessage =
+							'\n\nDownload Flow to join the event and see all the details: https://joinflow.app/download';
+
+						const smsResult = await sendSMS(
+							phoneNumber,
+							process.env.CURRENT_ENV === 'production'
+								? smsMessage + downloadAppMessage
+								: smsMessage,
+						);
+
+						if (!smsResult.success) {
+							results.phoneNumbers.failed++;
+							results.phoneNumbers.details.push({
+								phoneNumber,
+								success: false,
+								error: `Failed to send SMS: ${smsResult.error}`,
+								userCreated,
+								isRegisteredUser: false,
+							});
+							continue;
+						}
+
+						results.phoneNumbers.successful++;
+						results.phoneNumbers.details.push({
+							phoneNumber,
+							success: true,
+							userCreated,
+							isRegisteredUser: false,
+						});
+
+						logger.info('Invitation sent via SMS', {
+							eventId,
+							phoneNumber: phoneNumber.replace(/\d(?=\d{4})/g, '*'),
+							userId: user.id,
+							userCreated,
+						});
+					}
+				} catch (error: any) {
+					results.phoneNumbers.failed++;
+					results.phoneNumbers.details.push({
+						phoneNumber,
+						success: false,
+						error: error.message,
+						userCreated: false,
+					});
+				}
+			}
+
+			logger.info('Invitation sending completed', {
+				eventId,
+				inviter: inviter.userId,
+				registeredUsersSuccessful: results.registeredUsers.successful,
+				registeredUsersFailed: results.registeredUsers.failed,
+				phoneNumbersSuccessful: results.phoneNumbers.successful,
+				phoneNumbersFailed: results.phoneNumbers.failed,
+			});
+
+			return {
+				success: true,
+				results,
+			};
+		} catch (error: any) {
+			logger.error('Error sending invitations', {
+				error: error.message,
+				eventId,
+				inviter: inviter.userId,
+			});
+
+			return {
+				success: false,
+				error: OPERATION_ERRORS.FAILED_TO_SEND,
+			};
+		}
+	}
+
 	async getInvitations(
 		userId: string,
 		page: number = 1,
@@ -15,7 +490,13 @@ export class InvitationsService {
 	): Promise<GetInvitationsResponse> {
 		try {
 			// Build where clause
-			logger.debug('Getting invitations for user', { userId, page, pageSize, status, includePast });
+			logger.debug('Getting invitations for user', {
+				userId,
+				page,
+				pageSize,
+				status,
+				includePast,
+			});
 			const whereClause: any = { invitedUserId: userId };
 			if (status) {
 				whereClause.status = status;
@@ -106,7 +587,11 @@ export class InvitationsService {
 	): Promise<RespondToInvitationResponse> {
 		try {
 			// Find the invitation with event details and verify it belongs to the authenticated user
-			logger.debug('Processing invitation response', { invitationId, response, userId });
+			logger.debug('Processing invitation response', {
+				invitationId,
+				response,
+				userId,
+			});
 			const invitation = await prisma.invitation.findFirst({
 				where: {
 					id: invitationId,
@@ -126,7 +611,10 @@ export class InvitationsService {
 			});
 
 			if (!invitation) {
-				logger.warn('User attempted to respond to non-existent or unauthorized invitation', { invitationId, userId });
+				logger.warn(
+					'User attempted to respond to non-existent or unauthorized invitation',
+					{ invitationId, userId },
+				);
 				return {
 					success: false,
 					error: INVITATION_ERRORS.NOT_FOUND,
@@ -136,7 +624,7 @@ export class InvitationsService {
 			// Business Rule: Cannot respond to invitations for invalid events
 			const event = invitation.event;
 			const now = getUtcNow();
-			
+
 			// Check if event has been deleted
 			if (event.deletedAtUtc) {
 				logger.debug('Invitation response attempted for deleted event', {
@@ -153,12 +641,15 @@ export class InvitationsService {
 
 			// Check if event is cancelled or completed
 			if (event.status === 'CANCELLED' || event.status === 'COMPLETED') {
-				logger.debug('Invitation response attempted for cancelled/completed event', {
-					invitationId,
-					userId,
-					eventId: event.id,
-					eventStatus: event.status,
-				});
+				logger.debug(
+					'Invitation response attempted for cancelled/completed event',
+					{
+						invitationId,
+						userId,
+						eventId: event.id,
+						eventStatus: event.status,
+					},
+				);
 				return {
 					success: false,
 					error: INVITATION_ERRORS.EVENT_NO_LONGER_AVAILABLE,
@@ -179,7 +670,6 @@ export class InvitationsService {
 					error: INVITATION_ERRORS.EVENT_NO_LONGER_AVAILABLE,
 				};
 			}
-
 
 			// Update the invitation (users can change their response until event starts)
 			const updatedInvitation = await prisma.invitation.update({
@@ -206,7 +696,7 @@ export class InvitationsService {
 				invitation: {
 					id: updatedInvitation.id,
 					status: updatedInvitation.status as InvitationStatus,
-					respondedAt: updatedInvitation.respondedAtUtc!.toISOString(),
+					respondedAtUtc: updatedInvitation.respondedAtUtc!.toISOString(),
 				},
 			};
 		} catch (error) {

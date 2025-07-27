@@ -1,24 +1,77 @@
 import { BaseResponse, Pagination } from './base.responses';
 import {
 	Event,
-	EventListItem,
-	EventDetails,
 	AttendingEventItem,
+	WeatherData,
 } from '../entities/event.entity';
 import { InvitationListItem } from '../entities/invitation.entity';
 import { InvitationStatus } from '../enums';
+import { User } from 'src/entities/user.entity';
+import { EventPhoto, PhotoPrompt } from 'src/entities';
 
 export interface EventResponse extends BaseResponse {
 	event?: Event;
 }
 
 export interface GetHostedEventsResponse extends BaseResponse {
-	events?: EventListItem[];
+	events?: Pick<
+		Event,
+		| 'id'
+		| 'title'
+		| 'description'
+		| 'startDate'
+		| 'endDate'
+		| 'locationName'
+		| 'country'
+		| 'visibility'
+		| 'status'
+		| 'creatorId'
+	>[];
 	pagination?: Pagination;
 }
 
 export interface GetEventDetailsResponse extends BaseResponse {
-	event?: EventDetails;
+	details?: Pick<
+		Event,
+		| 'id'
+		| 'title'
+		| 'description'
+		| 'startDate'
+		| 'endDate'
+		| 'timezone'
+		| 'locationName'
+		| 'locationLat'
+		| 'locationLng'
+		| 'locationDetails'
+		| 'status'
+	> & {
+		creator: Pick<User, 'id' | 'name' | 'profilePhotoUrl'>;
+		weather: WeatherData | null;
+	};
+	gallery?: {
+		photoCount: number;
+		photoPrompts: Pick<PhotoPrompt, 'description'> & {
+			photosPerUser: Pick<
+				EventPhoto,
+				| 'backImageUrl'
+				| 'backThumbnailUrl'
+				| 'frontImageUrl'
+				| 'frontThumbnailUrl'
+				| 'takenAt'
+			> &
+				{
+					authorName: string; // user.name
+					authorProfilePicture: string | null; //user.profilePhotoUrl
+				}[];
+		};
+	};
+	guests?: {
+		totalCount: number;
+		users: Pick<User, 'id' | 'name' | 'profilePhotoUrl'> &
+			{
+				invitationStatus: InvitationStatus;
+			}[];
+	}[];
 }
 
 export interface SendInvitationsResponse extends BaseResponse {
@@ -44,14 +97,6 @@ export interface SendInvitationsResponse extends BaseResponse {
 				userCreated?: boolean; // If we created a user for this phone number
 			}[];
 		};
-	};
-}
-
-export interface RespondToInvitationResponse extends BaseResponse {
-	invitation?: {
-		id: string;
-		status: InvitationStatus;
-		respondedAt: string;
 	};
 }
 

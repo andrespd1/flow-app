@@ -6,6 +6,146 @@ const router = Router();
 
 /**
  * @swagger
+ * /api/invitations/send:
+ *   post:
+ *     summary: Send invitations to an event
+ *     description: Send invitations to registered users and/or phone numbers for a specific event. Only the event creator can send invitations.
+ *     tags: [Invitations]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               eventId:
+ *                 type: string
+ *                 description: The event ID to send invitations for
+ *                 example: evt_123456
+ *               userIds:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *                 description: Array of registered user IDs to invite
+ *                 example: ["usr_123456", "usr_789012"]
+ *               phoneNumbers:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *                 description: Array of phone numbers to invite (will create users if not registered)
+ *                 example: ["+1234567890", "+0987654321"]
+ *             required:
+ *               - eventId
+ *     responses:
+ *       200:
+ *         description: Invitations sent successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 results:
+ *                   type: object
+ *                   properties:
+ *                     registeredUsers:
+ *                       type: object
+ *                       properties:
+ *                         total:
+ *                           type: integer
+ *                           example: 2
+ *                         successful:
+ *                           type: integer
+ *                           example: 2
+ *                         failed:
+ *                           type: integer
+ *                           example: 0
+ *                         details:
+ *                           type: array
+ *                           items:
+ *                             type: object
+ *                             properties:
+ *                               userId:
+ *                                 type: string
+ *                                 example: usr_123456
+ *                               success:
+ *                                 type: boolean
+ *                                 example: true
+ *                               error:
+ *                                 type: string
+ *                                 nullable: true
+ *                                 example: null
+ *                     phoneNumbers:
+ *                       type: object
+ *                       properties:
+ *                         total:
+ *                           type: integer
+ *                           example: 1
+ *                         successful:
+ *                           type: integer
+ *                           example: 1
+ *                         failed:
+ *                           type: integer
+ *                           example: 0
+ *                         details:
+ *                           type: array
+ *                           items:
+ *                             type: object
+ *                             properties:
+ *                               phoneNumber:
+ *                                 type: string
+ *                                 example: "+1234567890"
+ *                               success:
+ *                                 type: boolean
+ *                                 example: true
+ *                               error:
+ *                                 type: string
+ *                                 nullable: true
+ *                                 example: null
+ *                               userCreated:
+ *                                 type: boolean
+ *                                 example: true
+ *                               isRegisteredUser:
+ *                                 type: boolean
+ *                                 example: false
+ *       400:
+ *         description: Invalid request data, event not found, or business rule violation
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 error:
+ *                   type: string
+ *                   example: Only the event creator can send invitations
+ *       401:
+ *         description: Authentication required
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       403:
+ *         description: Not authorized to send invitations for this event
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+router.post(
+  '/send',
+  authenticateToken,
+  InvitationsController.sendInvitations,
+);
+
+/**
+ * @swagger
  * /api/invitations:
  *   get:
  *     summary: Get user's invitations
