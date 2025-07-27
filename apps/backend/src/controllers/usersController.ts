@@ -51,7 +51,6 @@ export class UsersController {
 			// Validate that at least one field is provided
 			if (
 				!updateData.name &&
-				!updateData.profilePhotoUrl &&
 				!updateData.language &&
 				!updateData.timezone &&
 				!profilePhoto

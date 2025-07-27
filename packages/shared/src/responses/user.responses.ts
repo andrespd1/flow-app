@@ -2,7 +2,7 @@ import { BaseResponse } from './base.responses';
 import { UserProfileExtended } from '../entities/user.entity';
 
 export interface GetCurrentUserResponse extends BaseResponse {
-	user?: UserProfileExtended;
+	user?: UserProfileExtended & { deletedAt?: Date | null };
 }
 
 export interface UpdateProfileResponse {

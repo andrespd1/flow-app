@@ -15,4 +15,5 @@ export const USER_ERRORS = {
 	INVALID_LANGUAGE_CODE: 'Invalid language code provided',
 	INVALID_TIMEZONE: 'Invalid timezone provided',
 	PHONE_ALREADY_EXISTS: 'Phone number is already associated with another account',
+	INVALID_NAME: 'Invalid name'
 } as const;

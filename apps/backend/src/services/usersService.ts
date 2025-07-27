@@ -25,9 +25,8 @@ export class UsersService {
 					name: true,
 					profilePhotoUrl: true,
 					language: true,
+					timezone: true,
 					deletedAtUtc: true,
-					createdAtUtc: true,
-					updatedAtUtc: true,
 				},
 			});
 
@@ -58,9 +57,8 @@ export class UsersService {
 					name: user.name || '',
 					profilePhotoUrl: user.profilePhotoUrl,
 					language: user.language,
-					hasCompletedProfile: !!user.name?.trim(),
-					createdAt: user.createdAtUtc.toISOString(),
-					updatedAt: user.updatedAtUtc.toISOString(),
+					timezone: user.timezone,
+					deletedAt: user.deletedAtUtc,
 				},
 			};
 		} catch (error: any) {
@@ -81,12 +79,12 @@ export class UsersService {
 		profilePhoto?: Express.Multer.File,
 	): Promise<UpdateProfileResponse> {
 		try {
-			const { name, profilePhotoUrl, language, timezone } = updateData;
+			const { name, language, timezone } = updateData;
 
 			// Validate inputs if provided
 			const updateFields: any = {};
 
-			if (name !== undefined) {
+			if (name) {
 				const trimmedName = name.trim();
 				if (trimmedName.length < 2) {
 					return {
@@ -103,12 +101,7 @@ export class UsersService {
 				updateFields.name = trimmedName;
 			}
 
-			if (profilePhotoUrl !== undefined) {
-				// Allow null to clear profile photo
-				updateFields.profilePhotoUrl = profilePhotoUrl;
-			}
-
-			if (language !== undefined) {
+			if (language) {
 				if (!validateLanguageCode(language)) {
 					return {
 						success: false,
@@ -118,7 +111,7 @@ export class UsersService {
 				updateFields.language = language;
 			}
 
-			if (timezone !== undefined) {
+			if (timezone) {
 				// Basic timezone validation - check if it's a valid IANA timezone
 				try {
 					Intl.DateTimeFormat(undefined, { timeZone: timezone });
@@ -206,9 +199,7 @@ export class UsersService {
 					name: updatedUser.name || '',
 					profilePhotoUrl: updatedUser.profilePhotoUrl,
 					language: updatedUser.language,
-					hasCompletedProfile: !!updatedUser.name?.trim(),
-					createdAt: updatedUser.createdAtUtc.toISOString(),
-					updatedAt: updatedUser.updatedAtUtc.toISOString(),
+					timezone: updatedUser.timezone,
 				},
 			};
 		} catch (error: any) {
