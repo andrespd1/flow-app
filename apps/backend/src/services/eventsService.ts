@@ -19,8 +19,8 @@ import type {
 	EventResponse,
 	GetHostedEventsResponse,
 	GetEventDetailsResponse,
-	GetAttendingEventsResponse,
 	DeleteEventResponse,
+	GetUpcomingEventsResponse,
 } from '@flow/shared/responses';
 import type { WeatherData } from '@flow/shared/entities';
 import { weatherService } from './weatherService';
@@ -454,34 +454,23 @@ export class EventsService {
 		}
 	}
 
-	async getAttendingEvents(
+	async getUpcomingEvents(
 		userId: string,
 		page: number = 1,
 		pageSize: number = 10,
-		status?: EventStatus,
-	): Promise<GetAttendingEventsResponse> {
+	): Promise<GetUpcomingEventsResponse> {
 		try {
-			// Build where clause for accepted invitations
 			const whereClause: any = {
 				invitedUserId: userId,
-				status: InvitationStatus.ACCEPTED,
+				OR: [
+					{ status: { equals: 'ACCEPTED' } },
+					{ status: { equals: 'PENDING' } },
+				],
+				event: {
+					status: 'UPCOMING',
+					deletedAtUtc: { equals: null },
+				},
 			};
-
-			// Filter by event status - no need for includePast since status determines if event is past
-			const eventWhereClause: any = {};
-			if (status) {
-				eventWhereClause.status = status;
-			} else {
-				// Default: exclude completed and cancelled events (these are "past" events)
-				eventWhereClause.status = {
-					notIn: [EventStatus.COMPLETED, EventStatus.CANCELLED],
-				};
-			}
-
-			if (Object.keys(eventWhereClause).length > 0) {
-				whereClause.event = eventWhereClause;
-			}
-
 			// Get total count for pagination
 			const total = await prisma.invitation.count({
 				where: whereClause,
@@ -490,23 +479,23 @@ export class EventsService {
 			// Calculate pagination
 			const pagination = calculatePagination(page, pageSize, total);
 
-			// Get attending events with detailed data
+			// Get upcoming events with detailed data
 			const invitations = await prisma.invitation.findMany({
-				where: whereClause,
-				include: {
+				select: {
+					status: true,
 					event: {
-						include: {
-							creator: {
-								select: {
-									name: true,
-									profilePhotoUrl: true,
-								},
-							},
+						select: {
+							id: true,
+							title: true,
+							startDate: true,
+							timezone: true,
+							locationName: true,
+							eventType: true,
 							_count: {
 								select: {
 									invitations: {
 										where: {
-											status: InvitationStatus.ACCEPTED,
+											OR: [{ status: 'ACCEPTED' }, { status: 'PENDING' }],
 										},
 									},
 								},
@@ -514,6 +503,7 @@ export class EventsService {
 						},
 					},
 				},
+				where: whereClause,
 				orderBy: {
 					event: {
 						startDate: 'asc',
@@ -528,29 +518,19 @@ export class EventsService {
 				events: invitations.map((invitation) => ({
 					id: invitation.event.id,
 					title: invitation.event.title,
-					description: invitation.event.description,
 					startDate: invitation.event.startDate.toISOString(),
-					endDate: invitation.event.endDate?.toISOString() ?? null,
+					timezone: invitation.event.timezone,
 					locationName: invitation.event.locationName,
-					country: invitation.event.country,
-					status: invitation.event.status as EventStatus,
-					host: {
-						name: invitation.event.creator.name,
-						profilePhotoUrl: invitation.event.creator.profilePhotoUrl,
-					},
-					attendanceInfo: {
-						acceptedAt: invitation.respondedAtUtc!.toISOString(),
-						totalAttendees: invitation.event._count.invitations,
-					},
+					eventType: invitation.event.eventType,
+					guestsCount: invitation.event._count.invitations,
 				})),
 				pagination,
 			};
 		} catch (error) {
-			logger.error('Error getting attending events', {
+			logger.error('Error getting upcoming events', {
 				userId,
 				page,
 				pageSize,
-				status,
 				error,
 			});
 

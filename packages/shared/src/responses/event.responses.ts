@@ -1,9 +1,5 @@
 import { BaseResponse, Pagination } from './base.responses';
-import {
-	Event,
-	AttendingEventItem,
-	WeatherData,
-} from '../entities/event.entity';
+import { Event, WeatherData } from '../entities/event.entity';
 import { InvitationStatus } from '../enums';
 import { User } from 'src/entities/user.entity';
 import { EventPhoto, PhotoPrompt } from 'src/entities';
@@ -99,10 +95,15 @@ export interface SendInvitationsResponse extends BaseResponse {
 		};
 	};
 }
-
-//TODO: Check this endpoint later if it is still valid
-export interface GetAttendingEventsResponse extends BaseResponse {
-	events?: AttendingEventItem[];
+export interface GetUpcomingEventsResponse extends BaseResponse {
+	events?: Array<
+		Pick<
+			Event,
+			'id' | 'title' | 'startDate' | 'timezone' | 'locationName' | 'eventType'
+		> & {
+			guestsCount: number;
+		}
+	>;
 	pagination?: Pagination;
 }
 

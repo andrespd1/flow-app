@@ -64,10 +64,10 @@ router.get('/my-events', authenticateToken, EventsController.getHostedEvents);
 
 /**
  * @swagger
- * /api/events/attending:
+ * /api/events/upcoming:
  *   get:
- *     summary: Get attending events
- *     description: Retrieve a paginated list of events that the authenticated user is attending (accepted invitations)
+ *     summary: Get upcoming events
+ *     description: Retrieve a paginated list of upcoming events that the authenticated user has been invited to (with PENDING or ACCEPTED invitation status)
  *     tags: [Events]
  *     security:
  *       - bearerAuth: []
@@ -87,15 +87,9 @@ router.get('/my-events', authenticateToken, EventsController.getHostedEvents);
  *           maximum: 100
  *           default: 10
  *         description: Number of items per page
- *       - in: query
- *         name: status
- *         schema:
- *           type: string
- *           enum: [DRAFT, UPCOMING, ACTIVE, COMPLETED, CANCELLED]
- *         description: Filter by event status. If not provided, excludes COMPLETED and CANCELLED events
  *     responses:
  *       200:
- *         description: Attending events retrieved successfully
+ *         description: Upcoming events retrieved successfully
  *         content:
  *           application/json:
  *             schema:
@@ -108,7 +102,36 @@ router.get('/my-events', authenticateToken, EventsController.getHostedEvents);
  *                   type: array
  *                   items:
  *                     type: object
- *                     description: Attending event item with attendance details
+ *                     properties:
+ *                       id:
+ *                         type: string
+ *                         description: Event ID
+ *                         example: "evt_123456"
+ *                       title:
+ *                         type: string
+ *                         description: Event title
+ *                         example: "Birthday Party"
+ *                       startDate:
+ *                         type: string
+ *                         format: date-time
+ *                         description: Event start date and time in ISO format
+ *                         example: "2024-07-15T18:00:00.000Z"
+ *                       timezone:
+ *                         type: string
+ *                         description: Event timezone
+ *                         example: "America/New_York"
+ *                       locationName:
+ *                         type: string
+ *                         description: Event location name
+ *                         example: "Central Park"
+ *                       eventType:
+ *                         type: string
+ *                         description: AI-classified event type
+ *                         example: "celebration"
+ *                       guestsCount:
+ *                         type: integer
+ *                         description: Number of invited guests with ACCEPTED or PENDING status
+ *                         example: 12
  *                 pagination:
  *                   $ref: '#/components/schemas/Pagination'
  *       400:
@@ -124,11 +147,7 @@ router.get('/my-events', authenticateToken, EventsController.getHostedEvents);
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
-router.get(
-	'/attending',
-	authenticateToken,
-	EventsController.getAttendingEvents,
-);
+router.get('/upcoming', authenticateToken, EventsController.getUpcomingEvents);
 
 /**
  * @swagger
@@ -276,7 +295,6 @@ router.get('/:eventId', authenticateToken, EventsController.getEventDetails);
  *               $ref: '#/components/schemas/Error'
  */
 router.post('/create', authenticateToken, EventsController.createEvent);
-
 
 /**
  * @swagger

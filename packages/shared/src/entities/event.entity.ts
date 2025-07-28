@@ -31,23 +31,3 @@ export interface Event {
 	createdAtUtc: string;
 	updatedAtUtc: string;
 }
-
-// Attending events types (for schedule/calendar view)
-export interface AttendingEventItem {
-	id: string;
-	title: string;
-	description: string | null;
-	startDate: string;
-	endDate: string | null;
-	locationName: string | null;
-	country: string | null;
-	status: EventStatus;
-	host: {
-		name: string;
-		profilePhotoUrl: string | null;
-	};
-	attendanceInfo: {
-		acceptedAt: string;
-		totalAttendees: number;
-	};
-}

@@ -118,7 +118,7 @@ export class EventsController {
 		}
 	}
 
-	static async getAttendingEvents(
+	static async getUpcomingEvents(
 		req: AuthenticatedRequest,
 		res: Response,
 		next: NextFunction,
@@ -143,13 +143,11 @@ export class EventsController {
 			}
 
 			const { page, pageSize } = paginationResult.params!;
-			const status = req.query.status as any; // EventStatus
 
-			const result = await eventsService.getAttendingEvents(
+			const result = await eventsService.getUpcomingEvents(
 				req.user.userId,
 				page,
 				pageSize,
-				status,
 			);
 
 			if (result.success) {
