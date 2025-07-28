@@ -180,7 +180,7 @@ router.get(
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
-router.get('/:eventId', authenticateToken, EventsController.getEvent);
+router.get('/:eventId', authenticateToken, EventsController.getEventDetails);
 
 /**
  * @swagger

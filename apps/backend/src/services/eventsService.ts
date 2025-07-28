@@ -26,11 +26,7 @@ import type { WeatherData } from '@flow/shared/entities';
 import { weatherService } from './weatherService';
 import { reverseGeocode } from '@config/openweathermap';
 import { openaiService } from './openaiService';
-import {
-	calculatePagination,
-	getUtcNow,
-	convertToUtc,
-} from '@utilities';
+import { calculatePagination, getUtcNow, convertToUtc } from '@utilities';
 import { eventPhotosService } from './eventPhotosService';
 import { DateTime } from 'luxon';
 
@@ -226,13 +222,58 @@ export class EventsService {
 	async getEventDetails(eventId: string): Promise<GetEventDetailsResponse> {
 		try {
 			const event = await prisma.event.findUnique({
-				where: { id: eventId },
+				where: {
+					id: eventId,
+					deletedAtUtc: {
+						equals: null,
+					},
+				},
 				include: {
 					creator: {
 						select: {
 							id: true,
 							name: true,
 							profilePhotoUrl: true,
+						},
+					},
+					invitations: {
+						select: {
+							status: true,
+							invitedUser: {
+								select: {
+									id: true,
+									name: true,
+									profilePhotoUrl: true,
+								},
+							},
+						},
+					},
+					photoPrompts: {
+						select: {
+							id: true,
+							description: true,
+							isShared: true,
+							sharedWith: true,
+							eventPhotos: {
+								select: {
+									backImageUrl: true,
+									backThumbnailUrl: true,
+									frontImageUrl: true,
+									frontThumbnailUrl: true,
+									takenAt: true,
+									isDualCamera: true,
+									photoPromptId: true,
+									user: {
+										select: {
+											name: true,
+											profilePhotoUrl: true,
+										},
+									},
+								},
+								where: {
+									isDeleted: false,
+								},
+							},
 						},
 					},
 				},
@@ -247,15 +288,41 @@ export class EventsService {
 
 			let weather: WeatherData | null = null;
 
-			// Fetch weather if event has location
-			if (event.locationLat && event.locationLng) {
+			// Calculate time until event
+			const now = getUtcNow();
+			const timeDifference = event.startDate.getTime() - now.getTime();
+			const daysLeft = Math.ceil(timeDifference / (1000 * 60 * 60 * 24));
+
+			// Fetch weather if event has location and is within 30 days
+			if (
+				daysLeft <= 0 &&
+				daysLeft <= 30 &&
+				event.locationLat &&
+				event.locationLng
+			) {
+				// Only fetch weather if event is within 30 days (weather forecast limit)
 				weather = await weatherService.getWeatherForEvent(
 					eventId,
 					Number(event.locationLat),
 					Number(event.locationLng),
-					event.startDate,
+					daysLeft,
+					convertToUtc(DateTime.fromJSDate(event.startDate), event.timezone),
 				);
 			}
+
+			// Calculate total photo count from all prompts
+			const photoCount =
+				event.photoPrompts?.reduce((total, prompt) => {
+					return (
+						total +
+						(prompt.eventPhotos?.reduce((photoTotal, photo) => {
+							let count = 0;
+							if (photo.backImageUrl) count++;
+							if (photo.frontImageUrl) count++;
+							return photoTotal + count;
+						}, 0) || 0)
+					);
+				}, 0) || 0;
 
 			return {
 				success: true,
@@ -273,6 +340,31 @@ export class EventsService {
 					timezone: event.timezone,
 					creator: event.creator,
 					weather: weather ?? null,
+				},
+				gallery: {
+					photoCount: photoCount,
+					photoPrompts: event.photoPrompts?.map((prompt) => ({
+						description: prompt.description,
+						photosPerUser: prompt.eventPhotos?.map((photo) => ({
+							backImageUrl: photo.backImageUrl,
+							backThumbnailUrl: photo.backThumbnailUrl,
+							frontImageUrl: photo.frontImageUrl,
+							frontThumbnailUrl: photo.frontThumbnailUrl,
+							takenAt: photo.takenAt,
+							isDualCamera: photo.isDualCamera,
+							authorName: photo.user.name,
+							authorProfilePicture: photo.user.profilePhotoUrl,
+						})),
+					})),
+				},
+				guests: {
+					totalCount: event.invitations?.length,
+					users: event.invitations?.map((invitation) => ({
+						id: invitation.invitedUser.id,
+						name: invitation.invitedUser.name,
+						profilePhotoUrl: invitation.invitedUser.profilePhotoUrl,
+						invitationStatus: invitation.status as InvitationStatus,
+					})),
 				},
 			};
 		} catch (error: any) {

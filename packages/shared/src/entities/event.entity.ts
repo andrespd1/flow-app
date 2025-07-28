@@ -1,38 +1,12 @@
 import { EventVisibility, EventStatus } from '../enums';
 // Weather data interface
 export interface WeatherData {
-	provider: 'openweathermap';
-	fetchedAt: string;
-	forecast: {
-		temperature: {
-			current: number;
-			min: number;
-			max: number;
-			feelsLike: number;
-			unit: 'celsius';
-		};
-		condition: {
-			main: string;
-			description: string;
-			icon: string;
-		};
-		humidity: number;
-		pressure: number;
-		visibility: number;
-		precipitation: {
-			probability: number;
-			rain?: number;
-			snow?: number;
-		};
-		wind: {
-			speed: number;
-			direction: number;
-			gust?: number;
-		};
-		uv: number;
-		sunrise: string;
-		sunset: string;
-	};
+	temperature: number;
+	feelsLike: number;
+	minTemerature: number;
+	maxTemperature: number;
+	condition: string;
+	icon: string;
 }
 
 // Base Event type (full data from database)

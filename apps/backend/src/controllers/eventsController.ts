@@ -40,7 +40,7 @@ export class EventsController {
 		}
 	}
 
-	static async getEvent(
+	static async getEventDetails(
 		req: AuthenticatedRequest,
 		res: Response,
 		next: NextFunction,

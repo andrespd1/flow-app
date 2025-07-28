@@ -49,28 +49,33 @@ export interface GetEventDetailsResponse extends BaseResponse {
 	};
 	gallery?: {
 		photoCount: number;
-		photoPrompts: Pick<PhotoPrompt, 'description'> & {
-			photosPerUser: Pick<
-				EventPhoto,
-				| 'backImageUrl'
-				| 'backThumbnailUrl'
-				| 'frontImageUrl'
-				| 'frontThumbnailUrl'
-				| 'takenAt'
-			> &
-				{
-					authorName: string; // user.name
-					authorProfilePicture: string | null; //user.profilePhotoUrl
-				}[];
-		};
+		photoPrompts: Array<
+			Pick<PhotoPrompt, 'description'> & {
+				photosPerUser: Array<
+					Pick<
+						EventPhoto,
+						| 'backImageUrl'
+						| 'backThumbnailUrl'
+						| 'frontImageUrl'
+						| 'frontThumbnailUrl'
+						| 'takenAt'
+						| 'isDualCamera'
+					> & {
+						authorName: string; // user.name
+						authorProfilePicture: string | null; //user.profilePhotoUrl
+					}
+				>;
+			}
+		>;
 	};
 	guests?: {
 		totalCount: number;
-		users: Pick<User, 'id' | 'name' | 'profilePhotoUrl'> &
-			{
+		users: Array<
+			Pick<User, 'id' | 'name' | 'profilePhotoUrl'> & {
 				invitationStatus: InvitationStatus;
-			}[];
-	}[];
+			}
+		>;
+	};
 }
 
 export interface SendInvitationsResponse extends BaseResponse {

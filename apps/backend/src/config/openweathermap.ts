@@ -11,7 +11,6 @@ if (!OPENWEATHER_API_KEY) {
 	);
 }
 
-
 export interface OpenWeatherResponse {
 	coord: { lon: number; lat: number };
 	weather: Array<{
@@ -73,6 +72,7 @@ export interface ReverseGeocodingResponse {
 export async function fetchWeatherData(
 	lat: number,
 	lng: number,
+	daysToForecast?: number,
 ): Promise<WeatherData | null> {
 	if (!OPENWEATHER_API_KEY) {
 		logger.warn('Weather fetch skipped - no API key configured');
@@ -80,7 +80,14 @@ export async function fetchWeatherData(
 	}
 
 	try {
-		const url = `${OPENWEATHER_BASE_URL}/weather?lat=${lat}&lon=${lng}&appid=${OPENWEATHER_API_KEY}&units=metric`;
+		let method = 'weather';
+		let additionalParams = '';
+		if (daysToForecast) {
+			method = 'forecast';
+			additionalParams = `&cnt=${daysToForecast}`;
+		}
+
+		let url = `${OPENWEATHER_BASE_URL}/${method}?lat=${lat}&lon=${lng}&appid=${OPENWEATHER_API_KEY}&units=metric${additionalParams}`;
 
 		logger.info('Fetching weather data', { lat, lng });
 
@@ -94,48 +101,37 @@ export async function fetchWeatherData(
 			return null;
 		}
 
-		const data: OpenWeatherResponse = (await response.json()) as any;
+		const data = (await response.json()) as any;
+		let weatherData: WeatherData | null = null;
 
-		const weatherData: WeatherData = {
-			provider: 'openweathermap',
-			fetchedAt: new Date().toISOString(),
-			forecast: {
-				temperature: {
-					current: Math.round(data.main.temp),
-					min: Math.round(data.main.temp_min),
-					max: Math.round(data.main.temp_max),
-					feelsLike: Math.round(data.main.feels_like),
-					unit: 'celsius',
-				},
-				condition: {
-					main: data.weather[0].main,
-					description: data.weather[0].description,
-					icon: data.weather[0].icon,
-				},
-				humidity: data.main.humidity,
-				pressure: data.main.pressure,
-				visibility: data.visibility,
-				precipitation: {
-					probability: Math.round((data.pop ?? 0) * 100),
-					rain: data.rain?.['1h'] ?? data.rain?.['3h'],
-					snow: data.snow?.['1h'] ?? data.snow?.['3h'],
-				},
-				wind: {
-					speed: Math.round(data.wind.speed * 3.6), // Convert m/s to km/h
-					direction: data.wind.deg,
-					gust: data.wind.gust ? Math.round(data.wind.gust * 3.6) : undefined,
-				},
-				uv: 0, // Current weather endpoint doesn't include UV, would need separate call
-				sunrise: new Date(data.sys.sunrise * 1000).toISOString(),
-				sunset: new Date(data.sys.sunset * 1000).toISOString(),
-			},
-		};
+		switch (method) {
+			case 'weather':
+				weatherData = {
+					temperature: data?.main?.temp,
+					feelsLike: data?.main?.feels_like,
+					minTemerature: data?.main?.temp_min,
+					maxTemperature: data?.main?.temp_max,
+					condition: data?.weather?.[0]?.main,
+					icon: data?.weather?.[0]?.icon,
+				};
+				break;
+			case 'forecast':
+				weatherData = {
+					temperature: data?.list?.[0]?.temp?.day,
+					feelsLike: data?.list?.[0]?.feels_like?.day,
+					minTemerature: data?.list?.[0]?.temp?.min,
+					maxTemperature: data?.list?.[0]?.temp?.max,
+					condition: data?.list?.[0]?.weather?.[0]?.main,
+					icon: data?.list?.[0]?.weather?.[0]?.icon,
+				};
+				break;
+		}
 
 		logger.info('Weather data fetched successfully', {
 			lat,
 			lng,
-			condition: weatherData.forecast.condition.main,
-			temperature: weatherData.forecast.temperature.current,
+			condition: weatherData?.condition,
+			temperature: weatherData?.temperature,
 		});
 
 		return weatherData;
@@ -173,7 +169,8 @@ export async function reverseGeocode(
 			return null;
 		}
 
-		const data: ReverseGeocodingResponse[] = (await response.json()) as ReverseGeocodingResponse[];
+		const data: ReverseGeocodingResponse[] =
+			(await response.json()) as ReverseGeocodingResponse[];
 
 		if (!data || data.length === 0) {
 			logger.warn('No geocoding results found', { lat, lng });

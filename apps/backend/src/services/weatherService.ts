@@ -21,14 +21,14 @@ export class WeatherService {
 		eventId: string,
 		lat: number,
 		lng: number,
-		eventDate: Date,
+		daysToForecast: number,
+		eventDateUtc: Date,
 	): Promise<WeatherData | null> {
 		try {
 			const today = getUtcNow();
 			today.setHours(0, 0, 0, 0);
 
-			const eventDateOnly = new Date(eventDate);
-			eventDateOnly.setHours(0, 0, 0, 0);
+			eventDateUtc.setHours(0, 0, 0, 0);
 
 			// Check for cached weather data from today
 			const cachedWeather = await prisma.weatherCache.findFirst({
@@ -36,7 +36,7 @@ export class WeatherService {
 					eventId,
 					lat,
 					lng,
-					eventDateUtc: eventDateOnly,
+					eventDateUtc: eventDateUtc,
 					fetchedAtUtc: {
 						gte: today, // Fetched today
 					},
@@ -62,7 +62,7 @@ export class WeatherService {
 			}
 
 			// Fetch fresh weather data
-			const weatherData = await fetchWeatherData(lat, lng);
+			const weatherData = await fetchWeatherData(lat, lng, daysToForecast);
 
 			if (!weatherData) {
 				logger.warn('Failed to fetch weather data', { eventId, lat, lng });
@@ -75,14 +75,14 @@ export class WeatherService {
 					eventId,
 					lat,
 					lng,
-					eventDateUtc: eventDateOnly,
+					eventDateUtc,
 					data: JSON.parse(JSON.stringify(weatherData)),
 				},
 			});
 
 			logger.info('Weather data fetched and cached', {
 				eventId,
-				condition: weatherData.forecast.condition.main,
+				condition: weatherData?.condition,
 			});
 
 			return weatherData;
