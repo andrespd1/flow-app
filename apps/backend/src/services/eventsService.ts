@@ -388,7 +388,12 @@ export class EventsService {
 		try {
 			// Get total count for pagination
 			const total = await prisma.event.count({
-				where: { creatorId: userId },
+				where: {
+					creatorId: userId,
+					deletedAtUtc: {
+						equals: null,
+					},
+				},
 			});
 
 			// Calculate pagination
@@ -396,7 +401,33 @@ export class EventsService {
 
 			// Get events with pagination
 			const events = await prisma.event.findMany({
-				where: { creatorId: userId },
+				select: {
+					id: true,
+					title: true,
+					startDate: true,
+					timezone: true,
+					locationName: true,
+					status: true,
+					_count: {
+						select: {
+							eventPhotos: {
+								where: {
+									isDeleted: {
+										equals: false,
+									},
+								},
+							},
+							invitations: {
+								where: {
+									status: {
+										not: 'DECLINED',
+									},
+								},
+							},
+						},
+					},
+				},
+				where: { creatorId: userId, deletedAtUtc: { equals: null } },
 				orderBy: { createdAtUtc: 'desc' },
 				skip: pagination.skip,
 				take: pagination.take,
@@ -407,14 +438,12 @@ export class EventsService {
 				events: events.map((event) => ({
 					id: event.id,
 					title: event.title,
-					description: event.description,
 					startDate: event.startDate.toISOString(),
-					endDate: event.endDate?.toISOString() ?? null,
+					timezone: event.timezone,
 					locationName: event.locationName,
-					country: event.country,
-					visibility: event.visibility as EventVisibility,
 					status: event.status as EventStatus,
-					creatorId: event.creatorId,
+					photosCount: event._count.eventPhotos,
+					guestsCount: event._count.invitations,
 				})),
 				pagination,
 			};

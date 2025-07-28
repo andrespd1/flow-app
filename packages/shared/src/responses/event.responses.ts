@@ -13,19 +13,15 @@ export interface EventResponse extends BaseResponse {
 }
 
 export interface GetHostedEventsResponse extends BaseResponse {
-	events?: Pick<
-		Event,
-		| 'id'
-		| 'title'
-		| 'description'
-		| 'startDate'
-		| 'endDate'
-		| 'locationName'
-		| 'country'
-		| 'visibility'
-		| 'status'
-		| 'creatorId'
-	>[];
+	events?: Array<
+		Pick<
+			Event,
+			'id' | 'title' | 'startDate' | 'timezone' | 'locationName' | 'status'
+		> & {
+			photosCount: number;
+			guestsCount: number;
+		}
+	>;
 	pagination?: Pagination;
 }
 
