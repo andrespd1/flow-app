@@ -313,16 +313,8 @@ export class EventsService {
 			// Calculate total photo count from all prompts
 			const photoCount =
 				event.photoPrompts?.reduce((total, prompt) => {
-					return (
-						total +
-						(prompt.eventPhotos?.reduce((photoTotal, photo) => {
-							let count = 0;
-							if (photo.backImageUrl) count++;
-							if (photo.frontImageUrl) count++;
-							return photoTotal + count;
-						}, 0) || 0)
-					);
-				}, 0) || 0;
+					return total + prompt.eventPhotos.length;
+				}, 0) ?? 0;
 
 			return {
 				success: true,
