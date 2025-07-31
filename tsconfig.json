@@ -1,0 +1,7 @@
+{
+	"references": [
+		{ "path": "./apps/backend" },
+		{ "path": "./packages/shared" }
+	],
+	"files": []
+}

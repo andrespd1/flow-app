@@ -4,7 +4,7 @@
 		"module": "Node16",
 		"lib": ["ES2020"],
 		"outDir": "./dist",
-		"rootDir": "../../.",
+		"rootDir": "./src",
 		"strict": true,
 		"esModuleInterop": true,
 		"skipLibCheck": true,
@@ -38,6 +38,9 @@
 			"@constants/*": ["src/constants/*"]
 		}
 	},
+	"references": [
+		{ "path": "../../packages/shared" }
+	],
 	"include": ["src/**/*"],
 	"exclude": ["node_modules", "dist", "tests"],
 	"ts-node": {

@@ -32,4 +32,11 @@ export const VALIDATION_ERRORS = {
 	LANGUAGE_NOT_SUPPORTED: 'Unsupported language code',
 	TERMS_VERSION_REQUIRED: 'Terms version is required',
 	PHONE_AND_CODE_REQUIRED: 'Phone number and verification code are required',
+	START_DATE_AFTER_END_DATE: 'Start date can not be updated after the end date',
+	LOCATION_CAN_NOT_BE_UPDATED:
+		'Location name can not be updated if location latitude and longitude are the same as current',
+	LOCATION_COORDINATES_CAN_NOT_BE_UPDATED:
+		'Location coordinates can not be updated if location name is not updated too',
+	LOCATION_NAME_NOT_EMPTY: 'The location name can not be empty',
+	BOTH_COORDINATES_REQUIRED_TO_UPDATE: 'Both latitude and longitude are required to update location',
 } as const;

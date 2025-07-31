@@ -1,6 +1,14 @@
 import type { ValidationResult } from '@app-types/validation';
 import { VALIDATION_ERRORS } from '@constants/messages';
 
+/**
+ * Checks if a value is null or undefined
+ * More explicit alternative to `value == null`
+ */
+export function isNullOrUndefined(value: unknown): value is null | undefined {
+	return value === null || value === undefined;
+}
+
 export function validatePhoneNumber(phoneNumber: string): ValidationResult {
 	if (!phoneNumber) {
 		return { isValid: false, error: VALIDATION_ERRORS.PHONE_NUMBER_REQUIRED };

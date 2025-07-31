@@ -1,21 +1,13 @@
 import { prisma } from '@config/db-client';
 import logger from '@config/logger';
-import { EventStatus, InvitationStatus } from '@flow/shared/enums';
+import { EventStatus, InvitationStatus, NotificationType } from '@flow/shared/enums';
 import type {
 	RespondToInvitationResponse,
 	GetInvitationsResponse,
 	SendInvitationsResponse,
 } from '@flow/shared/responses';
-import {
-	calculatePagination,
-	getUtcNow,
-	validatePhoneNumber,
-} from '@utilities';
-import {
-	INVITATION_ERRORS,
-	OPERATION_ERRORS,
-	USER_ERRORS,
-} from '@constants/messages';
+import { calculatePagination, getUtcNow, validatePhoneNumber } from '@utilities';
+import { INVITATION_ERRORS, OPERATION_ERRORS, USER_ERRORS } from '@constants/messages';
 import { SendInvitationsRequest } from '@flow/shared/requests';
 import { sendSMS } from '@src/config/twilio-verifier';
 
@@ -23,9 +15,7 @@ export class InvitationsService {
 	async sendInvitations(
 		eventId: string,
 		inviter: { userId: string; phoneNumber: string },
-		invitationList: Partial<
-			Pick<SendInvitationsRequest, 'userIds' | 'phoneNumbers'>
-		>,
+		invitationList: Partial<Pick<SendInvitationsRequest, 'userIds' | 'phoneNumbers'>>,
 	): Promise<SendInvitationsResponse> {
 		try {
 			// Validate event exists and get all necessary fields for business rule validation
@@ -228,12 +218,10 @@ export class InvitationsService {
 						data: {
 							userId,
 							eventId,
-							type: 'EVENT_INVITE',
+							type: NotificationType.INVITATIONS,
 							title: `You're invited to ${event.title}`,
 							body: `${
-								event.locationName
-									? `Join us at ${event.locationName} on`
-									: 'Join us on'
+								event.locationName ? `Join us at ${event.locationName} on` : 'Join us on'
 							} ${event.startDate.toLocaleDateString()}`,
 							data: {
 								eventId,
@@ -332,11 +320,7 @@ export class InvitationsService {
 						});
 					} else {
 						// Check if user is registered (has name or profile photo or push tokens)
-						isRegisteredUser = !!(
-							user.name.trim() ||
-							user._count.pushTokens > 0 ||
-							user.profilePhotoUrl
-						);
+						isRegisteredUser = !!(user.name.trim() || user._count.pushTokens > 0 || user.profilePhotoUrl);
 					}
 
 					// Check if invitation already exists
@@ -374,12 +358,10 @@ export class InvitationsService {
 							data: {
 								userId: user.id,
 								eventId,
-								type: 'EVENT_INVITE',
+								type: NotificationType.INVITATIONS,
 								title: `You're invited to ${event.title}`,
 								body: `${
-									event.locationName
-										? `Join us at ${event.locationName} on`
-										: 'Join us on'
+									event.locationName ? `Join us at ${event.locationName} on` : 'Join us on'
 								} ${event.startDate.toLocaleDateString()}`,
 								data: {
 									eventId,
@@ -414,9 +396,7 @@ export class InvitationsService {
 
 						const smsResult = await sendSMS(
 							phoneNumber,
-							process.env.CURRENT_ENV === 'production'
-								? smsMessage + downloadAppMessage
-								: smsMessage,
+							process.env.CURRENT_ENV === 'production' ? smsMessage + downloadAppMessage : smsMessage,
 						);
 
 						if (!smsResult.success) {
@@ -616,10 +596,10 @@ export class InvitationsService {
 			});
 
 			if (!invitation) {
-				logger.warn(
-					'User attempted to respond to non-existent or unauthorized invitation',
-					{ invitationId, userId },
-				);
+				logger.warn('User attempted to respond to non-existent or unauthorized invitation', {
+					invitationId,
+					userId,
+				});
 				return {
 					success: false,
 					error: INVITATION_ERRORS.NOT_FOUND,
@@ -646,15 +626,12 @@ export class InvitationsService {
 
 			// Check if event is cancelled or completed
 			if (event.status === 'CANCELLED' || event.status === 'COMPLETED') {
-				logger.debug(
-					'Invitation response attempted for cancelled/completed event',
-					{
-						invitationId,
-						userId,
-						eventId: event.id,
-						eventStatus: event.status,
-					},
-				);
+				logger.debug('Invitation response attempted for cancelled/completed event', {
+					invitationId,
+					userId,
+					eventId: event.id,
+					eventStatus: event.status,
+				});
 				return {
 					success: false,
 					error: INVITATION_ERRORS.EVENT_NO_LONGER_AVAILABLE,

@@ -240,13 +240,10 @@ enum InvitationStatus {
 }
 
 enum NotificationType {
-  EVENT_INVITE
+  EVENT_UPDATES
   PHOTO_PROMPT
-  EVENT_STARTING
-  EVENT_COMPLETED
-  PHOTO_UPLOADED
-  PROMPT_COMPLETED
-
+  INVITATIONS
+  
   @@map("notification_type")
 }
 

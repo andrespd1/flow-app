@@ -1,20 +1,8 @@
 import { prisma } from '@config/db-client';
 import logger from '@config/logger';
-import {
-	EventVisibility,
-	EventStatus,
-	InvitationStatus,
-} from '@flow/shared/enums';
-import {
-	EVENT_ERRORS,
-	USER_ERRORS,
-	OPERATION_ERRORS,
-	VALIDATION_ERRORS,
-} from '@constants/messages';
-import type {
-	CreateEventRequestBody,
-	UpdateEventRequestBody,
-} from '@flow/shared/requests';
+import { EventVisibility, EventStatus, InvitationStatus, NotificationType } from '@flow/shared/enums';
+import { EVENT_ERRORS, USER_ERRORS, OPERATION_ERRORS, VALIDATION_ERRORS } from '@constants/messages';
+import type { CreateEventRequestBody, UpdateEventRequestBody } from '@flow/shared/requests';
 import type {
 	EventResponse,
 	GetHostedEventsResponse,
@@ -26,15 +14,12 @@ import type { WeatherData } from '@flow/shared/entities';
 import { weatherService } from './weatherService';
 import { reverseGeocode } from '@config/openweathermap';
 import { openaiService } from './openaiService';
-import { calculatePagination, getUtcNow, convertToUtc } from '@utilities';
+import { calculatePagination, getUtcNow, convertToUtc, isNullOrUndefined } from '@utilities';
 import { eventPhotosService } from './eventPhotosService';
 import { DateTime } from 'luxon';
 
 export class EventsService {
-	async createEvent(
-		userId: string,
-		eventData: CreateEventRequestBody,
-	): Promise<EventResponse> {
+	async createEvent(userId: string, eventData: CreateEventRequestBody): Promise<EventResponse> {
 		try {
 			const {
 				title,
@@ -56,7 +41,6 @@ export class EventsService {
 					error: EVENT_ERRORS.TITLE_REQUIRED,
 				};
 			}
-
 			if (title.trim().length > 100) {
 				logger.debug('Event creation failed: title too long', {
 					userId,
@@ -135,7 +119,7 @@ export class EventsService {
 				};
 			}
 
-			if (timezone) {
+			if (!timezone) {
 				return {
 					success: false,
 					error: EVENT_ERRORS.TIMEZONE_REQUIRED,
@@ -143,11 +127,7 @@ export class EventsService {
 			}
 
 			// Classify the event using AI
-			const eventType = await openaiService.classifyEvent(
-				title.trim(),
-				startDateObj,
-				description?.trim(),
-			);
+			const eventType = await openaiService.classifyEvent(title.trim(), startDateObj, description?.trim());
 
 			// Resolve country from coordinates if available
 			let country: string | null = null;
@@ -294,12 +274,7 @@ export class EventsService {
 			const daysLeft = Math.ceil(timeDifference / (1000 * 60 * 60 * 24));
 
 			// Fetch weather if event has location and is within 30 days
-			if (
-				daysLeft <= 0 &&
-				daysLeft <= 30 &&
-				event.locationLat &&
-				event.locationLng
-			) {
+			if (daysLeft <= 0 && daysLeft <= 30 && event.locationLat && event.locationLng) {
 				// Only fetch weather if event is within 30 days (weather forecast limit)
 				weather = await weatherService.getWeatherForEvent(
 					eventId,
@@ -342,7 +317,7 @@ export class EventsService {
 							backThumbnailUrl: photo.backThumbnailUrl,
 							frontImageUrl: photo.frontImageUrl,
 							frontThumbnailUrl: photo.frontThumbnailUrl,
-							takenAt: photo.takenAt,
+							takenAt: photo.takenAt.toISOString(),
 							isDualCamera: photo.isDualCamera,
 							authorName: photo.user.name,
 							authorProfilePicture: photo.user.profilePhotoUrl,
@@ -462,10 +437,7 @@ export class EventsService {
 		try {
 			const whereClause: any = {
 				invitedUserId: userId,
-				OR: [
-					{ status: { equals: 'ACCEPTED' } },
-					{ status: { equals: 'PENDING' } },
-				],
+				OR: [{ status: { equals: 'ACCEPTED' } }, { status: { equals: 'PENDING' } }],
 				event: {
 					status: 'UPCOMING',
 					deletedAtUtc: { equals: null },
@@ -544,13 +516,16 @@ export class EventsService {
 	async updateEvent(
 		eventId: string,
 		userId: string,
-		updateData: UpdateEventRequestBody,
+		dataToUpdate: UpdateEventRequestBody,
 	): Promise<EventResponse> {
 		try {
 			// First, verify the event exists and the user is the creator
 			const existingEvent = await prisma.event.findUnique({
 				where: { id: eventId },
 			});
+
+			// Validate and process the update data
+			const validFieldsToUpdate: any = {};
 
 			if (!existingEvent) {
 				logger.debug('Update attempted on non-existent event', {
@@ -575,223 +550,128 @@ export class EventsService {
 				};
 			}
 
-			// Business Rule: Cancelled or completed events can't be updated
-			if (
-				existingEvent.status === EventStatus.CANCELLED ||
-				existingEvent.status === EventStatus.COMPLETED
-			) {
-				logger.debug('Update attempted on completed/cancelled event', {
-					eventId,
-					userId,
-					status: existingEvent.status,
-				});
-				return {
-					success: false,
-					error: EVENT_ERRORS.CANNOT_UPDATE_CANCELLED,
-				};
-			}
-
-			// Business Rule: Can't update status to CANCELLED (only via delete endpoint)
-			if (updateData.status === EventStatus.CANCELLED) {
-				logger.debug('Attempted to set status to cancelled via update', {
-					eventId,
-					userId,
-				});
-				return {
-					success: false,
-					error: EVENT_ERRORS.CANNOT_SET_CANCELLED,
-				};
-			}
-
-			// Business Rule: Can't update to DRAFT status once published
-			if (
-				updateData.status === EventStatus.DRAFT &&
-				existingEvent.status !== EventStatus.DRAFT
-			) {
-				logger.debug('Attempted to revert published event to draft', {
-					eventId,
-					userId,
-					currentStatus: existingEvent.status,
-				});
-				return {
-					success: false,
-					error: EVENT_ERRORS.CANNOT_REVERT_TO_DRAFT,
-				};
-			}
-
-			// Track fields that require notification if event is UPCOMING or ACTIVE
 			const notificationFields: string[] = [];
 			const shouldNotify =
-				existingEvent.status === EventStatus.UPCOMING ||
-				existingEvent.status === EventStatus.ACTIVE;
+				existingEvent.status === EventStatus.UPCOMING || existingEvent.status === EventStatus.ACTIVE;
+			let requiresEventTypeUpdate = false;
 
-			// Validate and process the update data
-			const processedData: any = {};
-
-			// Validate title if provided
-			if (updateData.title !== undefined) {
-				if (!updateData.title.trim()) {
-					logger.debug('Update failed: empty title provided', {
-						eventId,
-						userId,
-					});
-					return {
-						success: false,
-						error: EVENT_ERRORS.TITLE_REQUIRED,
-					};
-				}
-				if (updateData.title.trim().length > 100) {
-					logger.debug('Update failed: title too long', {
-						eventId,
-						userId,
-						titleLength: updateData.title.trim().length,
-					});
-					return {
-						success: false,
-						error: EVENT_ERRORS.TITLE_TOO_LONG,
-					};
-				}
-				processedData.title = updateData.title.trim();
+			// Status update
+			if (!isNullOrUndefined(dataToUpdate?.status) && existingEvent?.status !== dataToUpdate?.status) {
+				this.validateStatusToUpdateEvent(dataToUpdate.status, existingEvent, userId);
+				validFieldsToUpdate.status = dataToUpdate.status;
 			}
 
-			// Process description
-			if (updateData.description !== undefined) {
-				processedData.description = updateData.description?.trim() || null;
+			// Title update
+			if (!isNullOrUndefined(dataToUpdate?.title)) {
+				this.validateTitleToUpdateEvent(dataToUpdate.title, existingEvent, userId);
+				requiresEventTypeUpdate = true;
+				const newTitle = dataToUpdate.title.trim();
+				if (existingEvent?.title !== newTitle) validFieldsToUpdate.title = newTitle;
 			}
 
-			// Validate and process dates
-			let dateChanged = false;
-
-			if (updateData.startDate !== undefined) {
-				const startDateTime = new Date(updateData.startDate);
-				if (isNaN(startDateTime.getTime())) {
-					return {
-						success: false,
-						error: VALIDATION_ERRORS.INVALID_START_DATE_FORMAT,
-					};
-				}
-
-				// All events must have future start dates
-				if (startDateTime < getUtcNow()) {
-					return {
-						success: false,
-						error: EVENT_ERRORS.START_DATE_FUTURE,
-					};
-				}
-
-				processedData.startDate = startDateTime;
-				if (startDateTime.getTime() !== existingEvent.startDate.getTime()) {
-					dateChanged = true;
+			// Description update
+			if (!isNullOrUndefined(dataToUpdate?.description)) {
+				const newDescription = dataToUpdate.description.trim();
+				if (existingEvent?.description !== newDescription) {
+					validFieldsToUpdate.description = newDescription;
+					requiresEventTypeUpdate = true;
 				}
 			}
 
-			if (updateData.endDate !== undefined) {
-				const endDateTime = new Date(updateData.endDate);
-				if (isNaN(endDateTime.getTime())) {
-					return {
-						success: false,
-						error: VALIDATION_ERRORS.INVALID_END_DATE_FORMAT,
-					};
-				}
-
-				const startDate = processedData.startDate ?? existingEvent.startDate;
-				if (endDateTime <= startDate) {
-					return {
-						success: false,
-						error: EVENT_ERRORS.END_DATE_AFTER_START,
-					};
-				}
-
-				processedData.endDate = endDateTime;
-				if (endDateTime.getTime() !== existingEvent.endDate?.getTime()) {
-					dateChanged = true;
-				}
-			}
-
-			// Add date notification if any date changed
-			if (shouldNotify && dateChanged) {
-				notificationFields.push('date and time');
-			}
-
-			// Process location data
-			if (updateData.locationName !== undefined) {
-				const newLocationName = updateData.locationName?.trim() || null;
-				processedData.locationName = newLocationName;
-				if (shouldNotify && newLocationName !== existingEvent.locationName) {
-					notificationFields.push('location');
-				}
-			}
-
-			if (updateData.locationLat !== undefined) {
-				processedData.locationLat = updateData.locationLat;
-				if (
-					shouldNotify &&
-					updateData.locationLat !== Number(existingEvent.locationLat)
-				) {
-					if (!notificationFields.includes('location')) {
-						notificationFields.push('location');
+			// Date update
+			if (dataToUpdate?.startDate || dataToUpdate?.endDate) {
+				const areBothDatesUpdated = Boolean(dataToUpdate?.startDate && dataToUpdate?.endDate);
+				if (!isNullOrUndefined(dataToUpdate?.startDate)) {
+					const newStartDate = new Date(dataToUpdate.startDate);
+					if (existingEvent?.startDate?.getTime() == newStartDate.getTime()) {
+						this.validateStartDateToUpdateEvent(newStartDate, existingEvent, areBothDatesUpdated);
+						validFieldsToUpdate.startDate = newStartDate;
 					}
 				}
-			}
+				if (!isNullOrUndefined(dataToUpdate?.endDate)) {
+					const newEndDate = new Date(dataToUpdate.endDate);
+					const startDate = validFieldsToUpdate?.startDate
+						? validFieldsToUpdate.startDate
+						: existingEvent.startDate;
 
-			if (updateData.locationLng !== undefined) {
-				processedData.locationLng = updateData.locationLng;
-				if (
-					shouldNotify &&
-					updateData.locationLng !== Number(existingEvent.locationLng)
-				) {
-					if (!notificationFields.includes('location')) {
-						notificationFields.push('location');
+					if (existingEvent?.endDate?.getTime() !== newEndDate.getTime()) {
+						validFieldsToUpdate.endDate = newEndDate;
+						this.validateEndDateToUpdateEvent(newEndDate, existingEvent, startDate);
 					}
+				}
+				if (shouldNotify && (validFieldsToUpdate?.startDate || validFieldsToUpdate?.endDate)) {
+					notificationFields.push('date');
+					requiresEventTypeUpdate = true;
 				}
 			}
 
-			// Resolve country from coordinates if location changed
-			if (
-				(updateData.locationLat !== undefined ||
-					updateData.locationLng !== undefined) &&
-				processedData.locationLat &&
-				processedData.locationLng
-			) {
-				processedData.country = await reverseGeocode(
-					processedData.locationLat,
-					processedData.locationLng,
+			// Location update
+			if (dataToUpdate?.locationName || dataToUpdate?.locationLat || dataToUpdate?.locationLng) {
+				this.validateLocationToUpdate(
+					dataToUpdate?.locationName,
+					dataToUpdate?.locationLat,
+					dataToUpdate?.locationLng,
+					existingEvent,
 				);
+				validFieldsToUpdate.locationName = dataToUpdate?.locationName?.trim();
+				validFieldsToUpdate.locationLat = dataToUpdate?.locationLat;
+				validFieldsToUpdate.locationLng = dataToUpdate?.locationLng;
+				validFieldsToUpdate.country = await reverseGeocode(
+					validFieldsToUpdate.locationLat,
+					validFieldsToUpdate.locationLng,
+				);
+				if (shouldNotify) notificationFields.push('location');
+			}
+
+			if (!isNullOrUndefined(dataToUpdate?.locationDetails)) {
+				const newLocationDetails = dataToUpdate?.locationDetails?.trim();
+				if (newLocationDetails) {
+					validFieldsToUpdate.locationDetails = dataToUpdate?.locationDetails;
+					if (shouldNotify && !notificationFields.includes('location')) notificationFields.push('location');
+				}
 			}
 
 			// Process other fields
-
-			if (updateData.visibility !== undefined) {
-				processedData.visibility = updateData.visibility;
+			if (
+				!isNullOrUndefined(dataToUpdate?.visibility) &&
+				dataToUpdate.visibility !== existingEvent.visibility
+			) {
+				validFieldsToUpdate.visibility = dataToUpdate.visibility;
 			}
 
-			if (updateData.status !== undefined) {
-				processedData.status = updateData.status;
+			if (!isNullOrUndefined(dataToUpdate?.timezone) && dataToUpdate.timezone !== existingEvent.timezone) {
+				validFieldsToUpdate.timezone = dataToUpdate.timezone;
 			}
 
-			if (updateData.timezone !== undefined) {
-				processedData.timezone = updateData.timezone;
+			if (requiresEventTypeUpdate) {
+				const title = validFieldsToUpdate?.title ?? existingEvent?.title;
+				const startDate = validFieldsToUpdate?.startDate ?? existingEvent?.startDate;
+				const description = validFieldsToUpdate?.description ?? existingEvent?.description;
+
+				validFieldsToUpdate.eventType = openaiService.classifyEvent(title, startDate, description);
 			}
 
+			if (Object.keys(validFieldsToUpdate).length === 0) {
+				return {
+					success: false,
+					error: EVENT_ERRORS.NO_DATA_TO_UPDATE,
+				};
+			}
 			// Update the event in the database
 			const updatedEvent = await prisma.event.update({
 				where: { id: eventId },
-				data: processedData,
+				data: validFieldsToUpdate,
 			});
 
 			// Send notification if important fields changed and event is UPCOMING/ACTIVE
-			if (notificationFields.length > 0) {
-				await this.sendEventUpdateNotifications(
-					eventId,
-					existingEvent.title,
-					notificationFields,
-				);
+			if (shouldNotify && notificationFields.length > 0) {
+				await this.sendEventUpdateNotifications(eventId, existingEvent.title, notificationFields);
 			}
 
 			logger.info('Event updated successfully', {
 				eventId,
 				userId,
-				updatedFields: Object.keys(processedData),
+				updatedFields: Object.keys(validFieldsToUpdate),
 				notificationsSent: notificationFields.length > 0,
 			});
 
@@ -824,7 +704,7 @@ export class EventsService {
 				error: error.message,
 				eventId,
 				userId,
-				updateData,
+				updateData: dataToUpdate,
 			});
 
 			return {
@@ -833,6 +713,71 @@ export class EventsService {
 			};
 		}
 	}
+
+	async deleteOrRemoveEvent(eventId: string, userId: string): Promise<DeleteEventResponse> {
+		try {
+			const event = await prisma.event.findUnique({
+				where: { id: eventId },
+				select: {
+					id: true,
+					title: true,
+					creatorId: true,
+					status: true,
+					deletedAtUtc: true,
+				},
+			});
+
+			if (!event) {
+				logger.debug('Delete/remove attempted on non-existent event', {
+					eventId,
+					userId,
+				});
+				return { success: false, error: EVENT_ERRORS.NOT_FOUND };
+			}
+
+			const isCreator = event.creatorId === userId;
+
+			if (isCreator) {
+				return await this.handleCreatorDeletion({
+					...event,
+					status: event.status as any,
+				});
+			}
+
+			// Verify participant relationship
+			const invitation = await prisma.invitation.findFirst({
+				where: { eventId, invitedUserId: userId },
+			});
+
+			if (!invitation) {
+				logger.warn('User attempted to delete/remove event without invitation', {
+					eventId,
+					userId,
+				});
+				return { success: false, error: EVENT_ERRORS.NOT_AUTHORIZED };
+			}
+
+			return await this.handleParticipantRemoval(
+				{
+					...event,
+					status: event.status as any,
+				},
+				userId,
+			);
+		} catch (error: any) {
+			logger.error('Error in deleteOrRemoveEvent', {
+				error: error.message,
+				eventId,
+				userId,
+			});
+
+			return { success: false, error: OPERATION_ERRORS.FAILED_TO_DELETE };
+		}
+	}
+
+	// ================================================
+	// PRIVATE METHODS / HELPERS
+	// ================================================
 
 	private async sendEventUpdateNotifications(
 		eventId: string,
@@ -860,7 +805,7 @@ export class EventsService {
 					data: {
 						userId: invitation.invitedUserId,
 						eventId,
-						type: 'EVENT_INVITE', // Could create new type EVENT_UPDATED
+						type: NotificationType.EVENT_UPDATES,
 						title: `Event Updated: ${eventTitle}`,
 						body: `Event details have been updated: ${changesText}`,
 						data: {
@@ -897,70 +842,6 @@ export class EventsService {
 		} else {
 			const lastField = fields.pop();
 			return `${fields.join(', ')}, and ${lastField}`;
-		}
-	}
-
-	async deleteOrRemoveEvent(
-		eventId: string,
-		userId: string,
-	): Promise<DeleteEventResponse> {
-		try {
-			const event = await prisma.event.findUnique({
-				where: { id: eventId },
-				select: {
-					id: true,
-					title: true,
-					creatorId: true,
-					status: true,
-					deletedAtUtc: true,
-				},
-			});
-
-			if (!event) {
-				logger.debug('Delete/remove attempted on non-existent event', {
-					eventId,
-					userId,
-				});
-				return { success: false, error: EVENT_ERRORS.NOT_FOUND };
-			}
-
-			const isCreator = event.creatorId === userId;
-
-			if (isCreator) {
-				return await this.handleCreatorDeletion({
-					...event,
-					status: event.status as any,
-				});
-			}
-
-			// Verify participant relationship
-			const invitation = await prisma.invitation.findFirst({
-				where: { eventId, invitedUserId: userId },
-			});
-
-			if (!invitation) {
-				logger.warn(
-					'User attempted to delete/remove event without invitation',
-					{ eventId, userId },
-				);
-				return { success: false, error: EVENT_ERRORS.NOT_AUTHORIZED };
-			}
-
-			return await this.handleParticipantRemoval(
-				{
-					...event,
-					status: event.status as any,
-				},
-				userId,
-			);
-		} catch (error: any) {
-			logger.error('Error in deleteOrRemoveEvent', {
-				error: error.message,
-				eventId,
-				userId,
-			});
-
-			return { success: false, error: OPERATION_ERRORS.FAILED_TO_DELETE };
 		}
 	}
 
@@ -1014,10 +895,7 @@ export class EventsService {
 			case EventStatus.CANCELLED:
 				// For completed events, cleanup user's photos before removing from gallery
 				if (event.status === EventStatus.COMPLETED) {
-					await this.cleanupUserPhotosFromCompletedEvent(
-						event.creatorId,
-						event.id,
-					);
+					await this.cleanupUserPhotosFromCompletedEvent(event.creatorId, event.id);
 				}
 
 				await prisma.userEventRemoval.create({
@@ -1104,10 +982,7 @@ export class EventsService {
 	 * Cleanup user photos from completed event
 	 * Shared logic for both creator and participant removal
 	 */
-	private async cleanupUserPhotosFromCompletedEvent(
-		userId: string,
-		eventId: string,
-	): Promise<void> {
+	private async cleanupUserPhotosFromCompletedEvent(userId: string, eventId: string): Promise<void> {
 		try {
 			// Get user's photo IDs for this event
 			const photoIds = await prisma.eventPhoto
@@ -1151,10 +1026,7 @@ export class EventsService {
 		}
 	}
 
-	private async sendEventCancellationNotifications(
-		eventId: string,
-		eventTitle: string,
-	): Promise<void> {
+	private async sendEventCancellationNotifications(eventId: string, eventTitle: string): Promise<void> {
 		try {
 			// Get all invited users with PENDING or ACCEPTED status
 			const invitations = await prisma.invitation.findMany({
@@ -1173,7 +1045,7 @@ export class EventsService {
 					data: {
 						userId: invitation.invitedUserId,
 						eventId,
-						type: 'EVENT_INVITE', // Could create new type EVENT_CANCELLED
+						type: NotificationType.INVITATIONS,
 						title: `Event Cancelled`,
 						body: `"${eventTitle}" has been cancelled by the host`,
 						data: {
@@ -1197,6 +1069,110 @@ export class EventsService {
 				eventId,
 			});
 			// Don't throw - notification failure shouldn't fail the cancellation
+		}
+	}
+
+	private validateStatusToUpdateEvent(newStatus: string, existingEventData: any, userId: string) {
+		// Business Rule: Cancelled or completed events can't be updated
+		if (
+			existingEventData.status === EventStatus.CANCELLED ||
+			existingEventData.status === EventStatus.COMPLETED
+		) {
+			logger.debug('Update attempted on completed/cancelled event', {
+				eventId: existingEventData.id,
+				userId,
+				status: existingEventData.status,
+			});
+			throw new Error(EVENT_ERRORS.CANNOT_UPDATE_CANCELLED);
+		}
+
+		// Business Rule: Can't update status to CANCELLED (only via delete endpoint)
+		if (newStatus === EventStatus.CANCELLED) {
+			logger.debug('Attempted to set status to cancelled via update', {
+				eventId: existingEventData.id,
+				userId,
+			});
+			throw new Error(EVENT_ERRORS.CANNOT_SET_CANCELLED);
+		}
+
+		// Business Rule: Can't update to DRAFT status once published
+		if (newStatus === EventStatus.DRAFT) {
+			logger.debug('Attempted to revert published event to draft', {
+				eventId: existingEventData.id,
+				userId,
+				currentStatus: existingEventData.status,
+			});
+			throw new Error(EVENT_ERRORS.CANNOT_REVERT_TO_DRAFT);
+		}
+	}
+
+	private validateTitleToUpdateEvent(newTitle: string, existingEventData: any, userId: string) {
+		if (!newTitle.trim()) {
+			logger.debug('Update failed: empty title provided', {
+				eventId: existingEventData.id,
+				userId,
+			});
+			throw new Error(EVENT_ERRORS.TITLE_REQUIRED);
+		}
+		if (newTitle.trim().length > 100) {
+			logger.debug('Update failed: title too long', {
+				eventId: existingEventData.id,
+				userId,
+				titleLength: newTitle.trim().length,
+			});
+			throw new Error(EVENT_ERRORS.TITLE_TOO_LONG);
+		}
+	}
+
+	private validateStartDateToUpdateEvent(
+		newStartDate: Date,
+		existingEventData: any,
+		areBothDatesUpdated: boolean,
+	) {
+		if (isNaN(newStartDate.getTime())) {
+			throw new Error(VALIDATION_ERRORS.INVALID_START_DATE_FORMAT);
+		}
+		if (newStartDate < getUtcNow()) {
+			throw new Error(EVENT_ERRORS.START_DATE_FUTURE);
+		}
+
+		if (!areBothDatesUpdated && newStartDate.getTime() >= existingEventData.endDate.getTime()) {
+			throw new Error(VALIDATION_ERRORS.START_DATE_AFTER_END_DATE);
+		}
+	}
+
+	private validateEndDateToUpdateEvent(newEndDate: Date, existingEventData: any, startDate: Date) {
+		if (isNaN(newEndDate.getTime())) {
+			throw new Error(VALIDATION_ERRORS.INVALID_END_DATE_FORMAT);
+		}
+		if (newEndDate <= startDate) {
+			throw new Error(EVENT_ERRORS.END_DATE_AFTER_START);
+		}
+	}
+
+	private validateLocationToUpdate(
+		newLocationName: string | undefined,
+		newLocationLat: number | undefined,
+		newLocationLng: number | undefined,
+		existingEventData: any,
+	) {
+		if (isNullOrUndefined(newLocationName)) {
+			throw new Error(VALIDATION_ERRORS.LOCATION_COORDINATES_CAN_NOT_BE_UPDATED);
+		}
+
+		if (isNullOrUndefined(newLocationLat) || isNullOrUndefined(newLocationLng)) {
+			throw new Error(VALIDATION_ERRORS.BOTH_COORDINATES_REQUIRED_TO_UPDATE);
+		}
+
+		if (newLocationName?.trim() === '') {
+			throw new Error(VALIDATION_ERRORS.LOCATION_NAME_NOT_EMPTY);
+		}
+
+		if (
+			newLocationLat === existingEventData?.locationLat &&
+			newLocationLng === existingEventData?.locationLng
+		) {
+			throw new Error(VALIDATION_ERRORS.LOCATION_CAN_NOT_BE_UPDATED);
 		}
 	}
 }
