@@ -1,6 +1,10 @@
 import type { Notification } from '../entities';
-import type { CursorPaginatedResponse } from './base.responses';
+import type { CursorPaginatedResponse, SimpleResponse } from './base.responses';
 
 export interface GetNotificationsResponse extends CursorPaginatedResponse {
 	notifications?: Notification[];
+}
+
+export interface MarkNotificationsAsReadResponse extends SimpleResponse {
+	updatedCount?: number;
 }

@@ -3,7 +3,7 @@ import { pushNotificationService } from '@services/pushNotificationService';
 import logger from '@config/logger';
 import { OPERATION_ERRORS, AUTH_ERRORS, VALIDATION_ERRORS } from '@constants/messages';
 import type { AuthenticatedRequest } from '@middleware/authMiddleware';
-import type { GetNotificationsRequestQuery } from '@flow/shared/requests';
+import type { GetNotificationsRequestQuery, MarkNotificationsAsReadRequestBody } from '@flow/shared/requests';
 
 interface SendTestNotificationRequest {
 	userId: string;
@@ -109,6 +109,85 @@ export class PushNotificationController {
 			}
 		} catch (error: any) {
 			logger.error('Error in getNotifications controller', {
+				error: error.message,
+				userId: req.user?.userId,
+			});
+			
+			res.status(500).json({
+				success: false,
+				error: OPERATION_ERRORS.INTERNAL_SERVER_ERROR,
+			});
+		}
+	}
+
+	static async markNotificationsAsRead(
+		req: AuthenticatedRequest,
+		res: Response,
+		next: NextFunction,
+	): Promise<void> {
+		try {
+			if (!req.user) {
+				res.status(401).json({
+					success: false,
+					error: AUTH_ERRORS.USER_NOT_AUTHENTICATED,
+				});
+				return;
+			}
+
+			const { notificationIds } = req.body as MarkNotificationsAsReadRequestBody;
+
+			// Validate required fields
+			if (!notificationIds) {
+				res.status(400).json({
+					success: false,
+					error: VALIDATION_ERRORS.ARRAY_REQUIRED,
+				});
+				return;
+			}
+
+			if (!Array.isArray(notificationIds)) {
+				res.status(400).json({
+					success: false,
+					error: VALIDATION_ERRORS.ARRAY_REQUIRED,
+				});
+				return;
+			}
+
+			if (notificationIds.length === 0) {
+				res.status(400).json({
+					success: false,
+					error: VALIDATION_ERRORS.ARRAY_REQUIRED,
+				});
+				return;
+			}
+
+			// Validate that all IDs are strings
+			const invalidIds = notificationIds.filter(id => typeof id !== 'string' || !id.trim());
+			if (invalidIds.length > 0) {
+				res.status(400).json({
+					success: false,
+					error: 'All notification IDs must be non-empty strings',
+				});
+				return;
+			}
+
+			logger.debug('Mark notifications as read request received', {
+				userId: req.user.userId,
+				notificationCount: notificationIds.length,
+			});
+
+			const result = await pushNotificationService.markNotificationsAsRead(
+				req.user.userId,
+				notificationIds,
+			);
+
+			if (result.success) {
+				res.status(200).json(result);
+			} else {
+				res.status(400).json(result);
+			}
+		} catch (error: any) {
+			logger.error('Error in markNotificationsAsRead controller', {
 				error: error.message,
 				userId: req.user?.userId,
 			});

@@ -4,7 +4,7 @@ import { prisma } from '@config/db-client';
 import logger from '@config/logger';
 import { getUtcNow } from '@utilities';
 import { NOTIFICATION_ERRORS, USER_ERRORS, VALIDATION_ERRORS } from '@constants/messages';
-import type { GetNotificationsResponse } from '@flow/shared/responses';
+import type { GetNotificationsResponse, MarkNotificationsAsReadResponse } from '@flow/shared/responses';
 import { NotificationType } from '@flow/shared/enums';
 
 export class PushNotificationService {
@@ -271,6 +271,87 @@ export class PushNotificationService {
 			return {
 				success: false,
 				error: NOTIFICATION_ERRORS.FAILED_TO_FETCH,
+			};
+		}
+	}
+
+	async markNotificationsAsRead(
+		userId: string,
+		notificationIds: string[],
+	): Promise<MarkNotificationsAsReadResponse> {
+		try {
+			// Validate input
+			if (!notificationIds || notificationIds.length === 0) {
+				return {
+					success: false,
+					error: VALIDATION_ERRORS.ARRAY_REQUIRED,
+				};
+			}
+
+			// Check if user exists and is not deleted
+			const user = await prisma.user.findUnique({
+				where: { id: userId },
+				select: { id: true, deletedAtUtc: true },
+			});
+
+			if (!user) {
+				return {
+					success: false,
+					error: USER_ERRORS.NOT_FOUND,
+				};
+			}
+
+			if (user.deletedAtUtc) {
+				return {
+					success: false,
+					error: USER_ERRORS.ACCOUNT_DELETED,
+				};
+			}
+
+			// Update notifications to mark them as read
+			// Only update notifications that belong to this user and are not already read
+			const updateResult = await prisma.notification.updateMany({
+				where: {
+					id: {
+						in: notificationIds,
+					},
+					userId,
+					readAtUtc: null, // Only update unread notifications
+				},
+				data: {
+					readAtUtc: getUtcNow(),
+				},
+			});
+
+			logger.info('Notifications marked as read', {
+				userId,
+				requestedIds: notificationIds.length,
+				updatedCount: updateResult.count,
+			});
+
+			// Check if some notifications were not found or already read
+			if (updateResult.count === 0) {
+				return {
+					success: false,
+					error: NOTIFICATION_ERRORS.NO_UNREAD_NOTIFICATIONS_FOUND,
+				};
+			}
+
+			return {
+				success: true,
+				updatedCount: updateResult.count,
+				message: `${updateResult.count} notification${updateResult.count === 1 ? '' : 's'} marked as read`,
+			};
+		} catch (error: any) {
+			logger.error('Error in markNotificationsAsRead service', {
+				error: error.message,
+				userId,
+				notificationIds,
+			});
+
+			return {
+				success: false,
+				error: NOTIFICATION_ERRORS.FAILED_TO_UPDATE,
 			};
 		}
 	}

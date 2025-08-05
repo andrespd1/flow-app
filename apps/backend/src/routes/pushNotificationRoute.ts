@@ -107,4 +107,69 @@ router.get('/',
 	PushNotificationController.getNotifications
 );
 
+/**
+ * @swagger
+ * /api/notifications/read:
+ *   put:
+ *     summary: Mark one or multiple notifications as read
+ *     tags: [Notifications]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - notificationIds
+ *             properties:
+ *               notificationIds:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *                 minItems: 1
+ *                 description: Array of notification IDs to mark as read
+ *                 example: ["clh123abc", "clh456def"]
+ *     responses:
+ *       200:
+ *         description: Notifications marked as read successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 updatedCount:
+ *                   type: integer
+ *                   description: Number of notifications that were actually updated
+ *                   example: 2
+ *                 message:
+ *                   type: string
+ *                   example: "2 notifications marked as read"
+ *       400:
+ *         description: Invalid request parameters or no unread notifications found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 error:
+ *                   type: string
+ *                   example: "No unread notifications found with the provided IDs"
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Internal server error
+ */
+router.put('/read', 
+	authenticateToken, 
+	PushNotificationController.markNotificationsAsRead
+);
+
 export default router;
