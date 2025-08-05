@@ -250,9 +250,6 @@ export class EventsService {
 										},
 									},
 								},
-								where: {
-									isDeleted: false,
-								},
 							},
 						},
 					},
@@ -377,13 +374,7 @@ export class EventsService {
 					status: true,
 					_count: {
 						select: {
-							eventPhotos: {
-								where: {
-									isDeleted: {
-										equals: false,
-									},
-								},
-							},
+							eventPhotos: true,
 							invitations: {
 								where: {
 									status: {
@@ -714,8 +705,20 @@ export class EventsService {
 		}
 	}
 
-	async deleteOrRemoveEvent(eventId: string, userId: string): Promise<DeleteEventResponse> {
+	/**
+	 * Delete an event as the creator
+	 * - DRAFT/UPCOMING events: Soft delete with cancellation notifications
+	 * - COMPLETED events: Only allowed if all participants have removed their participation
+	 * - ACTIVE events: Not allowed
+	 */
+	async deleteEvent(eventId: string, userId: string): Promise<DeleteEventResponse> {
 		try {
+			logger.info('Event deletion initiated', {
+				eventId,
+				userId,
+			});
+
+			// Fetch event with required fields
 			const event = await prisma.event.findUnique({
 				where: { id: eventId },
 				select: {
@@ -728,50 +731,365 @@ export class EventsService {
 			});
 
 			if (!event) {
-				logger.debug('Delete/remove attempted on non-existent event', {
+				logger.warn('Event deletion failed: event not found', {
 					eventId,
 					userId,
 				});
-				return { success: false, error: EVENT_ERRORS.NOT_FOUND };
+				return {
+					success: false,
+					error: EVENT_ERRORS.NOT_FOUND,
+				};
 			}
 
-			const isCreator = event.creatorId === userId;
-
-			if (isCreator) {
-				return await this.handleCreatorDeletion({
-					...event,
-					status: event.status as any,
+			// Check if event is already deleted
+			if (event.deletedAtUtc) {
+				logger.warn('Event deletion failed: event already deleted', {
+					eventId,
+					userId,
+					deletedAt: event.deletedAtUtc,
 				});
+				return {
+					success: false,
+					error: EVENT_ERRORS.NOT_FOUND,
+				};
 			}
 
-			// Verify participant relationship
-			const invitation = await prisma.invitation.findFirst({
-				where: { eventId, invitedUserId: userId },
+			// Authorization check: only creator can delete
+			if (userId !== event.creatorId) {
+				logger.warn('Event deletion unauthorized: user is not creator', {
+					eventId,
+					userId,
+					creatorId: event.creatorId,
+				});
+				return {
+					success: false,
+					error: EVENT_ERRORS.ONLY_HOST_CAN_DELETE_EVENT,
+				};
+			}
+
+			// Handle deletion based on event status
+			switch (event.status) {
+				case EventStatus.DRAFT:
+					// Soft delete draft events
+					await prisma.event.update({
+						where: { id: eventId },
+						data: {
+							deletedAtUtc: getUtcNow(),
+							status: EventStatus.CANCELLED,
+						},
+					});
+
+					logger.info('Draft event deleted successfully', {
+						eventId,
+						userId,
+						title: event.title,
+					});
+
+					return { success: true };
+
+				case EventStatus.UPCOMING:
+					// Cancel upcoming event and notify participants
+					await this.sendEventCancellationNotifications(eventId, event.title);
+
+					await prisma.event.update({
+						where: { id: eventId },
+						data: {
+							deletedAtUtc: getUtcNow(),
+							status: EventStatus.CANCELLED,
+						},
+					});
+
+					logger.info('Upcoming event cancelled successfully', {
+						eventId,
+						userId,
+						title: event.title,
+					});
+
+					return { success: true };
+
+				case EventStatus.ACTIVE:
+					logger.warn('Event deletion failed: cannot delete active event', {
+						eventId,
+						userId,
+						status: event.status,
+					});
+					return {
+						success: false,
+						error: EVENT_ERRORS.CANNOT_DELETE_ONGOING,
+					};
+
+				case EventStatus.CANCELLED:
+					logger.warn('Event deletion failed: event already cancelled', {
+						eventId,
+						userId,
+						status: event.status,
+					});
+					return {
+						success: false,
+						error: EVENT_ERRORS.CANNOT_DELETE_CANCELLED,
+					};
+
+				case EventStatus.COMPLETED: {
+					// Check if creator has removed their participation first
+					const creatorRemoval = await prisma.userEventRemoval.findFirst({
+						where: {
+							userId,
+							eventId,
+						},
+					});
+
+					if (!creatorRemoval) {
+						logger.warn('Event deletion failed: creator must remove participation first', {
+							eventId,
+							userId,
+						});
+						return {
+							success: false,
+							error: EVENT_ERRORS.CREATOR_MUST_REMOVE_PARTICIPATION_FIRST,
+						};
+					}
+
+					// Check if all participants have removed their participation
+					const activeParticipants = await prisma.invitation.findMany({
+						where: {
+							eventId,
+							status: { not: InvitationStatus.DECLINED },
+							userRemoval: {
+								none: {}, // No removal records exist for this invitation
+							},
+						},
+						select: {
+							id: true,
+							invitedUser: {
+								select: { name: true },
+							},
+						},
+					});
+
+					if (activeParticipants.length > 0) {
+						logger.warn('Event deletion failed: participants still active', {
+							eventId,
+							userId,
+							activeParticipantsCount: activeParticipants.length,
+						});
+						return {
+							success: false,
+							error: EVENT_ERRORS.CANNOT_DELETE_COMPLETED,
+						};
+					}
+
+					// All participants (including creator) have removed participation - delete event
+					await prisma.event.update({
+						where: { id: eventId },
+						data: { deletedAtUtc: getUtcNow() },
+					});
+
+					logger.info('Completed event deleted successfully', {
+						eventId,
+						userId,
+						title: event.title,
+					});
+
+					return { success: true };
+				}
+
+				default:
+					logger.error('Event deletion failed: invalid status', {
+						eventId,
+						userId,
+						status: event.status,
+					});
+					return {
+						success: false,
+						error: EVENT_ERRORS.INVALID_STATUS_FOR_DELETION,
+					};
+			}
+		} catch (error: any) {
+			logger.error('Error in deleteEvent', {
+				error: error.message,
+				eventId,
+				userId,
+				stack: error.stack,
 			});
 
-			if (!invitation) {
-				logger.warn('User attempted to delete/remove event without invitation', {
-					eventId,
-					userId,
-				});
-				return { success: false, error: EVENT_ERRORS.NOT_AUTHORIZED };
-			}
+			return {
+				success: false,
+				error: OPERATION_ERRORS.FAILED_TO_DELETE,
+			};
+		}
+	}
 
-			return await this.handleParticipantRemoval(
-				{
-					...event,
-					status: event.status as any,
-				},
-				userId,
-			);
-		} catch (error: any) {
-			logger.error('Error in deleteOrRemoveEvent', {
-				error: error.message,
+	/**
+	 * Remove participation from a completed event (works for both participants and creators)
+	 * - Only works for COMPLETED events
+	 * - Cleans up user's photos and creates removal record
+	 * - Creators can remove their participation (required before deleting event)
+	 * - Participants can remove their participation via their invitation
+	 */
+	async removeParticipationFromEvent(eventId: string, userId: string): Promise<DeleteEventResponse> {
+		try {
+			logger.info('Participation removal initiated', {
 				eventId,
 				userId,
 			});
 
-			return { success: false, error: OPERATION_ERRORS.FAILED_TO_DELETE };
+			// First, get the event to validate its status
+			const event = await prisma.event.findUnique({
+				where: { id: eventId },
+				select: {
+					id: true,
+					title: true,
+					status: true,
+					deletedAtUtc: true,
+					creatorId: true,
+				},
+			});
+
+			if (!event || event.deletedAtUtc) {
+				logger.warn('Participation removal failed: event not found or deleted', {
+					eventId,
+					userId,
+				});
+				return {
+					success: false,
+					error: EVENT_ERRORS.NOT_FOUND,
+				};
+			}
+
+			// Only allow removal from completed events
+			if (event.status !== EventStatus.COMPLETED) {
+				logger.warn('Participation removal failed: event not completed', {
+					eventId,
+					userId,
+					status: event.status,
+				});
+
+				// Give specific guidance for upcoming events
+				if (event.status === EventStatus.UPCOMING) {
+					return {
+						success: false,
+						error: EVENT_ERRORS.CANNOT_REMOVE_FROM_UPCOMING,
+					};
+				}
+
+				return {
+					success: false,
+					error: EVENT_ERRORS.ONLY_COMPLETED_EVENTS_REMOVABLE,
+				};
+			}
+
+			// Check if participation was already removed
+			const existingRemoval = await prisma.userEventRemoval.findFirst({
+				where: {
+					eventId,
+					userId,
+				},
+			});
+
+			if (existingRemoval) {
+				logger.warn('Participation removal failed: already removed', {
+					eventId,
+					userId,
+					existingRemovalId: existingRemoval.id,
+				});
+				return {
+					success: false,
+					error: EVENT_ERRORS.PARTICIPATION_ALREADY_REMOVED,
+				};
+			}
+
+			const isCreator = event.creatorId === userId;
+			let invitationId: string | null = null;
+
+			if (!isCreator) {
+				// For participants, find their invitation
+				const invitation = await prisma.invitation.findFirst({
+					where: {
+						eventId,
+						invitedUserId: userId,
+						revokedAtUtc: null, // Only non-revoked invitations
+						status: { not: InvitationStatus.DECLINED },
+					},
+				});
+
+				if (!invitation) {
+					logger.warn('Participation removal failed: invitation not found or not eligible', {
+						eventId,
+						userId,
+						isCreator: false,
+					});
+					return {
+						success: false,
+						error: EVENT_ERRORS.INVITATION_NOT_FOUND,
+					};
+				}
+
+				invitationId = invitation.id;
+				logger.info('Participant removing their participation', {
+					eventId,
+					userId,
+					invitationId,
+					eventTitle: event.title,
+				});
+			} else {
+				// For creators, invitationId remains null
+				logger.info('Creator removing their own participation', {
+					eventId,
+					userId,
+					isCreator: true,
+					eventTitle: event.title,
+				});
+			}
+
+			// Create removal record and cleanup photos in transaction
+			await prisma.$transaction([
+				prisma.userEventRemoval.create({
+					data: {
+						eventId,
+						userId,
+						invitationId,
+					},
+				}),
+				// Soft delete any photo prompts created by this user
+				prisma.photoPrompt.updateMany({
+					where: {
+						userId,
+						eventId,
+						deletedAtUtc: null,
+					},
+					data: {
+						deletedAtUtc: getUtcNow(),
+					},
+				}),
+			]);
+
+			// Cleanup user's photos from the event
+			await this.cleanupUserPhotosFromCompletedEvent(userId, eventId);
+
+			logger.info('Participation removed successfully', {
+				eventId,
+				userId,
+				invitationId,
+				isCreator,
+				eventTitle: event.title,
+				userType: isCreator ? 'creator' : 'participant',
+			});
+
+			return {
+				success: true,
+			};
+		} catch (error: any) {
+			logger.error('Error in removeParticipationFromEvent', {
+				error: error.message,
+				eventId,
+				userId,
+				stack: error.stack,
+			});
+
+			return {
+				success: false,
+				error: OPERATION_ERRORS.FAILED_TO_DELETE,
+			};
 		}
 	}
 
@@ -842,139 +1160,6 @@ export class EventsService {
 		} else {
 			const lastField = fields.pop();
 			return `${fields.join(', ')}, and ${lastField}`;
-		}
-	}
-
-	private async handleCreatorDeletion(event: {
-		id: string;
-		title: string;
-		creatorId: string;
-		status: EventStatus;
-		deletedAtUtc: Date | null;
-	}): Promise<DeleteEventResponse> {
-		switch (event.status) {
-			case EventStatus.DRAFT:
-				await prisma.event.delete({ where: { id: event.id } });
-
-				logger.info('Event hard deleted (DRAFT)', {
-					eventId: event.id,
-					title: event.title,
-				});
-
-				return {
-					success: true,
-				};
-
-			case EventStatus.UPCOMING:
-				await prisma.event.update({
-					where: { id: event.id },
-					data: {
-						status: EventStatus.CANCELLED,
-						deletedAtUtc: getUtcNow(),
-					},
-				});
-
-				await this.sendEventCancellationNotifications(event.id, event.title);
-
-				logger.info('Event cancelled (UPCOMING)', {
-					eventId: event.id,
-					title: event.title,
-				});
-
-				return {
-					success: true,
-				};
-
-			case EventStatus.ACTIVE:
-				return {
-					success: false,
-					error: EVENT_ERRORS.CANNOT_DELETE_ONGOING,
-				};
-
-			case EventStatus.COMPLETED:
-			case EventStatus.CANCELLED:
-				// For completed events, cleanup user's photos before removing from gallery
-				if (event.status === EventStatus.COMPLETED) {
-					await this.cleanupUserPhotosFromCompletedEvent(event.creatorId, event.id);
-				}
-
-				await prisma.userEventRemoval.create({
-					data: {
-						userId: event.creatorId,
-						eventId: event.id,
-					},
-				});
-
-				logger.info('Event removed from creator gallery', {
-					eventId: event.id,
-					title: event.title,
-					status: event.status,
-				});
-
-				return {
-					success: true,
-				};
-
-			default:
-				return {
-					success: false,
-					error: EVENT_ERRORS.INVALID_STATUS_FOR_DELETION,
-				};
-		}
-	}
-
-	private async handleParticipantRemoval(
-		event: {
-			id: string;
-			title: string;
-			creatorId: string;
-			status: EventStatus;
-			deletedAtUtc: Date | null;
-		},
-		userId: string,
-	): Promise<DeleteEventResponse> {
-		switch (event.status) {
-			case EventStatus.UPCOMING:
-				return {
-					success: false,
-					error: EVENT_ERRORS.USE_REJECT_INVITATION,
-				};
-
-			case EventStatus.COMPLETED:
-				// Cleanup user's photos before removing from gallery
-				await this.cleanupUserPhotosFromCompletedEvent(userId, event.id);
-
-				await prisma.$transaction([
-					prisma.userEventRemoval.create({
-						data: { userId, eventId: event.id },
-					}),
-					prisma.photoPrompt.updateMany({
-						where: {
-							userId,
-							eventId: event.id,
-							deletedAtUtc: null,
-						},
-						data: {
-							deletedAtUtc: getUtcNow(),
-						},
-					}),
-				]);
-
-				logger.info('Event removed from participant gallery', {
-					eventId: event.id,
-					userId,
-					title: event.title,
-				});
-
-				return {
-					success: true,
-				};
-
-			default:
-				return {
-					success: false,
-					error: EVENT_ERRORS.CANNOT_REMOVE_EVENT,
-				};
 		}
 	}
 

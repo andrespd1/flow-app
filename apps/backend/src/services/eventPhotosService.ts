@@ -7,7 +7,7 @@ import type { GetEventPhotosResponse } from '@flow/shared/responses';
 export class EventPhotosService {
 	/**
 	 * Delete photos by IDs with permission validation
-	 * Uses hybrid approach: Cloudinary deletion first, then tries hard delete, falls back to soft delete
+	 * Cloudinary deletion first, then hard delete from database
 	 */
 	async deletePhotos(
 		photoIds: string[],
@@ -21,16 +21,15 @@ export class EventPhotosService {
 				};
 			}
 
-			logger.info('Starting hybrid photo deletion', { 
+			logger.info('Starting photo deletion', {
 				photoIds: photoIds.length,
 				requestingUserId,
 			});
 
 			// Step 1: Get photos with event details for permission validation
 			const photos = await prisma.eventPhoto.findMany({
-				where: { 
+				where: {
 					id: { in: photoIds },
-					isDeleted: false // Only consider non-deleted photos
 				},
 				include: {
 					event: {
@@ -44,7 +43,7 @@ export class EventPhotosService {
 			});
 
 			if (photos.length === 0) {
-				logger.warn('Photo deletion attempted but no active photos found', { 
+				logger.warn('Photo deletion attempted but no photos found', {
 					photoIds: photoIds.length,
 					requestingUserId,
 				});
@@ -74,17 +73,13 @@ export class EventPhotosService {
 			}
 
 			// Step 3: Delete from Cloudinary first (privacy priority)
-			const allUrls = photos.flatMap(photo => [
-				photo.frontImageUrl,
-				photo.backImageUrl,
-				photo.backThumbnailUrl,
-			]).filter(Boolean) as string[];
+			const allUrls = photos
+				.flatMap((photo) => [photo.frontImageUrl, photo.backImageUrl, photo.backThumbnailUrl])
+				.filter(Boolean) as string[];
 
 			if (allUrls.length > 0) {
 				try {
-					await Promise.all(
-						allUrls.map(url => deleteFromCloudinary(url))
-					);
+					await Promise.all(allUrls.map((url) => deleteFromCloudinary(url)));
 					logger.info('Cloudinary assets deleted successfully', {
 						requestingUserId,
 						deletedUrls: allUrls.length,
@@ -104,78 +99,36 @@ export class EventPhotosService {
 				}
 			}
 
-			// Step 4: Try hard delete from database first
-			let hardDeleteCount = 0;
-			let softDeleteCount = 0;
-
+			// Step 4: Hard delete from database
 			try {
 				const deleteResult = await prisma.eventPhoto.deleteMany({
-					where: { 
+					where: {
 						id: { in: photoIds },
-						isDeleted: false
 					},
 				});
-				hardDeleteCount = deleteResult.count;
-				
-				logger.info('Hard delete completed successfully', {
+
+				logger.info('Photos deleted successfully', {
 					requestingUserId,
-					hardDeleteCount,
-				});
-			} catch (hardDeleteError: any) {
-				logger.warn('Hard delete failed, attempting soft delete fallback', {
-					requestingUserId,
-					error: hardDeleteError.message,
+					deletedCount: deleteResult.count,
 				});
 
-				// Step 5: Fallback to soft delete (very unlikely to fail)
-				try {
-					const softDeleteResult = await prisma.eventPhoto.updateMany({
-						where: { 
-							id: { in: photoIds },
-							isDeleted: false
-						},
-						data: {
-							isDeleted: true,
-						},
-					});
-					softDeleteCount = softDeleteResult.count;
-					
-					logger.info('Soft delete fallback completed successfully', {
-						requestingUserId,
-						softDeleteCount,
-					});
-				} catch (softDeleteError: any) {
-					logger.error('Both hard and soft delete failed', {
-						requestingUserId,
-						hardDeleteError: hardDeleteError.message,
-						softDeleteError: softDeleteError.message,
-					});
-					
-					return {
-						success: false,
-						error: PHOTO_ERRORS.DATABASE_DELETE_FAILED,
-					};
-				}
+				return {
+					success: true,
+					deletedCount: deleteResult.count,
+				};
+			} catch (deleteError: any) {
+				logger.error('Database deletion failed', {
+					requestingUserId,
+					error: deleteError.message,
+				});
+
+				return {
+					success: false,
+					error: PHOTO_ERRORS.DATABASE_DELETE_FAILED,
+				};
 			}
-
-			const totalDeletedCount = hardDeleteCount + softDeleteCount;
-
-			logger.info('Hybrid photo deletion completed', {
-				requestingUserId,
-				requestedCount: photoIds.length,
-				foundCount: photos.length,
-				hardDeleteCount,
-				softDeleteCount,
-				totalDeletedCount,
-				cloudinaryUrls: allUrls.length,
-			});
-
-			return {
-				success: true,
-				deletedCount: totalDeletedCount,
-			};
 		} catch (error: any) {
-			logger.error('Error in hybrid photo deletion', {
+			logger.error('Error in photo deletion', {
 				error: error.message,
 				photoIds: photoIds.length,
 				requestingUserId,
@@ -192,12 +145,9 @@ export class EventPhotosService {
 	/**
 	 * Get all photos from an event with their prompts and user information
 	 */
-	async getEventPhotos(
-		eventId: string,
-		requestingUserId: string,
-	): Promise<GetEventPhotosResponse> {
+	async getEventPhotos(eventId: string, requestingUserId: string): Promise<GetEventPhotosResponse> {
 		try {
-			logger.info('Getting event photos', { 
+			logger.info('Getting event photos', {
 				eventId,
 				requestingUserId,
 			});
@@ -217,7 +167,7 @@ export class EventPhotosService {
 			});
 
 			if (!event) {
-				logger.warn('Event photos requested for non-existent event', { 
+				logger.warn('Event photos requested for non-existent event', {
 					eventId,
 					requestingUserId,
 				});
@@ -246,9 +196,8 @@ export class EventPhotosService {
 
 			// Get all active photos for the event with related data
 			const eventPhotos = await prisma.eventPhoto.findMany({
-				where: { 
+				where: {
 					eventId,
-					isDeleted: false, // Only get non-deleted photos
 				},
 				include: {
 					prompt: {
@@ -274,7 +223,7 @@ export class EventPhotosService {
 				],
 			});
 
-			const formattedPhotos = eventPhotos.map(photo => ({
+			const formattedPhotos = eventPhotos.map((photo) => ({
 				id: photo.id,
 				frontImageUrl: photo.frontImageUrl,
 				backImageUrl: photo.backImageUrl,
@@ -282,13 +231,15 @@ export class EventPhotosService {
 				isDualCamera: photo.isDualCamera,
 				takenAt: photo.takenAt.toISOString(),
 				createdAt: photo.createdAtUtc.toISOString(),
-				prompt: photo.prompt ? {
-					id: photo.prompt.id,
-					perspective: photo.prompt.perspective,
-					description: photo.prompt.description,
-					scheduledAt: photo.prompt.scheduledAt.toISOString(),
-					isDualCamera: photo.prompt.isDualCamera,
-				} : null,
+				prompt: photo.prompt
+					? {
+							id: photo.prompt.id,
+							perspective: photo.prompt.perspective,
+							description: photo.prompt.description,
+							scheduledAt: photo.prompt.scheduledAt.toISOString(),
+							isDualCamera: photo.prompt.isDualCamera,
+					  }
+					: null,
 				user: {
 					id: photo.user.id,
 					name: photo.user.name,

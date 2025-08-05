@@ -20,4 +20,12 @@ export const EVENT_ERRORS = {
 	LOCATION_COORDINATES_REQUIRED: 'Location coordinates are required',
 	TIMEZONE_REQUIRED: 'Timezone is required for creating the event',
 	NO_DATA_TO_UPDATE: 'There is no valid data to update the event',
+	ONLY_HOST_CAN_DELETE_EVENT: 'Only the host of the event can perform this action',
+	CANNOT_DELETE_CANCELLED: 'Cannot delete cancelled event',
+	CANNOT_DELETE_COMPLETED: 'Cannot delete completed events, there are still participants',
+	INVITATION_NOT_FOUND: 'Invitation not found or not eligible for removal',
+	PARTICIPATION_ALREADY_REMOVED: 'Participation has already been removed from this event',
+	CANNOT_REMOVE_FROM_UPCOMING: 'Cannot remove participation from upcoming events. Use reject invitation instead',
+	ONLY_COMPLETED_EVENTS_REMOVABLE: 'Can only remove participation from completed events',
+	CREATOR_MUST_REMOVE_PARTICIPATION_FIRST: 'Creator must remove their participation before deleting the event',
 } as const;

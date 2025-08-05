@@ -406,11 +406,12 @@ router.patch('/:eventId', authenticateToken, EventsController.updateEvent);
  * @swagger
  * /api/events/{eventId}:
  *   delete:
- *     summary: Delete or remove an event
+ *     summary: Delete an event (creators only)
  *     description: |
- *       For event creators: Soft deletes the event (preserves attendee data)
- *       For participants: Removes event from their gallery (hides from their view)
- *       Event data is preserved for other participants who haven't removed it
+ *       Delete an event as the creator:
+ *       - DRAFT/UPCOMING events: Deleted immediately with notifications
+ *       - COMPLETED events: Can only delete after removing own participation
+ *       - ACTIVE events: Cannot be deleted
  *     tags: [Events]
  *     security:
  *       - bearerAuth: []
@@ -420,11 +421,11 @@ router.patch('/:eventId', authenticateToken, EventsController.updateEvent);
  *         required: true
  *         schema:
  *           type: string
- *         description: The event ID to delete/remove
+ *         description: The event ID to delete
  *         example: evt_123456
  *     responses:
  *       200:
- *         description: Event deleted/removed successfully
+ *         description: Event deleted successfully
  *         content:
  *           application/json:
  *             schema:
@@ -433,17 +434,12 @@ router.patch('/:eventId', authenticateToken, EventsController.updateEvent);
  *                 success:
  *                   type: boolean
  *                   example: true
- *                 message:
- *                   type: string
- *                   example: "Event removed from your gallery"
- *                 isCreatorDeletion:
- *                   type: boolean
- *                   description: Whether this was a creator deletion vs participant removal
- *                   example: false
- *                 actionTaken:
- *                   type: string
- *                   enum: [deleted, cancelled, removed]
- *                   example: "removed"
+ *       400:
+ *         description: Cannot delete event (invalid state)
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
  *       401:
  *         description: Authentication required
  *         content:
@@ -451,7 +447,7 @@ router.patch('/:eventId', authenticateToken, EventsController.updateEvent);
  *             schema:
  *               $ref: '#/components/schemas/Error'
  *       403:
- *         description: Not authorized to delete/remove this event
+ *         description: Only event creator can delete events
  *         content:
  *           application/json:
  *             schema:
@@ -462,7 +458,79 @@ router.patch('/:eventId', authenticateToken, EventsController.updateEvent);
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/Error'
+ *       409:
+ *         description: Cannot delete ongoing event or creator must remove participation first
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
  */
 router.delete('/:eventId', authenticateToken, EventsController.deleteEvent);
+
+/**
+ * @swagger
+ * /api/events/{eventId}/remove-participation:
+ *   delete:
+ *     summary: Remove participation from a completed event
+ *     description: |
+ *       Remove your participation from a completed event:
+ *       - Works for both creators and participants
+ *       - Only allowed for COMPLETED events
+ *       - Cleans up your photos and prompts
+ *       - For creators: Required step before deleting the event
+ *     tags: [Events]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: eventId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: The event ID to remove participation from
+ *         example: evt_123456
+ *     responses:
+ *       200:
+ *         description: Participation removed successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *       400:
+ *         description: Invalid request
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       401:
+ *         description: Authentication required
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       404:
+ *         description: Event not found or no invitation found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       409:
+ *         description: Participation already removed
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       422:
+ *         description: Cannot remove participation from upcoming events (use reject invitation instead)
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+router.delete('/:eventId/remove-participation', authenticateToken, EventsController.removeParticipationFromEvent);
 
 export default router;

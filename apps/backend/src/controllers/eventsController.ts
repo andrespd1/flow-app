@@ -221,6 +221,9 @@ export class EventsController {
 		}
 	}
 
+	/**
+	 * Delete an event as creator (DRAFT/UPCOMING events directly, COMPLETED events after removing participation)
+	 */
 	static async deleteEvent(
 		req: AuthenticatedRequest,
 		res: Response,
@@ -245,7 +248,7 @@ export class EventsController {
 				return;
 			}
 
-			const result = await eventsService.deleteOrRemoveEvent(
+			const result = await eventsService.deleteEvent(
 				eventId,
 				req.user.userId,
 			);
@@ -258,6 +261,58 @@ export class EventsController {
 					statusCode = 404;
 				} else if (result.error?.includes('not authorized')) {
 					statusCode = 403;
+				} else if (result.error?.includes('ongoing')) {
+					statusCode = 409; // Conflict
+				}
+				res.status(statusCode).json(result);
+			}
+		} catch (error) {
+			next(error);
+		}
+	}
+
+	/**
+	 * Remove participation from a completed event (works for both creators and participants)
+	 */
+	static async removeParticipationFromEvent(
+		req: AuthenticatedRequest,
+		res: Response,
+		next: NextFunction,
+	): Promise<void> {
+		try {
+			const { eventId } = req.params;
+
+			if (!req.user) {
+				res.status(401).json({
+					success: false,
+					error: AUTH_ERRORS.USER_NOT_AUTHENTICATED,
+				});
+				return;
+			}
+
+			if (!eventId) {
+				res.status(400).json({
+					success: false,
+					error: VALIDATION_ERRORS.EVENT_ID_REQUIRED,
+				});
+				return;
+			}
+
+			const result = await eventsService.removeParticipationFromEvent(
+				eventId,
+				req.user.userId,
+			);
+
+			if (result.success) {
+				res.status(200).json(result);
+			} else {
+				let statusCode = 400;
+				if (result.error?.includes('not found')) {
+					statusCode = 404;
+				} else if (result.error?.includes('already removed')) {
+					statusCode = 409; // Conflict
+				} else if (result.error?.includes('upcoming events')) {
+					statusCode = 422; // Unprocessable Entity
 				}
 				res.status(statusCode).json(result);
 			}

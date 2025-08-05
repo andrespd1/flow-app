@@ -9,7 +9,6 @@ export interface EventPhoto {
 	frontThumbnailUrl: string | null;
 	backThumbnailUrl: string;
 	isDualCamera: boolean;
-	isDeleted: boolean;
 	takenAt: string;
 	timezone: string;
 	createdAtUtc: string;
