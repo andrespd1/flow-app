@@ -10,7 +10,7 @@ import {
 	UpdatePhoneRequestBody,
 } from '@flow/shared/requests';
 import { OTPChannel } from '@flow/shared/enums';
-import { AUTH_ERRORS, VALIDATION_ERRORS } from '@constants/messages';
+import { AUTH_ERRORS, VALIDATION_ERRORS, OPERATION_ERRORS } from '@constants/messages';
 
 export class AuthController {
 	static async sendOTP(
@@ -238,6 +238,56 @@ export class AuthController {
 			}
 		} catch (error) {
 			next(error);
+		}
+	}
+
+	static async logout(
+		req: AuthenticatedRequest,
+		res: Response,
+		next: NextFunction,
+	): Promise<void> {
+		try {
+			if (!req.user) {
+				res.status(401).json({
+					success: false,
+					error: AUTH_ERRORS.USER_NOT_AUTHENTICATED,
+				});
+				return;
+			}
+
+			// Extract token from Authorization header
+			const authHeader = req.headers['authorization'];
+			const token = authHeader?.split(' ')[1];
+
+			if (!token) {
+				res.status(400).json({
+					success: false,
+					error: AUTH_ERRORS.TOKEN_REQUIRED,
+				});
+				return;
+			}
+
+			logger.debug('Logout request received', {
+				userId: req.user.userId,
+			});
+
+			const result = await authService.logout(req.user.userId, token);
+
+			if (result.success) {
+				res.status(200).json(result);
+			} else {
+				res.status(400).json(result);
+			}
+		} catch (error: any) {
+			logger.error('Error in logout controller', {
+				error: error.message,
+				userId: req.user?.userId,
+			});
+			
+			res.status(500).json({
+				success: false,
+				error: OPERATION_ERRORS.INTERNAL_SERVER_ERROR,
+			});
 		}
 	}
 

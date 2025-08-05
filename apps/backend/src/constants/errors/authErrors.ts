@@ -16,4 +16,5 @@ export const AUTH_ERRORS = {
 	ACCOUNT_ALREADY_DELETED: 'Account is already deleted',
 	ACCOUNT_DELETED: 'Account has been deleted',
 	INVALID_CHANNEL: 'Invalid channel. Must be sms, call, or whatsapp',
+	TOKEN_REVOKED: 'Token has been revoked',
 } as const;

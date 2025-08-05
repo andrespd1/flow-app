@@ -39,6 +39,24 @@ export const authenticateToken = async (
 			phoneNumber: string;
 		};
 
+		// Check if token is blacklisted
+		const blacklistedToken = await prisma.blacklistedToken.findUnique({
+			where: { token },
+			select: { id: true },
+		});
+
+		if (blacklistedToken) {
+			logger.info('Blacklisted token attempted to authenticate', {
+				userId: decoded.userId,
+				tokenId: blacklistedToken.id,
+			});
+			res.status(401).json({
+				success: false,
+				error: AUTH_ERRORS.TOKEN_REVOKED,
+			});
+			return;
+		}
+
 		// Check if user exists and is not deleted
 		const user = await prisma.user.findUnique({
 			where: { id: decoded.userId },

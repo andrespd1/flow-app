@@ -2,16 +2,13 @@ import jwt from 'jsonwebtoken';
 import { prisma } from '@config/db-client';
 import logger from '@config/logger';
 import { sendOTP, validateOTP } from '@config/twilio-verifier';
-import {
-	validatePhoneNumber,
-	validateLanguageCode,
-	getUtcNow,
-} from '@utilities';
+import { validatePhoneNumber, validateLanguageCode, getUtcNow } from '@utilities';
 import type {
 	SimpleResponse,
 	VerifyOTPResponse,
 	CompleteProfileResponse,
 	UpdatePhoneResponse,
+	LogoutResponse,
 } from '@flow/shared/responses';
 import type { OTPChannel } from '@flow/shared/enums';
 import {
@@ -31,10 +28,7 @@ if (!JWT_SECRET) {
 }
 
 export class AuthService {
-	async sendOTP(
-		phoneNumber: string,
-		channel: OTPChannel,
-	): Promise<SimpleResponse> {
+	async sendOTP(phoneNumber: string, channel: OTPChannel): Promise<SimpleResponse> {
 		try {
 			// Validate phone number format
 			const validation = validatePhoneNumber(phoneNumber);
@@ -92,10 +86,7 @@ export class AuthService {
 		}
 	}
 
-	async verifyOTP(
-		phoneNumber: string,
-		code: string,
-	): Promise<VerifyOTPResponse> {
+	async verifyOTP(phoneNumber: string, code: string): Promise<VerifyOTPResponse> {
 		try {
 			// Validate phone number format
 			const validation = validatePhoneNumber(phoneNumber);
@@ -322,10 +313,7 @@ export class AuthService {
 		}
 	}
 
-	async acceptTerms(
-		userId: string,
-		termsVersion: string,
-	): Promise<SimpleResponse> {
+	async acceptTerms(userId: string, termsVersion: string): Promise<SimpleResponse> {
 		try {
 			// Validate terms version
 			if (!termsVersion?.trim()) {
@@ -388,11 +376,7 @@ export class AuthService {
 		}
 	}
 
-	async updatePhone(
-		userId: string,
-		newPhoneNumber: string,
-		code: string,
-	): Promise<UpdatePhoneResponse> {
+	async updatePhone(userId: string, newPhoneNumber: string, code: string): Promise<UpdatePhoneResponse> {
 		try {
 			// Validate new phone number format
 			const validation = validatePhoneNumber(newPhoneNumber);
@@ -512,6 +496,94 @@ export class AuthService {
 				error: error.message,
 				userId,
 				newPhoneNumber: newPhoneNumber.replace(/\d(?=\d{4})/g, '*'),
+			});
+
+			return {
+				success: false,
+				error: OPERATION_ERRORS.INTERNAL_SERVER_ERROR,
+			};
+		}
+	}
+
+	async logout(userId: string, token: string): Promise<LogoutResponse> {
+		try {
+			// Validate inputs
+			if (!userId || !token) {
+				return {
+					success: false,
+					error: VALIDATION_ERRORS.REQUIRED_FIELD_MISSING,
+				};
+			}
+
+			// Check if user exists and is not deleted
+			const user = await prisma.user.findUnique({
+				where: { id: userId },
+				select: { id: true, deletedAtUtc: true },
+			});
+
+			if (!user) {
+				return {
+					success: false,
+					error: USER_ERRORS.NOT_FOUND,
+				};
+			}
+
+			if (user.deletedAtUtc) {
+				return {
+					success: false,
+					error: USER_ERRORS.ACCOUNT_DELETED,
+				};
+			}
+
+			// Decode token to get expiration
+			const decoded = jwt.decode(token) as any;
+			if (!decoded?.exp) {
+				return {
+					success: false,
+					error: AUTH_ERRORS.TOKEN_INVALID,
+				};
+			}
+
+			// Check if token is already blacklisted
+			const existingBlacklist = await prisma.blacklistedToken.findUnique({
+				where: { token },
+			});
+
+			if (existingBlacklist) {
+				// Token already blacklisted, but return success (idempotent)
+				logger.info('Token already blacklisted', {
+					userId,
+					tokenId: existingBlacklist.id,
+				});
+				return {
+					success: true,
+					message: 'Successfully logged out',
+				};
+			}
+
+			// Add token to blacklist
+			await prisma.blacklistedToken.create({
+				data: {
+					token,
+					userId,
+					expiresAtUtc: new Date(decoded.exp * 1000), // JWT exp is in seconds
+					reason: 'logout',
+				},
+			});
+
+			logger.info('Token blacklisted successfully', {
+				userId,
+				reason: 'logout',
+			});
+
+			return {
+				success: true,
+				message: 'Successfully logged out',
+			};
+		} catch (error: any) {
+			logger.error('Error in logout service', {
+				error: error.message,
+				userId,
 			});
 
 			return {

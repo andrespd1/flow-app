@@ -4,6 +4,7 @@ import { prisma } from '@config/db-client';
 import logger from '@config/logger';
 import { photoPromptsService } from './photoPromptsService';
 import { pushNotificationService } from './pushNotificationService';
+import { cleanupExpiredBlacklistedTokens, getBlacklistedTokenStats } from '@utilities';
 
 export class CronJobService {
 	private readonly jobs: Map<string, cron.ScheduledTask> = new Map();
@@ -35,11 +36,25 @@ export class CronJobService {
 			},
 		);
 
+		// Token cleanup job - runs daily at 2:00 AM UTC
+		const tokenCleanupJob = cron.schedule(
+			'0 2 * * *',
+			async () => {
+				await this.runTokenCleanupJob();
+			},
+			{
+				scheduled: true,
+				timezone: 'UTC',
+			},
+		);
+
 		this.jobs.set('photo-prompt-generation', promptGenerationJob);
 		this.jobs.set('notification-sender', notificationSenderJob);
+		this.jobs.set('token-cleanup', tokenCleanupJob);
 		
 		logger.info('Photo prompt generation cron job initialized');
 		logger.info('Notification sender cron job initialized');
+		logger.info('Token cleanup cron job initialized (daily at 2:00 AM UTC)');
 	}
 
 	private async runPhotoPromptGenerationJob() {
@@ -222,6 +237,58 @@ export class CronJobService {
 		}
 	}
 
+	private async runTokenCleanupJob() {
+		logger.info('Starting token cleanup job');
+
+		try {
+			// Get stats before cleanup for comparison
+			const statsBefore = await getBlacklistedTokenStats();
+			
+			if (statsBefore.success) {
+				logger.info('Blacklisted token stats before cleanup', {
+					total: statsBefore.total,
+					expired: statsBefore.expired,
+					active: statsBefore.active,
+					oldestExpiry: statsBefore.oldestExpiry,
+				});
+			}
+
+			// Perform the cleanup
+			const cleanupResult = await cleanupExpiredBlacklistedTokens();
+
+			if (cleanupResult.success) {
+				logger.info('Token cleanup job completed successfully', {
+					deletedCount: cleanupResult.deletedCount,
+				});
+
+				// Get stats after cleanup if we deleted some tokens
+				if (cleanupResult.deletedCount > 0) {
+					const statsAfter = await getBlacklistedTokenStats();
+					
+					if (statsAfter.success) {
+						logger.info('Blacklisted token stats after cleanup', {
+							total: statsAfter.total,
+							expired: statsAfter.expired,
+							active: statsAfter.active,
+							oldestExpiry: statsAfter.oldestExpiry,
+						});
+					}
+				} else {
+					logger.debug('No expired tokens to clean up');
+				}
+			} else {
+				logger.error('Token cleanup job failed', {
+					error: cleanupResult.error,
+				});
+			}
+
+		} catch (error: any) {
+			logger.error('Error in token cleanup job', {
+				error: error.message,
+			});
+		}
+	}
+
 	stopAllJobs() {
 		logger.info('Stopping all cron jobs');
 		this.jobs.forEach((job, name) => {
@@ -279,6 +346,11 @@ export class CronJobService {
 	async triggerNotificationSender() {
 		logger.info('Manually triggering notification sender job');
 		await this.runNotificationSenderJob();
+	}
+
+	async triggerTokenCleanup() {
+		logger.info('Manually triggering token cleanup job');
+		await this.runTokenCleanupJob();
 	}
 }
 

@@ -1,4 +1,4 @@
-import { BaseResponse } from './base.responses';
+import { BaseResponse, SimpleResponse } from './base.responses';
 import { User } from '../entities/';
 
 type UserBasicData = Pick<
@@ -19,4 +19,8 @@ export interface CompleteProfileResponse extends BaseResponse {
 export interface UpdatePhoneResponse extends BaseResponse {
 	token?: string;
 	user?: UserBasicData;
+}
+
+export interface LogoutResponse extends SimpleResponse {
+	// Inherits success, message, and error from SimpleResponse
 }
