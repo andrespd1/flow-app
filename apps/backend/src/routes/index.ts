@@ -16,7 +16,7 @@ router.use('/photo-prompts', photoPromptsRoutes);
 router.use('/events', eventsRoutes);
 router.use('/invitations', invitationsRoutes);
 router.use('/event-photos', eventPhotosRoutes);
-router.use('/push-notifications', pushNotifcationsRoutes);
+router.use('/notifications', pushNotifcationsRoutes);
 
 /**
  * @swagger

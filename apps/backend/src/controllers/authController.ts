@@ -124,6 +124,16 @@ export class AuthController {
 				return;
 			}
 
+			if (!timezone) {
+				res.status(400).json({
+					success: false,
+					error: VALIDATION_ERRORS.TIMEZONE_REQUIRED,
+				});
+				return;
+			}
+
+			
+
 			const result = await authService.completeProfile(
 				req.user.userId,
 				name,

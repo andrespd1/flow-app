@@ -10,6 +10,7 @@ export const VALIDATION_ERRORS = {
 	INVITATION_ID_REQUIRED: 'Invitation ID is required',
 	NAME_REQUIRED: 'Name is required',
 	LANGUAGE_REQUIRED: 'Language is required',
+	TIMEZONE_REQUIRED: 'Timezone is required',
 	INVALID_DATE_FORMAT: 'Invalid date format',
 	INVALID_START_DATE_FORMAT: 'Invalid start date format',
 	INVALID_END_DATE_FORMAT: 'Invalid end date format',
@@ -39,4 +40,5 @@ export const VALIDATION_ERRORS = {
 		'Location coordinates can not be updated if location name is not updated too',
 	LOCATION_NAME_NOT_EMPTY: 'The location name can not be empty',
 	BOTH_COORDINATES_REQUIRED_TO_UPDATE: 'Both latitude and longitude are required to update location',
+	INVALID_LIMIT: 'Limit must be between 1 and 100',
 } as const;

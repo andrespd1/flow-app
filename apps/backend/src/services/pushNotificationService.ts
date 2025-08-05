@@ -3,7 +3,9 @@ import { DateTime } from 'luxon';
 import { prisma } from '@config/db-client';
 import logger from '@config/logger';
 import { getUtcNow } from '@utilities';
-import { NOTIFICATION_ERRORS, USER_ERRORS } from '@constants/messages';
+import { NOTIFICATION_ERRORS, USER_ERRORS, VALIDATION_ERRORS } from '@constants/messages';
+import type { GetNotificationsResponse } from '@flow/shared/responses';
+import { NotificationType } from '@flow/shared/enums';
 
 export class PushNotificationService {
 	private readonly expo: Expo;
@@ -91,6 +93,192 @@ export class PushNotificationService {
 		}
 	}
 
+	// Method to manually send a notification (for testing)
+	async sendNotification(
+		userId: string,
+		title: string,
+		body: string,
+		data?: any,
+	): Promise<{ success: boolean; error?: string }> {
+		try {
+			const user = await prisma.user.findUnique({
+				where: { id: userId },
+				include: {
+					pushTokens: {
+						where: { active: true },
+					},
+				},
+			});
+
+			if (!user) {
+				return { success: false, error: USER_ERRORS.NOT_FOUND };
+			}
+
+			// Create notification record
+			const notification = await prisma.notification.create({
+				data: {
+					userId,
+					type: 'PHOTO_PROMPT', // You might want to add more types
+					title,
+					body,
+					data,
+					scheduledForUtc: DateTime.utc().toJSDate(), // Send immediately (UTC)
+				},
+			});
+
+			// Send immediately
+			const result = await this.sendNotificationToUser({
+				...notification,
+				user,
+			});
+
+			return result;
+		} catch (error: any) {
+			logger.error('Error in sendNotification', {
+				error: error.message,
+				userId,
+			});
+
+			return {
+				success: false,
+				error: error.message,
+			};
+		}
+	}
+
+	async getNotifications(
+		userId: string,
+		cursor?: string,
+		limit: number = 20,
+	): Promise<GetNotificationsResponse> {
+		try {
+			// Validate limit
+			if (limit < 1 || limit > 100) {
+				return {
+					success: false,
+					error: VALIDATION_ERRORS.INVALID_LIMIT,
+				};
+			}
+
+			// Check if user exists and is not deleted
+			const user = await prisma.user.findUnique({
+				where: { id: userId },
+				select: { id: true, deletedAtUtc: true },
+			});
+
+			if (!user) {
+				return {
+					success: false,
+					error: USER_ERRORS.NOT_FOUND,
+				};
+			}
+
+			if (user.deletedAtUtc) {
+				return {
+					success: false,
+					error: USER_ERRORS.ACCOUNT_DELETED,
+				};
+			}
+
+			// Build cursor condition
+			const whereCondition: any = {
+				userId,
+			};
+
+			if (cursor) {
+				// Cursor is the createdAtUtc timestamp
+				// For "most recent first" pagination, we want notifications created before the cursor
+				whereCondition.createdAtUtc = {
+					lt: new Date(cursor),
+				};
+			}
+
+			// Fetch notifications with cursor-based pagination
+			const notifications = await prisma.notification.findMany({
+				where: whereCondition,
+				orderBy: {
+					createdAtUtc: 'desc', // Most recent first
+				},
+				take: limit + 1, // Fetch one extra to determine if there's a next page
+				include: {
+					event: {
+						select: {
+							id: true,
+							title: true,
+						},
+					},
+				},
+			});
+
+			// Determine if there are more notifications
+			const hasNext = notifications.length > limit;
+			const hasMore = hasNext;
+
+			// Remove the extra notification if present
+			const actualNotifications = hasNext ? notifications.slice(0, limit) : notifications;
+
+			// Generate next cursor from the last notification
+			const nextCursor = actualNotifications.length > 0 && hasMore 
+				? actualNotifications[actualNotifications.length - 1].createdAtUtc.toISOString()
+				: undefined;
+
+			// Generate previous cursor from the first notification  
+			const prevCursor = cursor && actualNotifications.length > 0
+				? actualNotifications[0].createdAtUtc.toISOString()
+				: undefined;
+
+			// Transform notifications to match the shared entity interface
+			const transformedNotifications = actualNotifications.map((notification) => ({
+				id: notification.id,
+				userId: notification.userId,
+				eventId: notification.eventId,
+				type: notification.type as NotificationType,
+				title: notification.title,
+				body: notification.body,
+				data: notification.data,
+				scheduledForUtc: notification.scheduledForUtc?.toISOString() || null,
+				sentAtUtc: notification.sentAtUtc?.toISOString() || null,
+				readAtUtc: notification.readAtUtc?.toISOString() || null,
+				createdAtUtc: notification.createdAtUtc.toISOString(),
+			}));
+
+			logger.info('Retrieved notifications for user', {
+				userId,
+				count: transformedNotifications.length,
+				hasNext: hasMore,
+				cursor,
+			});
+
+			return {
+				success: true,
+				notifications: transformedNotifications,
+				pagination: {
+					limit,
+					nextCursor,
+					prevCursor,
+					hasNext: hasMore,
+					hasPrev: !!cursor,
+				},
+			};
+		} catch (error: any) {
+			logger.error('Error in getNotifications service', {
+				error: error.message,
+				userId,
+				cursor,
+				limit,
+			});
+
+			return {
+				success: false,
+				error: NOTIFICATION_ERRORS.FAILED_TO_FETCH,
+			};
+		}
+	}
+
+	// ================================================
+	// PRIVATE METHODS / HELPERS
+	// ================================================
+
 	private async sendNotificationToUser(notification: any): Promise<{
 		success: boolean;
 		error?: string;
@@ -161,9 +349,7 @@ export class PushNotificationService {
 				if (ticket.status === 'error') {
 					const errorTicket = ticket;
 					hasErrors = true;
-					ticketErrors.push(
-						`Token ${validTokens[index]}: ${errorTicket.message}`,
-					);
+					ticketErrors.push(`Token ${validTokens[index]}: ${errorTicket.message}`);
 					logger.error('Push notification error', {
 						notificationId: notification.id,
 						token: validTokens[index],
@@ -202,59 +388,6 @@ export class PushNotificationService {
 				notificationId: notification.id,
 				userId: notification.user.id,
 				error: error.message,
-			});
-
-			return {
-				success: false,
-				error: error.message,
-			};
-		}
-	}
-
-	// Method to manually send a notification (for testing)
-	async sendNotification(
-		userId: string,
-		title: string,
-		body: string,
-		data?: any,
-	): Promise<{ success: boolean; error?: string }> {
-		try {
-			const user = await prisma.user.findUnique({
-				where: { id: userId },
-				include: {
-					pushTokens: {
-						where: { active: true },
-					},
-				},
-			});
-
-			if (!user) {
-				return { success: false, error: USER_ERRORS.NOT_FOUND };
-			}
-
-			// Create notification record
-			const notification = await prisma.notification.create({
-				data: {
-					userId,
-					type: 'PHOTO_PROMPT', // You might want to add more types
-					title,
-					body,
-					data,
-					scheduledForUtc: DateTime.utc().toJSDate(), // Send immediately (UTC)
-				},
-			});
-
-			// Send immediately
-			const result = await this.sendNotificationToUser({
-				...notification,
-				user,
-			});
-
-			return result;
-		} catch (error: any) {
-			logger.error('Error in sendNotification', {
-				error: error.message,
-				userId,
 			});
 
 			return {

@@ -1,7 +1,9 @@
-import { Request, Response } from 'express';
+import { Request, Response, NextFunction } from 'express';
 import { pushNotificationService } from '@services/pushNotificationService';
 import logger from '@config/logger';
-import { OPERATION_ERRORS } from '@src/constants/messages';
+import { OPERATION_ERRORS, AUTH_ERRORS, VALIDATION_ERRORS } from '@constants/messages';
+import type { AuthenticatedRequest } from '@middleware/authMiddleware';
+import type { GetNotificationsRequestQuery } from '@flow/shared/requests';
 
 interface SendTestNotificationRequest {
 	userId: string;
@@ -53,6 +55,62 @@ export class PushNotificationController {
 		} catch (error: any) {
 			logger.error('Error in sendTestNotification', {
 				error: error.message,
+			});
+			
+			res.status(500).json({
+				success: false,
+				error: OPERATION_ERRORS.INTERNAL_SERVER_ERROR,
+			});
+		}
+	}
+
+	static async getNotifications(
+		req: AuthenticatedRequest,
+		res: Response,
+		next: NextFunction,
+	): Promise<void> {
+		try {
+			if (!req.user) {
+				res.status(401).json({
+					success: false,
+					error: AUTH_ERRORS.USER_NOT_AUTHENTICATED,
+				});
+				return;
+			}
+
+			const { cursor, limit } = req.query as GetNotificationsRequestQuery;
+			const parsedLimit = limit ? parseInt(limit.toString(), 10) : 20;
+
+			// Validate limit if provided
+			if (limit && (isNaN(parsedLimit) || parsedLimit < 1 || parsedLimit > 100)) {
+				res.status(400).json({
+					success: false,
+					error: VALIDATION_ERRORS.INVALID_LIMIT,
+				});
+				return;
+			}
+
+			logger.debug('Get notifications request received', {
+				userId: req.user.userId,
+				cursor,
+				limit: parsedLimit,
+			});
+
+			const result = await pushNotificationService.getNotifications(
+				req.user.userId,
+				cursor,
+				parsedLimit,
+			);
+
+			if (result.success) {
+				res.status(200).json(result);
+			} else {
+				res.status(400).json(result);
+			}
+		} catch (error: any) {
+			logger.error('Error in getNotifications controller', {
+				error: error.message,
+				userId: req.user?.userId,
 			});
 			
 			res.status(500).json({

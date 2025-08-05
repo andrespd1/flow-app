@@ -20,7 +20,7 @@ export enum InvitationStatus {
 
 export enum NotificationType {
 	EVENT_UPDATES = 'EVENT_UPDATES',
-	PHOTO_PROMPTS = 'PHOTO_PROMPTS',
+	PHOTO_PROMPT = 'PHOTO_PROMPT',
 	INVITATIONS = 'INVITATIONS',
 }
 
