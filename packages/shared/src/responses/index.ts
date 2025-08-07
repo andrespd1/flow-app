@@ -6,3 +6,4 @@ export * from './event-photo.responses';
 export * from './user.responses';
 export * from './invitation.responses';
 export * from './notification.responses';
+export * from './notification-settings.responses';

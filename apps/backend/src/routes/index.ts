@@ -7,6 +7,7 @@ import eventsRoutes from './eventsRoute';
 import invitationsRoutes from './invitationsRoute';
 import eventPhotosRoutes from './eventPhotosRoute';
 import pushNotifcationsRoutes from './pushNotificationRoute';
+import notificationSettingsRoutes from './notificationSettingsRoutes';
 
 const router = Router();
 
@@ -17,6 +18,7 @@ router.use('/events', eventsRoutes);
 router.use('/invitations', invitationsRoutes);
 router.use('/event-photos', eventPhotosRoutes);
 router.use('/notifications', pushNotifcationsRoutes);
+router.use('/notification-settings', notificationSettingsRoutes);
 
 /**
  * @swagger

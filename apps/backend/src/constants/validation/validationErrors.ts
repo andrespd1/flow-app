@@ -41,4 +41,6 @@ export const VALIDATION_ERRORS = {
 	LOCATION_NAME_NOT_EMPTY: 'The location name can not be empty',
 	BOTH_COORDINATES_REQUIRED_TO_UPDATE: 'Both latitude and longitude are required to update location',
 	INVALID_LIMIT: 'Limit must be between 1 and 100',
+	INVALID_NOTIFICATION_TYPE: 'Invalid notification type provided',
+	BOOLEAN_REQUIRED: 'Value must be a boolean',
 } as const;

@@ -4,7 +4,9 @@ import { prisma } from '@config/db-client';
 import logger from '@config/logger';
 import { photoPromptsService } from './photoPromptsService';
 import { pushNotificationService } from './pushNotificationService';
+import { notificationSettingsService } from './notificationSettingsService';
 import { cleanupExpiredBlacklistedTokens, getBlacklistedTokenStats } from '@utilities';
+import { NotificationType } from '@flow/shared/enums';
 
 export class CronJobService {
 	private readonly jobs: Map<string, cron.ScheduledTask> = new Map();
@@ -311,17 +313,86 @@ export class CronJobService {
 		logger.info('Starting notification sender job');
 
 		try {
-			const result = await pushNotificationService.sendScheduledNotifications();
+			// Get notifications that should be sent now
+			const now = DateTime.utc().toJSDate();
+			const notificationsToSend = await prisma.notification.findMany({
+				where: {
+					scheduledForUtc: {
+						lte: now,
+					},
+					sentAtUtc: null,
+				},
+				include: {
+					user: {
+						select: {
+							id: true,
+							deletedAtUtc: true,
+						},
+					},
+				},
+			});
 
-			if (result.totalNotifications === 0) {
-				logger.debug('No notifications to send');
+			if (notificationsToSend.length === 0) {
+				logger.debug('No scheduled notifications to send');
 				return;
 			}
+
+			// Filter notifications based on user settings
+			const filteredNotifications = [];
+			let filteredCount = 0;
+
+			for (const notification of notificationsToSend) {
+				// Skip notifications for deleted users
+				if (notification.user.deletedAtUtc) {
+					filteredCount++;
+					continue;
+				}
+
+				// Check if notification type is enabled for this user
+				const isEnabled = await notificationSettingsService.isNotificationEnabled(
+					notification.userId,
+					notification.type as NotificationType,
+				);
+
+				if (isEnabled) {
+					filteredNotifications.push(notification);
+				} else {
+					filteredCount++;
+					logger.debug('Notification filtered due to user settings', {
+						notificationId: notification.id,
+						userId: notification.userId,
+						type: notification.type,
+					});
+
+					// Mark filtered notifications as sent to prevent retry
+					await prisma.notification.update({
+						where: { id: notification.id },
+						data: { sentAtUtc: now },
+					});
+				}
+			}
+
+			if (filteredCount > 0) {
+				logger.info('Filtered notifications based on user settings', {
+					totalNotifications: notificationsToSend.length,
+					filteredCount,
+					remainingToSend: filteredNotifications.length,
+				});
+			}
+
+			if (filteredNotifications.length === 0) {
+				logger.debug('No notifications remaining to send after filtering');
+				return;
+			}
+
+			// Send the filtered notifications using the existing service
+			const result = await pushNotificationService.sendScheduledNotifications();
 
 			logger.info('Notification sender job completed', {
 				totalNotifications: result.totalNotifications,
 				successCount: result.successCount,
 				errorCount: result.errorCount,
+				filteredBySettings: filteredCount,
 			});
 
 			if (result.errors.length > 0) {
