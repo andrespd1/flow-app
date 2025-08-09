@@ -237,4 +237,52 @@ export class InvitationsController {
 			next(error);
 		}
 	}
+
+	static async revokeInvitation(
+		req: AuthenticatedRequest,
+		res: Response,
+		next: NextFunction,
+	): Promise<void> {
+		try {
+			const { invitationId } = req.params;
+			const userId = req.user?.userId;
+
+			if (!userId) {
+				res.status(401).json({
+					success: false,
+					error: AUTH_ERRORS.USER_NOT_AUTHENTICATED,
+				});
+				return;
+			}
+
+			if (!invitationId) {
+				res.status(400).json({
+					success: false,
+					error: VALIDATION_ERRORS.INVITATION_ID_REQUIRED,
+				});
+				return;
+			}
+
+			const result = await invitationsService.revokeInvitation(
+				invitationId,
+				userId,
+			);
+
+			if (result.success) {
+				res.status(200).json(result);
+			} else {
+				let statusCode = 400;
+				if (result.error?.includes('not found')) {
+					statusCode = 404;
+				} else if (result.error?.includes('not authorized') || result.error?.includes('Only the event creator')) {
+					statusCode = 403;
+				} else if (result.error?.includes('already revoked') || result.error?.includes('accepted')) {
+					statusCode = 409; // Conflict
+				}
+				res.status(statusCode).json(result);
+			}
+		} catch (error) {
+			next(error);
+		}
+	}
 }

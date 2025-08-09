@@ -26,3 +26,10 @@ export interface ResendInvitationResponse extends BaseResponse {
 		lastAttemptSentAtUtc: string;
 	};
 }
+
+export interface RevokeInvitationResponse extends BaseResponse {
+	invitation?: {
+		id: string;
+		revokedAtUtc: string;
+	};
+}

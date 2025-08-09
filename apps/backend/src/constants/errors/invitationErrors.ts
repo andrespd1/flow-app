@@ -18,4 +18,7 @@ export const INVITATION_ERRORS = {
 	MAX_ATTEMPTS_REACHED: 'Maximum resend attempts reached (3 attempts)',
 	TOO_SOON_TO_RESEND: 'Cannot resend invitation. Please wait at least 15 minutes between attempts',
 	ALREADY_RESPONDED: 'Cannot resend invitation that has already been accepted or declined',
+	ALREADY_REVOKED: 'Invitation has already been revoked',
+	CANNOT_REVOKE_ACCEPTED: 'Cannot revoke invitation that has been accepted',
+	CANNOT_REVOKE_PAST_EVENT: 'Cannot revoke invitation for past events',
 } as const;

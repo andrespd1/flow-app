@@ -6,6 +6,7 @@ import type {
 	GetInvitationsResponse,
 	SendInvitationsResponse,
 	ResendInvitationResponse,
+	RevokeInvitationResponse,
 } from '@flow/shared/responses';
 import { calculatePagination, getUtcNow, validatePhoneNumber, convertToUtc } from '@utilities';
 import { INVITATION_ERRORS, OPERATION_ERRORS, USER_ERRORS } from '@constants/messages';
@@ -952,6 +953,176 @@ export class InvitationsService {
 			return {
 				success: false,
 				error: OPERATION_ERRORS.FAILED_TO_SEND,
+			};
+		}
+	}
+
+	async revokeInvitation(invitationId: string, userId: string): Promise<RevokeInvitationResponse> {
+		try {
+			logger.info('Revoke invitation initiated', {
+				invitationId,
+				userId,
+			});
+
+			// Find the invitation with event details
+			const invitation = await prisma.invitation.findUnique({
+				where: { id: invitationId },
+				include: {
+					event: {
+						select: {
+							id: true,
+							title: true,
+							startDate: true,
+							timezone: true,
+							creatorId: true,
+							status: true,
+							deletedAtUtc: true,
+						},
+					},
+					invitedUser: {
+						select: {
+							id: true,
+							name: true,
+						},
+					},
+				},
+			});
+
+			if (!invitation) {
+				logger.warn('Revoke attempted on non-existent invitation', {
+					invitationId,
+					userId,
+				});
+				return {
+					success: false,
+					error: INVITATION_ERRORS.NOT_FOUND,
+				};
+			}
+
+			// Business Rule: Only event creator can revoke invitations
+			if (invitation.event.creatorId !== userId) {
+				logger.warn('Non-creator attempted to revoke invitation', {
+					invitationId,
+					userId,
+					eventId: invitation.event.id,
+					actualCreatorId: invitation.event.creatorId,
+				});
+				return {
+					success: false,
+					error: INVITATION_ERRORS.ONLY_CREATOR_CAN_INVITE,
+				};
+			}
+
+			// Business Rule: Cannot revoke already revoked invitations
+			if (invitation.revokedAtUtc) {
+				logger.debug('Revoke attempt on already revoked invitation', {
+					invitationId,
+					revokedAt: invitation.revokedAtUtc,
+				});
+				return {
+					success: false,
+					error: INVITATION_ERRORS.ALREADY_REVOKED,
+				};
+			}
+
+			// Business Rule: Cannot revoke invitations for deleted events
+			if (invitation.event.deletedAtUtc) {
+				logger.debug('Revoke attempt for deleted event', {
+					invitationId,
+					eventId: invitation.event.id,
+					deletedAt: invitation.event.deletedAtUtc,
+				});
+				return {
+					success: false,
+					error: INVITATION_ERRORS.CANNOT_INVITE_TO_DELETED,
+				};
+			}
+
+			// Business Rule: Cannot revoke accepted invitations (they're already participating)
+			if (invitation.status === InvitationStatus.ACCEPTED) {
+				logger.debug('Revoke attempt on accepted invitation', {
+					invitationId,
+					status: invitation.status,
+				});
+				return {
+					success: false,
+					error: INVITATION_ERRORS.CANNOT_REVOKE_ACCEPTED,
+				};
+			}
+
+			// Business Rule: Cannot revoke invitations for past events
+			const eventStartUtc = convertToUtc(DateTime.fromJSDate(invitation.event.startDate), invitation.event.timezone);
+			if (eventStartUtc < getUtcNow()) {
+				logger.debug('Revoke attempt for past event', {
+					invitationId,
+					eventId: invitation.event.id,
+					startDate: invitation.event.startDate,
+					timezone: invitation.event.timezone,
+				});
+				return {
+					success: false,
+					error: INVITATION_ERRORS.CANNOT_REVOKE_PAST_EVENT,
+				};
+			}
+
+			// Revoke the invitation
+			const now = getUtcNow();
+			const updatedInvitation = await prisma.invitation.update({
+				where: { id: invitationId },
+				data: {
+					revokedAtUtc: now,
+				},
+			});
+
+			// Optionally send notification to invited user about revocation
+			if (invitation.status === InvitationStatus.PENDING) {
+				await prisma.notification.create({
+					data: {
+						userId: invitation.invitedUser.id,
+						eventId: invitation.event.id,
+						type: NotificationType.INVITATIONS,
+						title: `Invitation revoked`,
+						body: `Your invitation to "${invitation.event.title}" has been revoked by the host`,
+						data: {
+							eventId: invitation.event.id,
+							invitationId: invitation.id,
+							reason: 'revoked_by_host',
+						},
+					},
+				});
+
+				logger.info('Revocation notification sent to invited user', {
+					invitationId,
+					eventId: invitation.event.id,
+					invitedUserId: invitation.invitedUser.id,
+				});
+			}
+
+			logger.info('Invitation revoked successfully', {
+				invitationId,
+				userId,
+				eventId: invitation.event.id,
+				invitedUserId: invitation.invitedUser.id,
+				previousStatus: invitation.status,
+			});
+
+			return {
+				success: true,
+				invitation: {
+					id: updatedInvitation.id,
+					revokedAtUtc: updatedInvitation.revokedAtUtc!.toISOString(),
+				},
+			};
+		} catch (error: any) {
+			logger.error('Error revoking invitation', {
+				error: error.message,
+				invitationId,
+				userId,
+			});
+
+			return {
+				success: false,
+				error: OPERATION_ERRORS.FAILED_TO_DELETE,
 			};
 		}
 	}

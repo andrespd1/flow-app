@@ -396,4 +396,118 @@ router.put('/:invitationId/:response', authenticateToken, InvitationsController.
  */
 router.post('/:invitationId/resend', authenticateToken, InvitationsController.resendInvitation);
 
+/**
+ * @swagger
+ * /api/invitations/{invitationId}/revoke:
+ *   delete:
+ *     summary: Revoke an invitation
+ *     description: |
+ *       Revoke an invitation to an event. Only the event creator can revoke invitations.
+ *       Business rules:
+ *       - Only event creator can revoke invitations
+ *       - Cannot revoke already revoked invitations
+ *       - Cannot revoke accepted invitations (user is already participating)
+ *       - Cannot revoke invitations for past, cancelled, completed, or deleted events
+ *       - Sends notification to invited user if invitation was PENDING
+ *     tags: [Invitations]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: invitationId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: The invitation ID to revoke
+ *         example: inv_123456
+ *     responses:
+ *       200:
+ *         description: Invitation revoked successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 invitation:
+ *                   type: object
+ *                   properties:
+ *                     id:
+ *                       type: string
+ *                       description: The invitation ID
+ *                       example: inv_123456
+ *                     revokedAtUtc:
+ *                       type: string
+ *                       format: date-time
+ *                       description: Timestamp when invitation was revoked
+ *                       example: 2024-07-15T14:30:00.000Z
+ *       400:
+ *         description: Invalid request or business rule violation
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 error:
+ *                   type: string
+ *                   example: Cannot revoke invitation for past events
+ *       401:
+ *         description: Authentication required
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       403:
+ *         description: Not authorized - only event creator can revoke invitations
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 error:
+ *                   type: string
+ *                   example: Only the event creator can send invitations
+ *       404:
+ *         description: Invitation not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 error:
+ *                   type: string
+ *                   example: Invitation not found or you are not authorized to respond to it
+ *       409:
+ *         description: Conflict - invitation already revoked or accepted
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 error:
+ *                   type: string
+ *                   examples:
+ *                     already_revoked:
+ *                       summary: Already revoked
+ *                       value: Invitation has already been revoked
+ *                     cannot_revoke_accepted:
+ *                       summary: Cannot revoke accepted invitation
+ *                       value: Cannot revoke invitation that has been accepted
+ */
+router.delete('/:invitationId/revoke', authenticateToken, InvitationsController.revokeInvitation);
+
 export default router;
