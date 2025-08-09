@@ -15,4 +15,7 @@ export const INVITATION_ERRORS = {
 	CANNOT_INVITE_TO_PAST: 'Cannot send invitations to past events',
 	TOO_MANY_INVITATIONS: 'Too many invitations in a single request (maximum 100)',
 	EMPTY_INVITATION_LIST: 'At least one user ID or phone number is required',
+	MAX_ATTEMPTS_REACHED: 'Maximum resend attempts reached (3 attempts)',
+	TOO_SOON_TO_RESEND: 'Cannot resend invitation. Please wait at least 15 minutes between attempts',
+	ALREADY_RESPONDED: 'Cannot resend invitation that has already been accepted or declined',
 } as const;

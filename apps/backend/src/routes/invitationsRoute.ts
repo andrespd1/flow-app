@@ -279,4 +279,121 @@ router.get('/', authenticateToken, InvitationsController.getInvitations);
  */
 router.put('/:invitationId/:response', authenticateToken, InvitationsController.respondToInvitation);
 
+/**
+ * @swagger
+ * /api/invitations/{invitationId}/resend:
+ *   post:
+ *     summary: Resend an invitation
+ *     description: |
+ *       Resend an invitation to a user. Only the event creator can resend invitations.
+ *       Business rules:
+ *       - Maximum 3 attempts allowed per invitation
+ *       - Must wait at least 15 minutes between resend attempts  
+ *       - Cannot resend if invitation has already been accepted or declined
+ *       - Cannot resend for past, cancelled, completed, active, or deleted events
+ *     tags: [Invitations]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: invitationId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: The invitation ID to resend
+ *         example: inv_123456
+ *     responses:
+ *       200:
+ *         description: Invitation resent successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 invitation:
+ *                   type: object
+ *                   properties:
+ *                     id:
+ *                       type: string
+ *                       description: The invitation ID
+ *                       example: inv_123456
+ *                     attempts:
+ *                       type: integer
+ *                       description: Total number of attempts (including this resend)
+ *                       example: 2
+ *                     lastAttemptSentAtUtc:
+ *                       type: string
+ *                       format: date-time
+ *                       description: Timestamp of the latest attempt
+ *                       example: 2024-07-15T14:30:00.000Z
+ *       400:
+ *         description: Invalid request or business rule violation
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 error:
+ *                   type: string
+ *                   example: Cannot resend invitation that has already been accepted or declined
+ *       401:
+ *         description: Authentication required
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       403:
+ *         description: Not authorized - only event creator can resend invitations
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 error:
+ *                   type: string
+ *                   example: Only the event creator can send invitations
+ *       404:
+ *         description: Invitation not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 error:
+ *                   type: string
+ *                   example: Invitation not found or you are not authorized to respond to it
+ *       429:
+ *         description: Rate limit exceeded - too many attempts or too soon to resend
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 error:
+ *                   type: string
+ *                   examples:
+ *                     max_attempts:
+ *                       summary: Maximum attempts reached
+ *                       value: Maximum resend attempts reached (3 attempts)
+ *                     too_soon:
+ *                       summary: Too soon to resend
+ *                       value: Cannot resend invitation. Please wait at least 15 minutes between attempts
+ */
+router.post('/:invitationId/resend', authenticateToken, InvitationsController.resendInvitation);
+
 export default router;

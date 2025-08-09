@@ -18,3 +18,11 @@ export interface GetInvitationsResponse extends BaseResponse {
 	>;
 	pagination?: Pagination;
 }
+
+export interface ResendInvitationResponse extends BaseResponse {
+	invitation?: {
+		id: string;
+		attempts: number;
+		lastAttemptSentAtUtc: string;
+	};
+}

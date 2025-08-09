@@ -5,11 +5,13 @@ import type {
 	RespondToInvitationResponse,
 	GetInvitationsResponse,
 	SendInvitationsResponse,
+	ResendInvitationResponse,
 } from '@flow/shared/responses';
-import { calculatePagination, getUtcNow, validatePhoneNumber } from '@utilities';
+import { calculatePagination, getUtcNow, validatePhoneNumber, convertToUtc } from '@utilities';
 import { INVITATION_ERRORS, OPERATION_ERRORS, USER_ERRORS } from '@constants/messages';
 import { SendInvitationsRequest } from '@flow/shared/requests';
 import { sendSMS } from '@src/config/twilio-verifier';
+import { DateTime } from 'luxon';
 
 export class InvitationsService {
 	async sendInvitations(
@@ -25,6 +27,7 @@ export class InvitationsService {
 					id: true,
 					title: true,
 					startDate: true,
+					timezone: true,
 					locationName: true,
 					creatorId: true,
 					status: true,
@@ -105,10 +108,12 @@ export class InvitationsService {
 			}
 
 			// Business Rule: Cannot send invitations to past events
-			if (event.startDate < getUtcNow()) {
+			const eventStartUtc = convertToUtc(DateTime.fromJSDate(event.startDate), event.timezone);
+			if (eventStartUtc < getUtcNow()) {
 				logger.debug('Invitation attempt to past event', {
 					eventId,
 					startDate: event.startDate,
+					timezone: event.timezone,
 				});
 				return {
 					success: false,
@@ -588,6 +593,7 @@ export class InvitationsService {
 							id: true,
 							title: true,
 							startDate: true,
+							timezone: true,
 							status: true,
 							deletedAtUtc: true,
 						},
@@ -639,12 +645,14 @@ export class InvitationsService {
 			}
 
 			// Check if event has already started
-			if (event.startDate < now) {
+			const eventStartUtc = convertToUtc(DateTime.fromJSDate(event.startDate), event.timezone);
+			if (eventStartUtc < now) {
 				logger.debug('Invitation response attempted for past event', {
 					invitationId,
 					userId,
 					eventId: event.id,
 					eventStartDate: event.startDate,
+					timezone: event.timezone,
 					currentTime: now,
 				});
 				return {
@@ -692,6 +700,258 @@ export class InvitationsService {
 			return {
 				success: false,
 				error: OPERATION_ERRORS.FAILED_TO_UPDATE,
+			};
+		}
+	}
+
+	async resendInvitation(invitationId: string, userId: string): Promise<ResendInvitationResponse> {
+		try {
+			logger.info('Resend invitation initiated', {
+				invitationId,
+				userId,
+			});
+
+			// Find the invitation with event and user details
+			const invitation = await prisma.invitation.findUnique({
+				where: { id: invitationId },
+				include: {
+					event: {
+						select: {
+							id: true,
+							title: true,
+							startDate: true,
+							timezone: true,
+							locationName: true,
+							creatorId: true,
+							status: true,
+							deletedAtUtc: true,
+						},
+					},
+					invitedUser: {
+						select: {
+							id: true,
+							phoneNumber: true,
+							name: true,
+							profilePhotoUrl: true,
+							_count: {
+								select: {
+									pushTokens: true,
+								},
+							},
+						},
+					},
+				},
+			});
+
+			if (!invitation) {
+				logger.warn('Resend attempted on non-existent invitation', {
+					invitationId,
+					userId,
+				});
+				return {
+					success: false,
+					error: INVITATION_ERRORS.NOT_FOUND,
+				};
+			}
+
+			// Business Rule: Only event creator can resend invitations
+			if (invitation.event.creatorId !== userId) {
+				logger.warn('Non-creator attempted to resend invitation', {
+					invitationId,
+					userId,
+					eventId: invitation.event.id,
+					actualCreatorId: invitation.event.creatorId,
+				});
+				return {
+					success: false,
+					error: INVITATION_ERRORS.ONLY_CREATOR_CAN_INVITE,
+				};
+			}
+
+			// Business Rule: Cannot resend invitations for deleted events
+			if (invitation.event.deletedAtUtc) {
+				logger.debug('Resend attempt for deleted event', {
+					invitationId,
+					eventId: invitation.event.id,
+					deletedAt: invitation.event.deletedAtUtc,
+				});
+				return {
+					success: false,
+					error: INVITATION_ERRORS.CANNOT_INVITE_TO_DELETED,
+				};
+			}
+
+			// Business Rule: Cannot resend invitations based on event status
+			const eventStatus = invitation.event.status as EventStatus;
+			if (eventStatus !== EventStatus.UPCOMING) {
+				logger.debug('Resend attempt for invalid event status', {
+					invitationId,
+					eventId: invitation.event.id,
+					status: eventStatus,
+				});
+
+				switch (eventStatus) {
+					case EventStatus.DRAFT:
+						return { success: false, error: INVITATION_ERRORS.CANNOT_INVITE_TO_DRAFT };
+					case EventStatus.CANCELLED:
+						return { success: false, error: INVITATION_ERRORS.CANNOT_INVITE_TO_CANCELLED };
+					case EventStatus.COMPLETED:
+						return { success: false, error: INVITATION_ERRORS.CANNOT_INVITE_TO_COMPLETED };
+					case EventStatus.ACTIVE:
+						return { success: false, error: INVITATION_ERRORS.CANNOT_INVITE_TO_ACTIVE };
+				}
+			}
+
+			// Business Rule: Cannot resend invitations to past events
+			const eventStartUtc = convertToUtc(DateTime.fromJSDate(invitation.event.startDate), invitation.event.timezone);
+			if (eventStartUtc < getUtcNow()) {
+				logger.debug('Resend attempt for past event', {
+					invitationId,
+					eventId: invitation.event.id,
+					startDate: invitation.event.startDate,
+					timezone: invitation.event.timezone,
+				});
+				return {
+					success: false,
+					error: INVITATION_ERRORS.CANNOT_INVITE_TO_PAST,
+				};
+			}
+
+			// Business Rule: Cannot resend if invitation has been responded to
+			if (invitation.status === InvitationStatus.ACCEPTED || invitation.status === InvitationStatus.DECLINED) {
+				logger.debug('Resend attempt for already responded invitation', {
+					invitationId,
+					status: invitation.status,
+				});
+				return {
+					success: false,
+					error: INVITATION_ERRORS.ALREADY_RESPONDED,
+				};
+			}
+
+			// Business Rule: Maximum 3 attempts
+			if (invitation.attempts >= 3) {
+				logger.debug('Resend attempt exceeded maximum attempts', {
+					invitationId,
+					attempts: invitation.attempts,
+				});
+				return {
+					success: false,
+					error: INVITATION_ERRORS.MAX_ATTEMPTS_REACHED,
+				};
+			}
+
+			// Business Rule: Must wait at least 15 minutes between attempts
+			const now = getUtcNow();
+			const timeSinceLastAttempt = now.getTime() - invitation.lastAttemptSentAtUtc.getTime();
+			const fifteenMinutesInMs = 15 * 60 * 1000;
+
+			if (timeSinceLastAttempt < fifteenMinutesInMs) {
+				const minutesLeft = Math.ceil((fifteenMinutesInMs - timeSinceLastAttempt) / (60 * 1000));
+				logger.debug('Resend attempt too soon', {
+					invitationId,
+					timeSinceLastAttempt,
+					minutesLeft,
+				});
+				return {
+					success: false,
+					error: INVITATION_ERRORS.TOO_SOON_TO_RESEND,
+				};
+			}
+
+			// Update invitation attempts and timestamp
+			const updatedInvitation = await prisma.invitation.update({
+				where: { id: invitationId },
+				data: {
+					attempts: invitation.attempts + 1,
+					lastAttemptSentAtUtc: now,
+				},
+			});
+
+			const user = invitation.invitedUser;
+			const event = invitation.event;
+
+			// Determine if user is registered (has name, profile photo, or push tokens)
+			const isRegisteredUser = !!(user.name.trim() || user._count.pushTokens > 0 || user.profilePhotoUrl);
+
+			if (isRegisteredUser) {
+				// For registered users, create notification
+				await prisma.notification.create({
+					data: {
+						userId: user.id,
+						eventId: event.id,
+						type: NotificationType.INVITATIONS,
+						title: `Reminder: You're invited to ${event.title}`,
+						body: `${
+							event.locationName ? `Join us at ${event.locationName} on` : 'Join us on'
+						} ${event.startDate.toLocaleDateString()}`,
+						data: {
+							eventId: event.id,
+							inviter: userId,
+							isReminder: true,
+						},
+					},
+				});
+
+				logger.info('Invitation resent to registered user via notification', {
+					invitationId,
+					userId: user.id,
+					eventId: event.id,
+					attempts: updatedInvitation.attempts,
+				});
+			} else {
+				// For unregistered users, send SMS
+				const locationName = event.locationName ?? '';
+				const smsMessage = `🔔 Reminder: You're invited to "${
+					event.title
+				}"! ${locationName} 📅 ${event.startDate.toLocaleDateString()}`;
+
+				const downloadAppMessage =
+					'\n\nDownload Flow to join the event: https://joinflow.app/download';
+
+				const smsResult = await sendSMS(
+					user.phoneNumber,
+					process.env.CURRENT_ENV === 'production' ? smsMessage + downloadAppMessage : smsMessage,
+				);
+
+				if (!smsResult.success) {
+					logger.error('Failed to send resend SMS', {
+						invitationId,
+						phoneNumber: user.phoneNumber.replace(/\d(?=\d{4})/g, '*'),
+						error: smsResult.error,
+					});
+					return {
+						success: false,
+						error: `Failed to send SMS: ${smsResult.error}`,
+					};
+				}
+
+				logger.info('Invitation resent via SMS', {
+					invitationId,
+					phoneNumber: user.phoneNumber.replace(/\d(?=\d{4})/g, '*'),
+					eventId: event.id,
+					attempts: updatedInvitation.attempts,
+				});
+			}
+
+			return {
+				success: true,
+				invitation: {
+					id: updatedInvitation.id,
+					attempts: updatedInvitation.attempts,
+					lastAttemptSentAtUtc: updatedInvitation.lastAttemptSentAtUtc.toISOString(),
+				},
+			};
+		} catch (error: any) {
+			logger.error('Error resending invitation', {
+				error: error.message,
+				invitationId,
+				userId,
+			});
+
+			return {
+				success: false,
+				error: OPERATION_ERRORS.FAILED_TO_SEND,
 			};
 		}
 	}
