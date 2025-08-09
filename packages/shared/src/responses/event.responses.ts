@@ -112,3 +112,18 @@ export interface DeleteEventResponse extends BaseResponse {
 	isCreatorDeletion?: boolean;
 	actionTaken?: 'deleted' | 'cancelled' | 'removed';
 }
+
+export interface DailyCalendarData {
+	date: string; // YYYY-MM-DD format
+	pastEventsCount: number;
+	upcomingEventsCount: number;
+	totalEvents: number;
+}
+
+export interface GetUserCalendarResponse extends BaseResponse {
+	calendar?: {
+		[date: string]: DailyCalendarData;
+	};
+	month?: number;
+	year?: number;
+}

@@ -9,6 +9,7 @@ import type {
 	GetEventDetailsResponse,
 	DeleteEventResponse,
 	GetUpcomingEventsResponse,
+	GetUserCalendarResponse,
 } from '@flow/shared/responses';
 import type { WeatherData } from '@flow/shared/entities';
 import { weatherService } from './weatherService';
@@ -915,6 +916,128 @@ export class EventsService {
 			return {
 				success: false,
 				error: OPERATION_ERRORS.FAILED_TO_DELETE,
+			};
+		}
+	}
+
+	/**
+	 * Get user's calendar view for a specific month showing event counts per day
+	 * Returns events the user is participating in (created or invited to) excluding removed events
+	 */
+	async getUserCalendar(userId: string, month: number, year: number): Promise<GetUserCalendarResponse> {
+		try {
+			// Validate month and year
+			if (month < 1 || month > 12) {
+				return {
+					success: false,
+					error: VALIDATION_ERRORS.INVALID_MONTH,
+				};
+			}
+
+			if (year < 2020 || year > 2050) {
+				return {
+					success: false,
+					error: VALIDATION_ERRORS.INVALID_YEAR,
+				};
+			}
+
+			// Calculate date range for the month
+			const startDate = new Date(year, month - 1, 1); // First day of month
+			const endDate = new Date(year, month, 0, 23, 59, 59, 999); // Last day of month
+
+			// Get all events where user is creator or invited participant
+			// but exclude events where user has removed participation from that specific event
+			const events = await prisma.event.findMany({
+				where: {
+					deletedAtUtc: null,
+					// User has not removed participation from THIS specific event
+					userRemovals: {
+						none: {
+							userId: userId,
+						},
+					},
+					OR: [
+						// User is creator
+						{ creatorId: userId },
+						// User is invited and accepted/pending
+						{
+							invitations: {
+								some: {
+									invitedUserId: userId,
+									status: { in: [InvitationStatus.ACCEPTED, InvitationStatus.PENDING] },
+									revokedAtUtc: null,
+								},
+							},
+						},
+					],
+					// Event overlaps with requested month
+					AND: [
+						{ startDate: { lte: endDate } },
+						{ endDate: { gte: startDate } },
+					],
+				},
+				select: {
+					id: true,
+					title: true,
+					status: true,
+					startDate: true,
+					endDate: true,
+					timezone: true,
+				},
+				orderBy: { startDate: 'asc' },
+			});
+
+			// Group events by date and categorize as past/upcoming
+			const calendar: { [date: string]: any } = {};
+			const now = new Date();
+
+			for (const event of events) {
+				const eventDate = DateTime.fromJSDate(event.startDate).toFormat('yyyy-MM-dd');
+
+				if (!calendar[eventDate]) {
+					calendar[eventDate] = {
+						date: eventDate,
+						pastEventsCount: 0,
+						upcomingEventsCount: 0,
+						totalEvents: 0,
+					};
+				}
+
+				calendar[eventDate].totalEvents++;
+
+				// Consider ACTIVE events as upcoming
+				if (event.status === EventStatus.COMPLETED || event.endDate < now) {
+					calendar[eventDate].pastEventsCount++;
+				} else {
+					calendar[eventDate].upcomingEventsCount++;
+				}
+			}
+
+			logger.info('User calendar retrieved successfully', {
+				userId,
+				month,
+				year,
+				eventsFound: events.length,
+				daysWithEvents: Object.keys(calendar).length,
+			});
+
+			return {
+				success: true,
+				calendar,
+				month,
+				year,
+			};
+		} catch (error: any) {
+			logger.error('Error getting user calendar', {
+				error: error.message,
+				userId,
+				month,
+				year,
+			});
+
+			return {
+				success: false,
+				error: OPERATION_ERRORS.FAILED_TO_GET,
 			};
 		}
 	}

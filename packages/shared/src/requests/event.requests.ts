@@ -30,3 +30,8 @@ export interface UpdateEventRequestBody
 			| 'status'
 		>
 	> {}
+
+export interface GetUserCalendarRequestQuery {
+	month: number; // 1-12
+	year: number;
+}

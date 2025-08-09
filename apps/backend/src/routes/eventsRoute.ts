@@ -533,4 +533,103 @@ router.delete('/:eventId', authenticateToken, EventsController.deleteEvent);
  */
 router.delete('/:eventId/remove-participation', authenticateToken, EventsController.removeParticipationFromEvent);
 
+/**
+ * @swagger
+ * /api/events/calendar:
+ *   get:
+ *     summary: Get user calendar for a specific month
+ *     description: |
+ *       Retrieve calendar view showing event counts per day for a specific month.
+ *       Returns events the user is participating in (created or invited to) excluding removed events.
+ *       Groups events by date showing past and upcoming event counts.
+ *     tags: [Events]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: month
+ *         required: true
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 12
+ *         description: Month (1-12)
+ *         example: 7
+ *       - in: query
+ *         name: year
+ *         required: true
+ *         schema:
+ *           type: integer
+ *           minimum: 2020
+ *           maximum: 2050
+ *         description: Year
+ *         example: 2024
+ *     responses:
+ *       200:
+ *         description: Calendar retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 calendar:
+ *                   type: object
+ *                   description: Calendar data grouped by date
+ *                   additionalProperties:
+ *                     type: object
+ *                     properties:
+ *                       date:
+ *                         type: string
+ *                         format: date
+ *                         description: Date in YYYY-MM-DD format
+ *                         example: "2024-07-15"
+ *                       pastEventsCount:
+ *                         type: integer
+ *                         description: Number of completed events
+ *                         example: 2
+ *                       upcomingEventsCount:
+ *                         type: integer
+ *                         description: Number of upcoming/active events
+ *                         example: 1
+ *                       totalEvents:
+ *                         type: integer
+ *                         description: Total events for this date
+ *                         example: 3
+ *                   example:
+ *                     "2024-07-15":
+ *                       date: "2024-07-15"
+ *                       pastEventsCount: 1
+ *                       upcomingEventsCount: 2
+ *                       totalEvents: 3
+ *                     "2024-07-20":
+ *                       date: "2024-07-20"
+ *                       pastEventsCount: 0
+ *                       upcomingEventsCount: 1
+ *                       totalEvents: 1
+ *                 month:
+ *                   type: integer
+ *                   description: Requested month
+ *                   example: 7
+ *                 year:
+ *                   type: integer
+ *                   description: Requested year
+ *                   example: 2024
+ *       400:
+ *         description: Invalid request parameters
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       401:
+ *         description: Authentication required
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+router.get('/calendar', authenticateToken, EventsController.getUserCalendar);
+
 export default router;

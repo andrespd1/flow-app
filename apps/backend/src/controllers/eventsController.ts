@@ -4,6 +4,7 @@ import type { AuthenticatedRequest } from '@middleware/authMiddleware';
 import type {
 	CreateEventRequestBody,
 	UpdateEventRequestBody,
+	GetUserCalendarRequestQuery,
 } from '@flow/shared/requests';
 import { validateAndParsePagination } from '@utilities';
 import { AUTH_ERRORS, VALIDATION_ERRORS } from '@constants/messages';
@@ -315,6 +316,61 @@ export class EventsController {
 					statusCode = 422; // Unprocessable Entity
 				}
 				res.status(statusCode).json(result);
+			}
+		} catch (error) {
+			next(error);
+		}
+	}
+
+	/**
+	 * Get user's calendar view for a specific month
+	 */
+	static async getUserCalendar(
+		req: AuthenticatedRequest,
+		res: Response,
+		next: NextFunction,
+	): Promise<void> {
+		try {
+			if (!req.user) {
+				res.status(401).json({
+					success: false,
+					error: AUTH_ERRORS.USER_NOT_AUTHENTICATED,
+				});
+				return;
+			}
+
+			const { month, year } = req.query as unknown as GetUserCalendarRequestQuery;
+
+			// Validate query parameters
+			if (!month || !year) {
+				res.status(400).json({
+					success: false,
+					error: VALIDATION_ERRORS.MONTH_AND_YEAR_REQUIRED,
+				});
+				return;
+			}
+
+			const monthNumber = parseInt(month.toString(), 10);
+			const yearNumber = parseInt(year.toString(), 10);
+
+			if (isNaN(monthNumber) || isNaN(yearNumber)) {
+				res.status(400).json({
+					success: false,
+					error: VALIDATION_ERRORS.INVALID_DATE_FORMAT,
+				});
+				return;
+			}
+
+			const result = await eventsService.getUserCalendar(
+				req.user.userId,
+				monthNumber,
+				yearNumber,
+			);
+
+			if (result.success) {
+				res.status(200).json(result);
+			} else {
+				res.status(400).json(result);
 			}
 		} catch (error) {
 			next(error);
