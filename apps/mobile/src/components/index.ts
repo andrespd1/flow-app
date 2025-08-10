@@ -1,1 +1,1 @@
-// TODO: Implement
+export { Text } from './Text';

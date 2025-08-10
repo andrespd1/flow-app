@@ -24,12 +24,6 @@
 			"@flow/shared": ["../../packages/shared/src/index"]
 		}
 	},
-	"include": [
-		"src/**/*",
-		"*.ts",
-		"*.tsx",
-		".expo/types/**/*.ts",
-		"expo-env.d.ts"
-	],
+	"include": ["src/**/*", "*.ts", "*.tsx"],
 	"exclude": ["node_modules"]
 }
