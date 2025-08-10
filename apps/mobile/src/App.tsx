@@ -1,5 +1,5 @@
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 import {
 	Inter_400Regular,
 	Inter_500Medium,
@@ -9,7 +9,9 @@ import {
 } from '@expo-google-fonts/inter';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
-import { Text } from '@components/Text';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { IntlProvider } from 'react-intl';
+import WelcomeScreen from '@src/screens/onboarding/Welcome/WelcomeScreen';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -32,10 +34,12 @@ export default function App() {
 	}
 
 	return (
-		<View style={styles.container}>
-			<Text>Welcome to Flow.</Text>
-			<StatusBar style="auto" />
-		</View>
+		<SafeAreaProvider style={styles.container}>
+			<IntlProvider locale="en" messages={{}}>
+				<StatusBar style="auto" />
+				<WelcomeScreen />
+			</IntlProvider>
+		</SafeAreaProvider>
 	);
 }
 
@@ -43,7 +47,5 @@ const styles = StyleSheet.create({
 	container: {
 		flex: 1,
 		backgroundColor: '#121212',
-		alignItems: 'center',
-		justifyContent: 'center',
 	},
 });
