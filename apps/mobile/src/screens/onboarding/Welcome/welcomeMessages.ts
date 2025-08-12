@@ -8,10 +8,14 @@ export default defineMessages({
 	},
 	subtitle: {
 		id: `${scope}.subtitle`,
-		defaultMessage: 'Turn any hangout into a photo story you\'ll actually want to relive."',
+		defaultMessage: "Turn any hangout into a photo story you'll actually want to relive.",
 	},
 	appName: {
 		id: `${scope}.appName`,
 		defaultMessage: 'Flow',
+	},
+	getStarted: {
+		id: `${scope}.getStarted`,
+		defaultMessage: 'Get started',
 	},
 });

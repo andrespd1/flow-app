@@ -11,6 +11,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { IntlProvider } from 'react-intl';
+import { ThemeProvider } from '@src/theme';
 import WelcomeScreen from '@src/screens/onboarding/Welcome/WelcomeScreen';
 
 SplashScreen.preventAutoHideAsync();
@@ -35,10 +36,12 @@ export default function App() {
 
 	return (
 		<SafeAreaProvider style={styles.container}>
-			<IntlProvider locale="en" messages={{}}>
-				<StatusBar style="auto" />
-				<WelcomeScreen />
-			</IntlProvider>
+			<ThemeProvider>
+				<IntlProvider locale="en" messages={{}}>
+					<StatusBar style="auto" />
+					<WelcomeScreen />
+				</IntlProvider>
+			</ThemeProvider>
 		</SafeAreaProvider>
 	);
 }

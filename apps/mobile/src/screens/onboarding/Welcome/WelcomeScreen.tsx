@@ -1,8 +1,10 @@
 import { Container } from '@src/components/base/Container';
 import { Text } from '@src/components/base/Text';
 import { Image } from 'react-native';
-import { useIntl } from 'react-intl';
+import { FormattedMessage, useIntl } from 'react-intl';
 import welcomeMessages from './welcomeMessages';
+import Button from '@src/components/Button';
+import { FontSizeReference, SpacingReference } from '@src/theme';
 
 const WelcomeScreen = () => {
 	const intl = useIntl();
@@ -20,15 +22,20 @@ const WelcomeScreen = () => {
 				center
 				safeArea
 			>
-				<Text weight="semibold" size="6xl">
-					{intl.formatMessage(welcomeMessages.title)}{' '}
-					<Text weight="bold" size="6xl">
-						{intl.formatMessage(welcomeMessages.appName)}
+				<Container flex={false} marginBottom={SpacingReference['5xl']} center>
+					<Text weight="semibold" size={FontSizeReference['6xl']}>
+						<FormattedMessage {...welcomeMessages.title} />{' '}
+						<Text weight="bold" size={FontSizeReference['6xl']}>
+							<FormattedMessage {...welcomeMessages.appName} />
+						</Text>
 					</Text>
-				</Text>
-				<Text size="xl" align="center">
-					{intl.formatMessage(welcomeMessages.subtitle)}
-				</Text>
+					<Text size={FontSizeReference.xl} align="center">
+						{intl.formatMessage(welcomeMessages.subtitle)}
+					</Text>
+				</Container>
+				<Button>
+					<FormattedMessage {...welcomeMessages.getStarted} />
+				</Button>
 			</Container>
 		</>
 	);

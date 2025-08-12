@@ -1,0 +1,131 @@
+/**
+ * Base color palette - Design tokens from Figma
+ * These are the raw color values that should not be used directly in components
+ */
+export const BASE_COLORS = {
+	// Primary Orange Palette
+	primary600: '#CC4A00',
+	primary500: '#FF7518',
+	primary400: '#E6540A',
+	primary300: '#FF8C3D',
+	primary200: '#FFB366',
+	primary100: '#FFE5D1',
+	primaryDisabledBg: '#4D2A15',
+
+	// Neutral Grayscale Palette
+	neutral900: '#0A0A0A',
+	neutral800: '#121212',
+	neutral700: '#1E1E1E',
+	neutral600: '#2A2A2A',
+	neutral500: '#404040',
+	neutral400: '#616161',
+	neutral300: '#8A8A8A',
+	neutral200: '#B3B3B3',
+	neutral100: '#D9D9D9',
+	neutral50: '#FFFFFF',
+
+	// Secondary Purple Palette
+	secondary600: '#7C3AED',
+	secondary500: '#8B5CF6',
+	secondary400: '#A78BFA',
+	secondary300: '#C4B5FD',
+	secondary200: '#DDD6FE',
+	secondary100: '#F3F4F6',
+	secondaryDisabledBg: '#2E1A4A',
+
+	// Status Colors
+	success600: '#059669',
+	success500: '#10B981',
+	warning600: '#D97706',
+	warning500: '#F59E0B',
+	error600: '#DC2626',
+	error500: '#EF4444',
+	info600: '#1D4ED8',
+	info500: '#3B82F6',
+
+	// Special Colors
+	black: '#000000',
+	white: '#FFFFFF',
+	overlayOpacity: '#000000CC',
+	inputDisabledBg: '#0F0F0F',
+	pendingColor: '#F59E0B',
+	confirmedColor: '#10B981',
+} as const;
+
+/**
+ * Semantic color mappings for the dark theme
+ * Use these colors in components for consistent theming
+ */
+export const THEME_COLORS = {
+	// Primary Actions & Branding
+	primary: BASE_COLORS.primary500,
+	primaryHover: BASE_COLORS.primary400,
+	primaryActive: BASE_COLORS.primary600,
+	primaryDisabled: BASE_COLORS.primaryDisabledBg,
+	primarySelected: BASE_COLORS.primaryDisabledBg,
+
+	// Secondary Actions
+	secondary: BASE_COLORS.secondary600,
+	secondaryHover: BASE_COLORS.secondary500,
+	secondaryActive: BASE_COLORS.secondary400,
+	secondaryDisabled: BASE_COLORS.secondaryDisabledBg,
+
+	// Backgrounds
+	background: BASE_COLORS.neutral800,
+	surface: BASE_COLORS.neutral700,
+	surfaceVariant: BASE_COLORS.neutral600,
+	modal: BASE_COLORS.neutral600,
+	dropdown: BASE_COLORS.neutral600,
+	tooltip: BASE_COLORS.neutral500,
+	overlay: BASE_COLORS.overlayOpacity,
+
+	// Text Colors
+	textOnBackground: BASE_COLORS.white,
+	textOnSurface: BASE_COLORS.white,
+	textOnPrimary: BASE_COLORS.white,
+	textSecondary: BASE_COLORS.neutral200,
+	textTertiary: BASE_COLORS.neutral300,
+	textDisabled: BASE_COLORS.neutral400,
+	textPlaceholder: BASE_COLORS.neutral300,
+
+	// Borders
+	borderDefault: BASE_COLORS.neutral500,
+	borderHover: BASE_COLORS.neutral400,
+	borderActive: BASE_COLORS.primary500,
+	borderFocus: BASE_COLORS.primary400,
+
+	// Input States
+	inputBackground: BASE_COLORS.neutral700,
+	inputBorder: BASE_COLORS.neutral500,
+	inputText: BASE_COLORS.white,
+	inputPlaceholder: BASE_COLORS.neutral300,
+	inputFocusBorder: BASE_COLORS.primary400,
+	inputErrorBorder: BASE_COLORS.error500,
+	inputDisabledBg: BASE_COLORS.inputDisabledBg,
+	inputSeparator: BASE_COLORS.neutral500,
+
+	// Status Colors
+	success: BASE_COLORS.success500,
+	successDark: BASE_COLORS.success600,
+	successText: BASE_COLORS.white,
+	warning: BASE_COLORS.warning500,
+	warningDark: BASE_COLORS.warning600,
+	warningText: BASE_COLORS.black,
+	error: BASE_COLORS.error500,
+	errorDark: BASE_COLORS.error600,
+	errorText: BASE_COLORS.white,
+	info: BASE_COLORS.info500,
+	infoDark: BASE_COLORS.info600,
+	infoText: BASE_COLORS.white,
+
+	// Special States
+	pending: BASE_COLORS.pendingColor,
+	confirmed: BASE_COLORS.confirmedColor,
+	focusRing: BASE_COLORS.primary500,
+
+	// Tertiary Elements
+	tertiaryBorder: BASE_COLORS.neutral500,
+	tertiaryText: BASE_COLORS.neutral200,
+	tertiaryHoverBg: BASE_COLORS.neutral600,
+	tertiaryHoverText: BASE_COLORS.white,
+} as const;

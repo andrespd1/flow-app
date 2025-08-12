@@ -1,6 +1,6 @@
 import React from 'react';
-import { Text as RNText, TextProps, StyleSheet } from 'react-native';
-import { FONT_SIZES, FONT_WEIGHTS, FontSize, FontWeight } from '../../theme';
+import { Text as RNText, TextProps } from 'react-native';
+import { useTheme, type FontSize, type FontWeight } from '@theme/index';
 
 interface CustomTextProps extends TextProps {
 	weight?: FontWeight;
@@ -9,16 +9,14 @@ interface CustomTextProps extends TextProps {
 }
 
 export const Text = ({ style, weight = 'regular', size = 'md', align, ...props }: CustomTextProps) => {
-	const fontFamily = FONT_WEIGHTS[weight];
-	const fontSize = FONT_SIZES[size];
+	const { theme } = useTheme();
 
-	return <RNText style={[styles.text, { fontFamily, fontSize, textAlign: align }, style]} {...props} />;
+	const textStyle = {
+		fontFamily: theme.typography.weights[weight],
+		fontSize: theme.typography.sizes[size],
+		color: theme.colors.textOnBackground,
+		...(align && { textAlign: align }),
+	};
+
+	return <RNText style={[textStyle, style]} {...props} />;
 };
-
-const styles = StyleSheet.create({
-	text: {
-		fontFamily: FONT_WEIGHTS.regular,
-		fontSize: FONT_SIZES.md,
-		color: '#ffffff', // Default text color for dark theme
-	},
-});

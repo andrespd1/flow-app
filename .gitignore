@@ -5,3 +5,4 @@ dist/
 *.tsbuildinfo
 tasks/
 CLAUDE.local.md
+.claude
