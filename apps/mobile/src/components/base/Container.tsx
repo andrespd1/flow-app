@@ -1,62 +1,27 @@
 import React from 'react';
 import { View, ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useTheme, type Spacing, type FlexDirection, type JustifyContent, type AlignItems, type SafeAreaEdges } from '../../theme';
+import { useTheme, type Spacing } from '@src/theme';
+import { type FlexDirection, type JustifyContent, type AlignItems, type SafeAreaEdges, getFlexValue, getAlignItems, getJustifyContent, type SpacingProps, getSpacingStyles } from '@src/components/shared';
 
 export const Container = ({
 	children,
-
-	// Safe Area props
 	safeArea = false,
 	safeAreaEdges = ['top', 'bottom'],
-
-	// Spacing props
-	padding,
-	paddingVertical,
-	paddingHorizontal,
-	paddingTop,
-	paddingBottom,
-	paddingLeft,
-	paddingRight,
-
-	margin,
-	marginVertical,
-	marginHorizontal,
-	marginTop,
-	marginBottom,
-	marginLeft,
-	marginRight,
-
-	// Layout props
-	flex = true,
-	flexDirection = 'column',
-	justifyContent,
-	alignItems,
-
-	// Appearance props
-	backgroundColor = '',
-	borderRadius,
-
-	// Shortcuts
+	spacing = {},
+	layout = {},
+	appearance = {},
 	center = false,
 	centerHorizontal = false,
 	centerVertical = false,
-
-	// Debug
 	debug = false,
-
 	style,
 }: ContainerProps) => {
 	const { theme } = useTheme();
 	
-	// Extract nested ternary operations using if/else
-	let flexValue: number | undefined;
-	if (typeof flex === 'boolean') {
-		flexValue = flex ? 1 : undefined;
-	} else {
-		flexValue = flex;
-	}
-
+	const { flex = true, flexDirection = 'column', justifyContent, alignItems } = layout;
+	
+	// Handle center shortcuts
 	let justifyContentValue = justifyContent;
 	if (center || centerVertical) {
 		justifyContentValue = 'center';
@@ -66,41 +31,25 @@ export const Container = ({
 	if (center || centerHorizontal) {
 		alignItemsValue = 'center';
 	}
+	
+	// Calculate spacing styles
+	const spacingStyles = getSpacingStyles(spacing, theme.spacing);
+	
+	const appearanceStyles = React.useMemo(() => ({
+		backgroundColor: appearance.backgroundColor || '',
+		...(appearance.borderRadius && { borderRadius: theme.spacing[appearance.borderRadius] }),
+	}), [appearance, theme.spacing]);
 
 	const containerStyle: ViewStyle = {
-		// Flex
-		flex: flexValue,
+		...getFlexValue(flex),
 		flexDirection,
-
-		// Alignment - shortcuts override individual props
-		justifyContent: justifyContentValue,
-		alignItems: alignItemsValue,
-
-		// Spacing
-		...(padding && { padding: theme.spacing[padding] }),
-		...(paddingVertical && { paddingVertical: theme.spacing[paddingVertical] }),
-		...(paddingHorizontal && { paddingHorizontal: theme.spacing[paddingHorizontal] }),
-		...(paddingTop && { paddingTop: theme.spacing[paddingTop] }),
-		...(paddingBottom && { paddingBottom: theme.spacing[paddingBottom] }),
-		...(paddingLeft && { paddingLeft: theme.spacing[paddingLeft] }),
-		...(paddingRight && { paddingRight: theme.spacing[paddingRight] }),
-
-		...(margin && { margin: theme.spacing[margin] }),
-		...(marginVertical && { marginVertical: theme.spacing[marginVertical] }),
-		...(marginHorizontal && { marginHorizontal: theme.spacing[marginHorizontal] }),
-		...(marginTop && { marginTop: theme.spacing[marginTop] }),
-		...(marginBottom && { marginBottom: theme.spacing[marginBottom] }),
-		...(marginLeft && { marginLeft: theme.spacing[marginLeft] }),
-		...(marginRight && { marginRight: theme.spacing[marginRight] }),
-
-		// Appearance
-		backgroundColor,
-		...(borderRadius && { borderRadius: theme.spacing[borderRadius] }),
-
-		// Debug
+		justifyContent: getJustifyContent(justifyContentValue),
+		alignItems: getAlignItems(alignItemsValue),
+		...spacingStyles,
+		...appearanceStyles,
 		...(debug && {
-			borderWidth: 1,
-			borderColor: 'red',
+			borderWidth: 2,
+			borderColor: '#FF0000',
 			borderStyle: 'dashed',
 		}),
 	};
@@ -115,48 +64,30 @@ export const Container = ({
 	);
 };
 
-interface ContainerProps {
-	children?: React.ReactNode;
+// SpacingProps now imported from shared utilities
 
-	// Safe Area
-	safeArea?: boolean;
-	safeAreaEdges?: SafeAreaEdges;
-
-	// Spacing
-	padding?: Spacing;
-	paddingVertical?: Spacing;
-	paddingHorizontal?: Spacing;
-	paddingTop?: Spacing;
-	paddingBottom?: Spacing;
-	paddingLeft?: Spacing;
-	paddingRight?: Spacing;
-
-	margin?: Spacing;
-	marginVertical?: Spacing;
-	marginHorizontal?: Spacing;
-	marginTop?: Spacing;
-	marginBottom?: Spacing;
-	marginLeft?: Spacing;
-	marginRight?: Spacing;
-
-	// Layout
+interface LayoutProps {
 	flex?: number | boolean;
 	flexDirection?: FlexDirection;
 	justifyContent?: JustifyContent;
 	alignItems?: AlignItems;
+}
 
-	// Appearance
+interface AppearanceProps {
 	backgroundColor?: string;
 	borderRadius?: Spacing;
+}
 
-	// Shortcuts
+interface ContainerProps {
+	children?: React.ReactNode;
+	safeArea?: boolean;
+	safeAreaEdges?: SafeAreaEdges;
+	spacing?: SpacingProps;
+	layout?: LayoutProps;
+	appearance?: AppearanceProps;
 	center?: boolean;
 	centerHorizontal?: boolean;
 	centerVertical?: boolean;
-
-	// Debug
 	debug?: boolean;
-
-	// Custom style override
 	style?: ViewStyle;
 }

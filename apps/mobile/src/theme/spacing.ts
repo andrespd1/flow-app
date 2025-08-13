@@ -14,29 +14,18 @@ export const SPACING = {
   '5xl': 48,
 } as const;
 
-export type Spacing = keyof typeof SPACING;
-
 /**
- * Spacing reference object for intellisense - shows all available spacing values
- * Use this in your IDE for quick reference: SpacingReference.
+ * Spacing scale values for consistent padding, margin, and layout spacing.
+ * 
+ * Available values:
+ * - `'xs'` - 4px (Extra small)
+ * - `'sm'` - 8px (Small) 
+ * - `'md'` - 10px (Medium)
+ * - `'lg'` - 12px (Large)
+ * - `'xl'` - 16px (Extra large)
+ * - `'2xl'` - 24px (2x extra large)
+ * - `'3xl'` - 32px (3x extra large) 
+ * - `'4xl'` - 40px (4x extra large)
+ * - `'5xl'` - 48px (5x extra large)
  */
-export const SpacingReference = {
-  /** 4px - Extra small spacing */
-  xs: 'xs' as const,
-  /** 8px - Small spacing */
-  sm: 'sm' as const,
-  /** 10px - Medium spacing */
-  md: 'md' as const,
-  /** 12px - Large spacing */
-  lg: 'lg' as const,
-  /** 16px - Extra large spacing */
-  xl: 'xl' as const,
-  /** 24px - 2x extra large spacing */
-  '2xl': '2xl' as const,
-  /** 32px - 3x extra large spacing */
-  '3xl': '3xl' as const,
-  /** 40px - 4x extra large spacing */
-  '4xl': '4xl' as const,
-  /** 48px - 5x extra large spacing */
-  '5xl': '5xl' as const,
-} satisfies Record<Spacing, Spacing>;
+export type Spacing = keyof typeof SPACING;

@@ -2,12 +2,21 @@ import { Container } from '@src/components/base/Container';
 import { Text } from '@src/components/base/Text';
 import { Image } from 'react-native';
 import { FormattedMessage, useIntl } from 'react-intl';
+import { useNavigation } from '@react-navigation/native';
+import type { StackNavigationProp } from '@react-navigation/stack';
+import type { RootStackParamList } from '@src/navigation/AppNavigator';
 import welcomeMessages from './welcomeMessages';
 import Button from '@src/components/Button';
-import { FontSizeReference, SpacingReference } from '@src/theme';
+
+type WelcomeScreenNavigationProp = StackNavigationProp<RootStackParamList, 'Welcome'>;
 
 const WelcomeScreen = () => {
 	const intl = useIntl();
+	const navigation = useNavigation<WelcomeScreenNavigationProp>();
+
+	const handleGetStarted = () => {
+		navigation.navigate('Auth');
+	};
 
 	return (
 		<>
@@ -15,25 +24,24 @@ const WelcomeScreen = () => {
 				<Image source={require('@assets/images/friends-selfie.png')} />
 			</Container>
 			<Container
-				flex={false}
+				layout={{ flex: false }}
 				safeAreaEdges={['bottom']}
-				paddingHorizontal="lg"
-				paddingBottom="4xl"
+				spacing={{ paddingHorizontal: 'lg', paddingBottom: '4xl' }}
 				center
 				safeArea
 			>
-				<Container flex={false} marginBottom={SpacingReference['5xl']} center>
-					<Text weight="semibold" size={FontSizeReference['6xl']}>
+				<Container layout={{ flex: false }} spacing={{ marginBottom: '5xl' }} center>
+					<Text weight="semibold" size="6xl">
 						<FormattedMessage {...welcomeMessages.title} />{' '}
-						<Text weight="bold" size={FontSizeReference['6xl']}>
+						<Text weight="bold" size="6xl">
 							<FormattedMessage {...welcomeMessages.appName} />
 						</Text>
 					</Text>
-					<Text size={FontSizeReference.xl} align="center">
+					<Text size="xl" align="center">
 						{intl.formatMessage(welcomeMessages.subtitle)}
 					</Text>
 				</Container>
-				<Button>
+				<Button onPress={handleGetStarted}>
 					<FormattedMessage {...welcomeMessages.getStarted} />
 				</Button>
 			</Container>

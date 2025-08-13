@@ -1,1 +1,2 @@
-export { Text } from './base/Text';
+export * from './base';
+export { default as Button } from './Button';

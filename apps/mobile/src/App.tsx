@@ -1,5 +1,4 @@
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet } from 'react-native';
 import {
 	Inter_400Regular,
 	Inter_500Medium,
@@ -10,11 +9,36 @@ import {
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { IntlProvider } from 'react-intl';
-import { ThemeProvider } from '@src/theme';
-import WelcomeScreen from '@src/screens/onboarding/Welcome/WelcomeScreen';
+import { ThemeProvider, useTheme } from '@src/theme';
+import { AppNavigator } from '@src/navigation/AppNavigator';
 
 SplashScreen.preventAutoHideAsync();
+
+// Component that uses theme for NavigationContainer
+function AppContent() {
+	const { theme } = useTheme();
+
+	// Minimal navigation theme - only set what's needed
+	const navigationTheme = {
+		...DefaultTheme,
+		dark: true,
+		colors: {
+			...DefaultTheme.colors,
+			background: theme.colors.background,
+		},
+	};
+
+	return (
+		<NavigationContainer theme={navigationTheme}>
+			<IntlProvider locale="en" messages={{}}>
+				<StatusBar style="auto" />
+				<AppNavigator />
+			</IntlProvider>
+		</NavigationContainer>
+	);
+}
 
 export default function App() {
 	const [fontsLoaded] = useFonts({
@@ -35,20 +59,10 @@ export default function App() {
 	}
 
 	return (
-		<SafeAreaProvider style={styles.container}>
+		<SafeAreaProvider>
 			<ThemeProvider>
-				<IntlProvider locale="en" messages={{}}>
-					<StatusBar style="auto" />
-					<WelcomeScreen />
-				</IntlProvider>
+				<AppContent />
 			</ThemeProvider>
 		</SafeAreaProvider>
 	);
 }
-
-const styles = StyleSheet.create({
-	container: {
-		flex: 1,
-		backgroundColor: '#121212',
-	},
-});

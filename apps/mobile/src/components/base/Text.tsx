@@ -1,6 +1,5 @@
-import React from 'react';
 import { Text as RNText, TextProps } from 'react-native';
-import { useTheme, type FontSize, type FontWeight } from '@theme/index';
+import { useTheme, type FontSize, type FontWeight } from '@src/theme';
 
 interface CustomTextProps extends TextProps {
 	weight?: FontWeight;
