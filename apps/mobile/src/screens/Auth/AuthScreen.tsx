@@ -1,18 +1,13 @@
 import { useState, useCallback, useMemo } from 'react';
-import { StyleSheet, Alert } from 'react-native';
-import { Button, Icon } from '@src/components';
-import { Container } from '@src/components/base/Container';
-import { Stack, Text } from '@src/components/base';
-import { useTheme } from '@src/theme';
-import { FormattedMessage } from 'react-intl';
+import { Alert } from 'react-native';
 import authMessages from './authMessages';
+import OnboardingTemplate from '@src/screens/Templates/Onboarding/OnboardingTemplate';
 import PhoneInput, { PhoneValue } from '@src/components/PhoneInput';
 import countryCodes from '@src/data/countryCodes.json';
 import { authService } from '@src/services';
 import { OTPChannel } from '@flow/shared';
 
 const AuthScreen = () => {
-	const { theme } = useTheme();
 
 	// State
 	const [phoneNumber, setPhoneNumber] = useState<PhoneValue>({ raw: '', formatted: '' });
@@ -49,46 +44,53 @@ const AuthScreen = () => {
 		[phoneNumber.raw, isPhoneValid, loadingChannel, countryCode.code],
 	);
 
-	// Memoized values
-	const iconProps = useMemo(
+	// Memoized configurations for OnboardingTemplate
+	const iconConfig = useMemo(
 		() => ({
 			name: 'cellphone' as const,
-			size: '4xl' as const,
-			circle: { size: 60, color: theme.colors.primarySelected },
 		}),
-		[theme.colors.primarySelected],
+		[],
 	);
 
-	// Styles
-	const styles = useMemo(
-		() =>
-			StyleSheet.create({
-				container: {
-					paddingHorizontal: theme.spacing['2xl'],
-					paddingTop: theme.spacing['3xl'],
-				},
-				headerStack: {
-					marginBottom: theme.spacing['4xl'],
-				},
-				buttonColumn: {
-					paddingBottom: 40,
-				},
-			}),
-		[theme.spacing],
+	const primaryAction = useMemo(
+		() => ({
+			id: 1,
+			label: authMessages.sendCodeBtn,
+			onPress: () => handleSendCode(OTPChannel.SMS),
+			disabled: !isPhoneValid || Boolean(loadingChannel && loadingChannel !== OTPChannel.SMS),
+			loading: loadingChannel === OTPChannel.SMS,
+		}),
+		[isPhoneValid, loadingChannel, handleSendCode],
+	);
+
+	const secondaryActions = useMemo(
+		() => [
+			{
+				id: 2,
+				label: authMessages.callMe,
+				onPress: () => handleSendCode(OTPChannel.CALL),
+				disabled: !isPhoneValid || Boolean(loadingChannel && loadingChannel !== OTPChannel.CALL),
+				loading: loadingChannel === OTPChannel.CALL,
+			},
+			{
+				id: 3,
+				label: authMessages.sendViaWhatsapp,
+				onPress: () => handleSendCode(OTPChannel.WHATSAPP),
+				disabled: !isPhoneValid || Boolean(loadingChannel && loadingChannel !== OTPChannel.WHATSAPP),
+				loading: loadingChannel === OTPChannel.WHATSAPP,
+			},
+		],
+		[isPhoneValid, loadingChannel, handleSendCode],
 	);
 
 	return (
-		<Container style={styles.container} centerHorizontal safeArea>
-			<Stack gap="xl" style={styles.headerStack}>
-				<Icon {...iconProps} />
-				<Text weight="bold" size="6xl">
-					<FormattedMessage {...authMessages.title} />
-				</Text>
-				<Text size="xl">
-					<FormattedMessage {...authMessages.description} />
-				</Text>
-			</Stack>
-
+		<OnboardingTemplate
+			icon={iconConfig}
+			title={authMessages.title}
+			description={authMessages.description}
+			primaryAction={primaryAction}
+			secondaryActions={secondaryActions}
+		>
 			<PhoneInput
 				value={phoneNumber}
 				onChangeText={handlePhoneChange}
@@ -96,35 +98,7 @@ const AuthScreen = () => {
 				onCountryChange={setCountryCode}
 				countries={countryCodes}
 			/>
-
-			<Stack align="center" justify="end" gap={'xl'} style={styles.buttonColumn} flex>
-				<Button
-					disabled={!isPhoneValid || Boolean(loadingChannel && loadingChannel !== OTPChannel.SMS)}
-					loading={loadingChannel === OTPChannel.SMS}
-					onPress={() => handleSendCode(OTPChannel.SMS)}
-				>
-					<FormattedMessage {...authMessages.sendCodeBtn} />
-				</Button>
-				<Stack gap={0}>
-					<Button
-						variant="secondary"
-						disabled={!isPhoneValid || Boolean(loadingChannel && loadingChannel !== OTPChannel.CALL)}
-						loading={loadingChannel === OTPChannel.CALL}
-						onPress={() => handleSendCode(OTPChannel.CALL)}
-					>
-						<FormattedMessage {...authMessages.callMe} />
-					</Button>
-					<Button
-						variant="secondary"
-						disabled={!isPhoneValid || Boolean(loadingChannel && loadingChannel !== OTPChannel.WHATSAPP)}
-						loading={loadingChannel === OTPChannel.WHATSAPP}
-						onPress={() => handleSendCode(OTPChannel.WHATSAPP)}
-					>
-						<FormattedMessage {...authMessages.sendViaWhatsapp} />
-					</Button>
-				</Stack>
-			</Stack>
-		</Container>
+		</OnboardingTemplate>
 	);
 };
 export default AuthScreen;
