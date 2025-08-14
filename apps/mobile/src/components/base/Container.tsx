@@ -2,17 +2,87 @@ import { useMemo } from 'react';
 import { View, ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme, type Spacing } from '@src/theme';
-import {
-	type FlexDirection,
-	type JustifyContent,
-	type AlignItems,
-	type SafeAreaEdges,
-	getFlexValue,
-	getAlignItems,
-	getJustifyContent,
-	type SpacingProps,
-	getSpacingStyles,
-} from '@src/components/shared';
+
+// Types inlined from shared
+type FlexDirection = 'row' | 'column' | 'row-reverse' | 'column-reverse';
+type JustifyContent = 
+  | 'flex-start' 
+  | 'flex-end' 
+  | 'center' 
+  | 'space-between' 
+  | 'space-around' 
+  | 'space-evenly';
+type AlignItems = 
+  | 'flex-start' 
+  | 'flex-end' 
+  | 'center' 
+  | 'stretch' 
+  | 'baseline';
+type SafeAreaEdges = Array<'top' | 'bottom' | 'left' | 'right'>;
+
+// Spacing interface inlined
+interface SpacingProps {
+	padding?: Spacing;
+	paddingVertical?: Spacing;
+	paddingHorizontal?: Spacing;
+	paddingTop?: Spacing;
+	paddingBottom?: Spacing;
+	paddingLeft?: Spacing;
+	paddingRight?: Spacing;
+	margin?: Spacing;
+	marginVertical?: Spacing;
+	marginHorizontal?: Spacing;
+	marginTop?: Spacing;
+	marginBottom?: Spacing;
+	marginLeft?: Spacing;
+	marginRight?: Spacing;
+}
+
+// Layout utility functions inlined
+const getFlexValue = (flex?: number | boolean) => {
+  if (!flex) return {};
+  return typeof flex === 'boolean' ? { flex: 1 } : { flex };
+};
+
+const getAlignItems = (align?: string): AlignItems => {
+  const alignMap = {
+    start: 'flex-start',
+    end: 'flex-end',
+    left: 'flex-start',
+    right: 'flex-end',
+    top: 'flex-start', 
+    bottom: 'flex-end',
+  } as const;
+  return (alignMap[align as keyof typeof alignMap] || align) as AlignItems;
+};
+
+const getJustifyContent = (justify?: string): JustifyContent => {
+  const justifyMap = {
+    start: 'flex-start',
+    end: 'flex-end',
+  } as const;
+  return (justifyMap[justify as keyof typeof justifyMap] || justify) as JustifyContent;
+};
+
+// Spacing utility function inlined
+const getSpacingStyles = (spacing: SpacingProps, themeSpacing: Record<Spacing, number>) => {
+	return {
+		...(spacing.padding && { padding: themeSpacing[spacing.padding] }),
+		...(spacing.paddingVertical && { paddingVertical: themeSpacing[spacing.paddingVertical] }),
+		...(spacing.paddingHorizontal && { paddingHorizontal: themeSpacing[spacing.paddingHorizontal] }),
+		...(spacing.paddingTop && { paddingTop: themeSpacing[spacing.paddingTop] }),
+		...(spacing.paddingBottom && { paddingBottom: themeSpacing[spacing.paddingBottom] }),
+		...(spacing.paddingLeft && { paddingLeft: themeSpacing[spacing.paddingLeft] }),
+		...(spacing.paddingRight && { paddingRight: themeSpacing[spacing.paddingRight] }),
+		...(spacing.margin && { margin: themeSpacing[spacing.margin] }),
+		...(spacing.marginVertical && { marginVertical: themeSpacing[spacing.marginVertical] }),
+		...(spacing.marginHorizontal && { marginHorizontal: themeSpacing[spacing.marginHorizontal] }),
+		...(spacing.marginTop && { marginTop: themeSpacing[spacing.marginTop] }),
+		...(spacing.marginBottom && { marginBottom: themeSpacing[spacing.marginBottom] }),
+		...(spacing.marginLeft && { marginLeft: themeSpacing[spacing.marginLeft] }),
+		...(spacing.marginRight && { marginRight: themeSpacing[spacing.marginRight] }),
+	};
+};
 
 interface LayoutProps {
 	flex?: number | boolean;
@@ -58,7 +128,11 @@ export const Container = ({
 	const { theme } = useTheme();
 	
 	// Call hooks at the top level to avoid Rules of Hooks violations
-	const spacingStyles = getSpacingStyles(spacing, theme.spacing);
+	// Memoize spacing calculations for performance
+	const spacingStyles = useMemo(
+		() => getSpacingStyles(spacing, theme.spacing),
+		[spacing, theme.spacing]
+	);
 
 	// Memoized computed values for better performance
 	const layoutConfig = useMemo(() => {

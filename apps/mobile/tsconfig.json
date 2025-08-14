@@ -21,8 +21,7 @@
 			"@utils/*": ["src/utils/*"],
 			"@styles/*": ["src/styles/*"],
 			"@assets/*": ["assets/*"],
-			"@theme/*": ["src/theme/*"],
-			"@flow/shared": ["../../packages/shared/src/index"]
+			"@theme/*": ["src/theme/*"]
 		}
 	},
 	"include": ["src/**/*", "*.ts", "*.tsx"],

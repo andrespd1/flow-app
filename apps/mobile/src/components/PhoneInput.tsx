@@ -2,7 +2,7 @@ import { useState, useCallback, useMemo, useRef, useEffect } from 'react';
 import { TextInput, Pressable, StyleSheet, TextInputProps, View } from 'react-native';
 import { Text } from './base/Text';
 import { useTheme } from '@src/theme';
-import { Container, Icon, Row } from './base';
+import { Container, Icon, Stack } from './base';
 import { defineMessages, FormattedMessage, useIntl } from 'react-intl';
 import BottomSheet from './BottomSheet';
 import { AsYouType, parseDigits, isValidPhoneNumber, CountryCode } from 'libphonenumber-js';
@@ -315,7 +315,7 @@ const PhoneInput = ({
 					</Text>
 				)}
 
-				<Row gap={0} style={styles.inputRow} align="center">
+				<Stack direction="horizontal" gap={0} style={styles.inputRow} align="center">
 					<Pressable style={styles.countrySelector} onPress={handleCountryPress}>
 						<Text>{selectedCountry?.icon}</Text>
 						<Text>{selectedCountry?.code}</Text>
@@ -335,7 +335,7 @@ const PhoneInput = ({
 						onBlur={() => setIsFocused(false)}
 						{...textInputProps}
 					/>
-				</Row>
+				</Stack>
 
 				{Boolean(displayValue) && !isValid && (
 					<Text size="base" style={styles.errorText}>

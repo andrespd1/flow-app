@@ -15,7 +15,20 @@ import {
 	Zocial,
 } from '@expo/vector-icons';
 import { useTheme } from '@src/theme';
-import { type IconSize, ICON_SIZES } from '@src/components/shared';
+
+// Constants outside component
+const ICON_SIZES = {
+	xs: 12,
+	sm: 16,
+	md: 20,
+	lg: 24,
+	xl: 28,
+	'2xl': 32,
+	'3xl': 36,
+	'4xl': 40,
+} as const;
+
+export type IconSize = keyof typeof ICON_SIZES;
 
 type IconLibrary =
 	| 'material'

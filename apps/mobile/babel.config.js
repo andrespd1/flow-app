@@ -19,8 +19,7 @@ module.exports = function (api) {
             '@utils': './src/utils',
             '@styles': './src/styles',
             '@assets': './assets',
-            '@theme': './src/theme',
-            '@flow/shared': '../shared/src'
+            '@theme': './src/theme'
           }
         }
       ]
