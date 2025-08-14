@@ -17,6 +17,7 @@
 		"expo-font": "^13.3.2",
 		"expo-splash-screen": "^0.30.10",
 		"expo-status-bar": "~2.2.3",
+		"libphonenumber-js": "^1.12.11",
 		"react": "19.0.0",
 		"react-intl": "^7.1.11",
 		"react-native": "0.79.5",

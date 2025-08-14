@@ -128,4 +128,7 @@ export const THEME_COLORS = {
 	tertiaryText: BASE_COLORS.neutral200,
 	tertiaryHoverBg: BASE_COLORS.neutral600,
 	tertiaryHoverText: BASE_COLORS.white,
+
+	dragHandle: BASE_COLORS.neutral300,
+	optionInSheetBg: BASE_COLORS.neutral800,
 } as const;

@@ -1,0 +1,1250 @@
+[
+  {
+    "code": "+1",
+    "icon": "🇺🇸",
+    "name": "United States",
+    "id": "US"
+  },
+  {
+    "code": "+1",
+    "icon": "🇨🇦",
+    "name": "Canada",
+    "id": "CA"
+  },
+  {
+    "code": "+7",
+    "icon": "🇷🇺",
+    "name": "Russia",
+    "id": "RU"
+  },
+  {
+    "code": "+7",
+    "icon": "🇰🇿",
+    "name": "Kazakhstan",
+    "id": "KZ"
+  },
+  {
+    "code": "+20",
+    "icon": "🇪🇬",
+    "name": "Egypt",
+    "id": "EG"
+  },
+  {
+    "code": "+27",
+    "icon": "🇿🇦",
+    "name": "South Africa",
+    "id": "ZA"
+  },
+  {
+    "code": "+30",
+    "icon": "🇬🇷",
+    "name": "Greece",
+    "id": "GR"
+  },
+  {
+    "code": "+31",
+    "icon": "🇳🇱",
+    "name": "Netherlands",
+    "id": "NL"
+  },
+  {
+    "code": "+32",
+    "icon": "🇧🇪",
+    "name": "Belgium",
+    "id": "BE"
+  },
+  {
+    "code": "+33",
+    "icon": "🇫🇷",
+    "name": "France",
+    "id": "FR"
+  },
+  {
+    "code": "+34",
+    "icon": "🇪🇸",
+    "name": "Spain",
+    "id": "ES"
+  },
+  {
+    "code": "+36",
+    "icon": "🇭🇺",
+    "name": "Hungary",
+    "id": "HU"
+  },
+  {
+    "code": "+39",
+    "icon": "🇮🇹",
+    "name": "Italy",
+    "id": "IT"
+  },
+  {
+    "code": "+40",
+    "icon": "🇷🇴",
+    "name": "Romania",
+    "id": "RO"
+  },
+  {
+    "code": "+41",
+    "icon": "🇨🇭",
+    "name": "Switzerland",
+    "id": "CH"
+  },
+  {
+    "code": "+43",
+    "icon": "🇦🇹",
+    "name": "Austria",
+    "id": "AT"
+  },
+  {
+    "code": "+44",
+    "icon": "🇬🇧",
+    "name": "United Kingdom",
+    "id": "GB"
+  },
+  {
+    "code": "+45",
+    "icon": "🇩🇰",
+    "name": "Denmark",
+    "id": "DK"
+  },
+  {
+    "code": "+46",
+    "icon": "🇸🇪",
+    "name": "Sweden",
+    "id": "SE"
+  },
+  {
+    "code": "+47",
+    "icon": "🇳🇴",
+    "name": "Norway",
+    "id": "NO"
+  },
+  {
+    "code": "+48",
+    "icon": "🇵🇱",
+    "name": "Poland",
+    "id": "PL"
+  },
+  {
+    "code": "+49",
+    "icon": "🇩🇪",
+    "name": "Germany",
+    "id": "DE"
+  },
+  {
+    "code": "+51",
+    "icon": "🇵🇪",
+    "name": "Peru",
+    "id": "PE"
+  },
+  {
+    "code": "+52",
+    "icon": "🇲🇽",
+    "name": "Mexico",
+    "id": "MX"
+  },
+  {
+    "code": "+53",
+    "icon": "🇨🇺",
+    "name": "Cuba",
+    "id": "CU"
+  },
+  {
+    "code": "+54",
+    "icon": "🇦🇷",
+    "name": "Argentina",
+    "id": "AR"
+  },
+  {
+    "code": "+55",
+    "icon": "🇧🇷",
+    "name": "Brazil",
+    "id": "BR"
+  },
+  {
+    "code": "+56",
+    "icon": "🇨🇱",
+    "name": "Chile",
+    "id": "CL"
+  },
+  {
+    "code": "+57",
+    "icon": "🇨🇴",
+    "name": "Colombia",
+    "id": "CO"
+  },
+  {
+    "code": "+58",
+    "icon": "🇻🇪",
+    "name": "Venezuela",
+    "id": "VE"
+  },
+  {
+    "code": "+60",
+    "icon": "🇲🇾",
+    "name": "Malaysia",
+    "id": "MY"
+  },
+  {
+    "code": "+61",
+    "icon": "🇦🇺",
+    "name": "Australia",
+    "id": "AU"
+  },
+  {
+    "code": "+62",
+    "icon": "🇮🇩",
+    "name": "Indonesia",
+    "id": "ID"
+  },
+  {
+    "code": "+63",
+    "icon": "🇵🇭",
+    "name": "Philippines",
+    "id": "PH"
+  },
+  {
+    "code": "+64",
+    "icon": "🇳🇿",
+    "name": "New Zealand",
+    "id": "NZ"
+  },
+  {
+    "code": "+65",
+    "icon": "🇸🇬",
+    "name": "Singapore",
+    "id": "SG"
+  },
+  {
+    "code": "+66",
+    "icon": "🇹🇭",
+    "name": "Thailand",
+    "id": "TH"
+  },
+  {
+    "code": "+81",
+    "icon": "🇯🇵",
+    "name": "Japan",
+    "id": "JP"
+  },
+  {
+    "code": "+82",
+    "icon": "🇰🇷",
+    "name": "South Korea",
+    "id": "KR"
+  },
+  {
+    "code": "+84",
+    "icon": "🇻🇳",
+    "name": "Vietnam",
+    "id": "VN"
+  },
+  {
+    "code": "+86",
+    "icon": "🇨🇳",
+    "name": "China",
+    "id": "CN"
+  },
+  {
+    "code": "+90",
+    "icon": "🇹🇷",
+    "name": "Turkey",
+    "id": "TR"
+  },
+  {
+    "code": "+91",
+    "icon": "🇮🇳",
+    "name": "India",
+    "id": "IN"
+  },
+  {
+    "code": "+92",
+    "icon": "🇵🇰",
+    "name": "Pakistan",
+    "id": "PK"
+  },
+  {
+    "code": "+93",
+    "icon": "🇦🇫",
+    "name": "Afghanistan",
+    "id": "AF"
+  },
+  {
+    "code": "+94",
+    "icon": "🇱🇰",
+    "name": "Sri Lanka",
+    "id": "LK"
+  },
+  {
+    "code": "+95",
+    "icon": "🇲🇲",
+    "name": "Myanmar",
+    "id": "MM"
+  },
+  {
+    "code": "+98",
+    "icon": "🇮🇷",
+    "name": "Iran",
+    "id": "IR"
+  },
+  {
+    "code": "+212",
+    "icon": "🇲🇦",
+    "name": "Morocco",
+    "id": "MA"
+  },
+  {
+    "code": "+213",
+    "icon": "🇩🇿",
+    "name": "Algeria",
+    "id": "DZ"
+  },
+  {
+    "code": "+216",
+    "icon": "🇹🇳",
+    "name": "Tunisia",
+    "id": "TN"
+  },
+  {
+    "code": "+218",
+    "icon": "🇱🇾",
+    "name": "Libya",
+    "id": "LY"
+  },
+  {
+    "code": "+220",
+    "icon": "🇬🇲",
+    "name": "Gambia",
+    "id": "GM"
+  },
+  {
+    "code": "+221",
+    "icon": "🇸🇳",
+    "name": "Senegal",
+    "id": "SN"
+  },
+  {
+    "code": "+222",
+    "icon": "🇲🇷",
+    "name": "Mauritania",
+    "id": "MR"
+  },
+  {
+    "code": "+223",
+    "icon": "🇲🇱",
+    "name": "Mali",
+    "id": "ML"
+  },
+  {
+    "code": "+224",
+    "icon": "🇬🇳",
+    "name": "Guinea",
+    "id": "GN"
+  },
+  {
+    "code": "+225",
+    "icon": "🇨🇮",
+    "name": "Ivory Coast",
+    "id": "CI"
+  },
+  {
+    "code": "+226",
+    "icon": "🇧🇫",
+    "name": "Burkina Faso",
+    "id": "BF"
+  },
+  {
+    "code": "+227",
+    "icon": "🇳🇪",
+    "name": "Niger",
+    "id": "NE"
+  },
+  {
+    "code": "+228",
+    "icon": "🇹🇬",
+    "name": "Togo",
+    "id": "TG"
+  },
+  {
+    "code": "+229",
+    "icon": "🇧🇯",
+    "name": "Benin",
+    "id": "BJ"
+  },
+  {
+    "code": "+230",
+    "icon": "🇲🇺",
+    "name": "Mauritius",
+    "id": "MU"
+  },
+  {
+    "code": "+231",
+    "icon": "🇱🇷",
+    "name": "Liberia",
+    "id": "LR"
+  },
+  {
+    "code": "+232",
+    "icon": "🇸🇱",
+    "name": "Sierra Leone",
+    "id": "SL"
+  },
+  {
+    "code": "+233",
+    "icon": "🇬🇭",
+    "name": "Ghana",
+    "id": "GH"
+  },
+  {
+    "code": "+234",
+    "icon": "🇳🇬",
+    "name": "Nigeria",
+    "id": "NG"
+  },
+  {
+    "code": "+235",
+    "icon": "🇹🇩",
+    "name": "Chad",
+    "id": "TD"
+  },
+  {
+    "code": "+236",
+    "icon": "🇨🇫",
+    "name": "Central African Republic",
+    "id": "CF"
+  },
+  {
+    "code": "+237",
+    "icon": "🇨🇲",
+    "name": "Cameroon",
+    "id": "CM"
+  },
+  {
+    "code": "+238",
+    "icon": "🇨🇻",
+    "name": "Cape Verde",
+    "id": "CV"
+  },
+  {
+    "code": "+239",
+    "icon": "🇸🇹",
+    "name": "São Tomé and Príncipe",
+    "id": "ST"
+  },
+  {
+    "code": "+240",
+    "icon": "🇬🇶",
+    "name": "Equatorial Guinea",
+    "id": "GQ"
+  },
+  {
+    "code": "+241",
+    "icon": "🇬🇦",
+    "name": "Gabon",
+    "id": "GA"
+  },
+  {
+    "code": "+242",
+    "icon": "🇨🇬",
+    "name": "Republic of the Congo",
+    "id": "CG"
+  },
+  {
+    "code": "+243",
+    "icon": "🇨🇩",
+    "name": "Democratic Republic of the Congo",
+    "id": "CD"
+  },
+  {
+    "code": "+244",
+    "icon": "🇦🇴",
+    "name": "Angola",
+    "id": "AO"
+  },
+  {
+    "code": "+245",
+    "icon": "🇬🇼",
+    "name": "Guinea-Bissau",
+    "id": "GW"
+  },
+  {
+    "code": "+246",
+    "icon": "🇮🇴",
+    "name": "British Indian Ocean Territory",
+    "id": "IO"
+  },
+  {
+    "code": "+247",
+    "icon": "🇦🇨",
+    "name": "Ascension Island",
+    "id": "AC"
+  },
+  {
+    "code": "+248",
+    "icon": "🇸🇨",
+    "name": "Seychelles",
+    "id": "SC"
+  },
+  {
+    "code": "+249",
+    "icon": "🇸🇩",
+    "name": "Sudan",
+    "id": "SD"
+  },
+  {
+    "code": "+250",
+    "icon": "🇷🇼",
+    "name": "Rwanda",
+    "id": "RW"
+  },
+  {
+    "code": "+251",
+    "icon": "🇪🇹",
+    "name": "Ethiopia",
+    "id": "ET"
+  },
+  {
+    "code": "+252",
+    "icon": "🇸🇴",
+    "name": "Somalia",
+    "id": "SO"
+  },
+  {
+    "code": "+253",
+    "icon": "🇩🇯",
+    "name": "Djibouti",
+    "id": "DJ"
+  },
+  {
+    "code": "+254",
+    "icon": "🇰🇪",
+    "name": "Kenya",
+    "id": "KE"
+  },
+  {
+    "code": "+255",
+    "icon": "🇹🇿",
+    "name": "Tanzania",
+    "id": "TZ"
+  },
+  {
+    "code": "+256",
+    "icon": "🇺🇬",
+    "name": "Uganda",
+    "id": "UG"
+  },
+  {
+    "code": "+257",
+    "icon": "🇧🇮",
+    "name": "Burundi",
+    "id": "BI"
+  },
+  {
+    "code": "+258",
+    "icon": "🇲🇿",
+    "name": "Mozambique",
+    "id": "MZ"
+  },
+  {
+    "code": "+260",
+    "icon": "🇿🇲",
+    "name": "Zambia",
+    "id": "ZM"
+  },
+  {
+    "code": "+261",
+    "icon": "🇲🇬",
+    "name": "Madagascar",
+    "id": "MG"
+  },
+  {
+    "code": "+262",
+    "icon": "🇷🇪",
+    "name": "Réunion",
+    "id": "RE"
+  },
+  {
+    "code": "+263",
+    "icon": "🇿🇼",
+    "name": "Zimbabwe",
+    "id": "ZW"
+  },
+  {
+    "code": "+264",
+    "icon": "🇳🇦",
+    "name": "Namibia",
+    "id": "NA"
+  },
+  {
+    "code": "+265",
+    "icon": "🇲🇼",
+    "name": "Malawi",
+    "id": "MW"
+  },
+  {
+    "code": "+266",
+    "icon": "🇱🇸",
+    "name": "Lesotho",
+    "id": "LS"
+  },
+  {
+    "code": "+267",
+    "icon": "🇧🇼",
+    "name": "Botswana",
+    "id": "BW"
+  },
+  {
+    "code": "+268",
+    "icon": "🇸🇿",
+    "name": "Eswatini",
+    "id": "SZ"
+  },
+  {
+    "code": "+269",
+    "icon": "🇰🇲",
+    "name": "Comoros",
+    "id": "KM"
+  },
+  {
+    "code": "+290",
+    "icon": "🇸🇭",
+    "name": "Saint Helena",
+    "id": "SH"
+  },
+  {
+    "code": "+291",
+    "icon": "🇪🇷",
+    "name": "Eritrea",
+    "id": "ER"
+  },
+  {
+    "code": "+297",
+    "icon": "🇦🇼",
+    "name": "Aruba",
+    "id": "AW"
+  },
+  {
+    "code": "+298",
+    "icon": "🇫🇴",
+    "name": "Faroe Islands",
+    "id": "FO"
+  },
+  {
+    "code": "+299",
+    "icon": "🇬🇱",
+    "name": "Greenland",
+    "id": "GL"
+  },
+  {
+    "code": "+350",
+    "icon": "🇬🇮",
+    "name": "Gibraltar",
+    "id": "GI"
+  },
+  {
+    "code": "+351",
+    "icon": "🇵🇹",
+    "name": "Portugal",
+    "id": "PT"
+  },
+  {
+    "code": "+352",
+    "icon": "🇱🇺",
+    "name": "Luxembourg",
+    "id": "LU"
+  },
+  {
+    "code": "+353",
+    "icon": "🇮🇪",
+    "name": "Ireland",
+    "id": "IE"
+  },
+  {
+    "code": "+354",
+    "icon": "🇮🇸",
+    "name": "Iceland",
+    "id": "IS"
+  },
+  {
+    "code": "+355",
+    "icon": "🇦🇱",
+    "name": "Albania",
+    "id": "AL"
+  },
+  {
+    "code": "+356",
+    "icon": "🇲🇹",
+    "name": "Malta",
+    "id": "MT"
+  },
+  {
+    "code": "+357",
+    "icon": "🇨🇾",
+    "name": "Cyprus",
+    "id": "CY"
+  },
+  {
+    "code": "+358",
+    "icon": "🇫🇮",
+    "name": "Finland",
+    "id": "FI"
+  },
+  {
+    "code": "+359",
+    "icon": "🇧🇬",
+    "name": "Bulgaria",
+    "id": "BG"
+  },
+  {
+    "code": "+370",
+    "icon": "🇱🇹",
+    "name": "Lithuania",
+    "id": "LT"
+  },
+  {
+    "code": "+371",
+    "icon": "🇱🇻",
+    "name": "Latvia",
+    "id": "LV"
+  },
+  {
+    "code": "+372",
+    "icon": "🇪🇪",
+    "name": "Estonia",
+    "id": "EE"
+  },
+  {
+    "code": "+373",
+    "icon": "🇲🇩",
+    "name": "Moldova",
+    "id": "MD"
+  },
+  {
+    "code": "+374",
+    "icon": "🇦🇲",
+    "name": "Armenia",
+    "id": "AM"
+  },
+  {
+    "code": "+375",
+    "icon": "🇧🇾",
+    "name": "Belarus",
+    "id": "BY"
+  },
+  {
+    "code": "+376",
+    "icon": "🇦🇩",
+    "name": "Andorra",
+    "id": "AD"
+  },
+  {
+    "code": "+377",
+    "icon": "🇲🇨",
+    "name": "Monaco",
+    "id": "MC"
+  },
+  {
+    "code": "+378",
+    "icon": "🇸🇲",
+    "name": "San Marino",
+    "id": "SM"
+  },
+  {
+    "code": "+380",
+    "icon": "🇺🇦",
+    "name": "Ukraine",
+    "id": "UA"
+  },
+  {
+    "code": "+381",
+    "icon": "🇷🇸",
+    "name": "Serbia",
+    "id": "RS"
+  },
+  {
+    "code": "+382",
+    "icon": "🇲🇪",
+    "name": "Montenegro",
+    "id": "ME"
+  },
+  {
+    "code": "+383",
+    "icon": "🇽🇰",
+    "name": "Kosovo",
+    "id": "XK"
+  },
+  {
+    "code": "+385",
+    "icon": "🇭🇷",
+    "name": "Croatia",
+    "id": "HR"
+  },
+  {
+    "code": "+386",
+    "icon": "🇸🇮",
+    "name": "Slovenia",
+    "id": "SI"
+  },
+  {
+    "code": "+387",
+    "icon": "🇧🇦",
+    "name": "Bosnia and Herzegovina",
+    "id": "BA"
+  },
+  {
+    "code": "+389",
+    "icon": "🇲🇰",
+    "name": "North Macedonia",
+    "id": "MK"
+  },
+  {
+    "code": "+420",
+    "icon": "🇨🇿",
+    "name": "Czech Republic",
+    "id": "CZ"
+  },
+  {
+    "code": "+421",
+    "icon": "🇸🇰",
+    "name": "Slovakia",
+    "id": "SK"
+  },
+  {
+    "code": "+423",
+    "icon": "🇱🇮",
+    "name": "Liechtenstein",
+    "id": "LI"
+  },
+  {
+    "code": "+500",
+    "icon": "🇫🇰",
+    "name": "Falkland Islands",
+    "id": "FK"
+  },
+  {
+    "code": "+501",
+    "icon": "🇧🇿",
+    "name": "Belize",
+    "id": "BZ"
+  },
+  {
+    "code": "+502",
+    "icon": "🇬🇹",
+    "name": "Guatemala",
+    "id": "GT"
+  },
+  {
+    "code": "+503",
+    "icon": "🇸🇻",
+    "name": "El Salvador",
+    "id": "SV"
+  },
+  {
+    "code": "+504",
+    "icon": "🇭🇳",
+    "name": "Honduras",
+    "id": "HN"
+  },
+  {
+    "code": "+505",
+    "icon": "🇳🇮",
+    "name": "Nicaragua",
+    "id": "NI"
+  },
+  {
+    "code": "+506",
+    "icon": "🇨🇷",
+    "name": "Costa Rica",
+    "id": "CR"
+  },
+  {
+    "code": "+507",
+    "icon": "🇵🇦",
+    "name": "Panama",
+    "id": "PA"
+  },
+  {
+    "code": "+508",
+    "icon": "🇵🇲",
+    "name": "Saint Pierre and Miquelon",
+    "id": "PM"
+  },
+  {
+    "code": "+509",
+    "icon": "🇭🇹",
+    "name": "Haiti",
+    "id": "HT"
+  },
+  {
+    "code": "+590",
+    "icon": "🇬🇵",
+    "name": "Guadeloupe",
+    "id": "GP"
+  },
+  {
+    "code": "+591",
+    "icon": "🇧🇴",
+    "name": "Bolivia",
+    "id": "BO"
+  },
+  {
+    "code": "+592",
+    "icon": "🇬🇾",
+    "name": "Guyana",
+    "id": "GY"
+  },
+  {
+    "code": "+593",
+    "icon": "🇪🇨",
+    "name": "Ecuador",
+    "id": "EC"
+  },
+  {
+    "code": "+594",
+    "icon": "🇬🇫",
+    "name": "French Guiana",
+    "id": "GF"
+  },
+  {
+    "code": "+595",
+    "icon": "🇵🇾",
+    "name": "Paraguay",
+    "id": "PY"
+  },
+  {
+    "code": "+596",
+    "icon": "🇲🇶",
+    "name": "Martinique",
+    "id": "MQ"
+  },
+  {
+    "code": "+597",
+    "icon": "🇸🇷",
+    "name": "Suriname",
+    "id": "SR"
+  },
+  {
+    "code": "+598",
+    "icon": "🇺🇾",
+    "name": "Uruguay",
+    "id": "UY"
+  },
+  {
+    "code": "+599",
+    "icon": "🇨🇼",
+    "name": "Curaçao",
+    "id": "CW"
+  },
+  {
+    "code": "+670",
+    "icon": "🇹🇱",
+    "name": "East Timor",
+    "id": "TL"
+  },
+  {
+    "code": "+672",
+    "icon": "🇦🇶",
+    "name": "Antarctica",
+    "id": "AQ"
+  },
+  {
+    "code": "+673",
+    "icon": "🇧🇳",
+    "name": "Brunei",
+    "id": "BN"
+  },
+  {
+    "code": "+674",
+    "icon": "🇳🇷",
+    "name": "Nauru",
+    "id": "NR"
+  },
+  {
+    "code": "+675",
+    "icon": "🇵🇬",
+    "name": "Papua New Guinea",
+    "id": "PG"
+  },
+  {
+    "code": "+676",
+    "icon": "🇹🇴",
+    "name": "Tonga",
+    "id": "TO"
+  },
+  {
+    "code": "+677",
+    "icon": "🇸🇧",
+    "name": "Solomon Islands",
+    "id": "SB"
+  },
+  {
+    "code": "+678",
+    "icon": "🇻🇺",
+    "name": "Vanuatu",
+    "id": "VU"
+  },
+  {
+    "code": "+679",
+    "icon": "🇫🇯",
+    "name": "Fiji",
+    "id": "FJ"
+  },
+  {
+    "code": "+680",
+    "icon": "🇵🇼",
+    "name": "Palau",
+    "id": "PW"
+  },
+  {
+    "code": "+681",
+    "icon": "🇼🇫",
+    "name": "Wallis and Futuna",
+    "id": "WF"
+  },
+  {
+    "code": "+682",
+    "icon": "🇨🇰",
+    "name": "Cook Islands",
+    "id": "CK"
+  },
+  {
+    "code": "+683",
+    "icon": "🇳🇺",
+    "name": "Niue",
+    "id": "NU"
+  },
+  {
+    "code": "+684",
+    "icon": "🇦🇸",
+    "name": "American Samoa",
+    "id": "AS"
+  },
+  {
+    "code": "+685",
+    "icon": "🇼🇸",
+    "name": "Samoa",
+    "id": "WS"
+  },
+  {
+    "code": "+686",
+    "icon": "🇰🇮",
+    "name": "Kiribati",
+    "id": "KI"
+  },
+  {
+    "code": "+687",
+    "icon": "🇳🇨",
+    "name": "New Caledonia",
+    "id": "NC"
+  },
+  {
+    "code": "+688",
+    "icon": "🇹🇻",
+    "name": "Tuvalu",
+    "id": "TV"
+  },
+  {
+    "code": "+689",
+    "icon": "🇵🇫",
+    "name": "French Polynesia",
+    "id": "PF"
+  },
+  {
+    "code": "+690",
+    "icon": "🇹🇰",
+    "name": "Tokelau",
+    "id": "TK"
+  },
+  {
+    "code": "+691",
+    "icon": "🇫🇲",
+    "name": "Micronesia",
+    "id": "FM"
+  },
+  {
+    "code": "+692",
+    "icon": "🇲🇭",
+    "name": "Marshall Islands",
+    "id": "MH"
+  },
+  {
+    "code": "+850",
+    "icon": "🇰🇵",
+    "name": "North Korea",
+    "id": "KP"
+  },
+  {
+    "code": "+852",
+    "icon": "🇭🇰",
+    "name": "Hong Kong",
+    "id": "HK"
+  },
+  {
+    "code": "+853",
+    "icon": "🇲🇴",
+    "name": "Macao",
+    "id": "MO"
+  },
+  {
+    "code": "+855",
+    "icon": "🇰🇭",
+    "name": "Cambodia",
+    "id": "KH"
+  },
+  {
+    "code": "+856",
+    "icon": "🇱🇦",
+    "name": "Laos",
+    "id": "LA"
+  },
+  {
+    "code": "+880",
+    "icon": "🇧🇩",
+    "name": "Bangladesh",
+    "id": "BD"
+  },
+  {
+    "code": "+886",
+    "icon": "🇹🇼",
+    "name": "Taiwan",
+    "id": "TW"
+  },
+  {
+    "code": "+960",
+    "icon": "🇲🇻",
+    "name": "Maldives",
+    "id": "MV"
+  },
+  {
+    "code": "+961",
+    "icon": "🇱🇧",
+    "name": "Lebanon",
+    "id": "LB"
+  },
+  {
+    "code": "+962",
+    "icon": "🇯🇴",
+    "name": "Jordan",
+    "id": "JO"
+  },
+  {
+    "code": "+963",
+    "icon": "🇸🇾",
+    "name": "Syria",
+    "id": "SY"
+  },
+  {
+    "code": "+964",
+    "icon": "🇮🇶",
+    "name": "Iraq",
+    "id": "IQ"
+  },
+  {
+    "code": "+965",
+    "icon": "🇰🇼",
+    "name": "Kuwait",
+    "id": "KW"
+  },
+  {
+    "code": "+966",
+    "icon": "🇸🇦",
+    "name": "Saudi Arabia",
+    "id": "SA"
+  },
+  {
+    "code": "+967",
+    "icon": "🇾🇪",
+    "name": "Yemen",
+    "id": "YE"
+  },
+  {
+    "code": "+968",
+    "icon": "🇴🇲",
+    "name": "Oman",
+    "id": "OM"
+  },
+  {
+    "code": "+970",
+    "icon": "🇵🇸",
+    "name": "Palestine",
+    "id": "PS"
+  },
+  {
+    "code": "+971",
+    "icon": "🇦🇪",
+    "name": "United Arab Emirates",
+    "id": "AE"
+  },
+  {
+    "code": "+972",
+    "icon": "🇮🇱",
+    "name": "Israel",
+    "id": "IL"
+  },
+  {
+    "code": "+973",
+    "icon": "🇧🇭",
+    "name": "Bahrain",
+    "id": "BH"
+  },
+  {
+    "code": "+974",
+    "icon": "🇶🇦",
+    "name": "Qatar",
+    "id": "QA"
+  },
+  {
+    "code": "+975",
+    "icon": "🇧🇹",
+    "name": "Bhutan",
+    "id": "BT"
+  },
+  {
+    "code": "+976",
+    "icon": "🇲🇳",
+    "name": "Mongolia",
+    "id": "MN"
+  },
+  {
+    "code": "+977",
+    "icon": "🇳🇵",
+    "name": "Nepal",
+    "id": "NP"
+  },
+  {
+    "code": "+992",
+    "icon": "🇹🇯",
+    "name": "Tajikistan",
+    "id": "TJ"
+  },
+  {
+    "code": "+993",
+    "icon": "🇹🇲",
+    "name": "Turkmenistan",
+    "id": "TM"
+  },
+  {
+    "code": "+994",
+    "icon": "🇦🇿",
+    "name": "Azerbaijan",
+    "id": "AZ"
+  },
+  {
+    "code": "+995",
+    "icon": "🇬🇪",
+    "name": "Georgia",
+    "id": "GE"
+  },
+  {
+    "code": "+996",
+    "icon": "🇰🇬",
+    "name": "Kyrgyzstan",
+    "id": "KG"
+  },
+  {
+    "code": "+998",
+    "icon": "🇺🇿",
+    "name": "Uzbekistan",
+    "id": "UZ"
+  }
+]
