@@ -62,7 +62,7 @@ const AuthScreen = () => {
 	// Memoized configurations for OnboardingTemplate
 	const iconConfig = useMemo(
 		() => ({
-			name: 'cellphone' as const,
+			name: 'phone-portrait-outline' as const,
 		}),
 		[],
 	);

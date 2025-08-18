@@ -73,7 +73,7 @@ interface IconProps {
 
 export const Icon = ({
 	name,
-	library = 'material-community',
+	library = 'ionicons',
 	size = 'md',
 	color,
 	circle,
@@ -91,23 +91,23 @@ export const Icon = ({
 	// Parse circle configuration
 	const isCircleEnabled = Boolean(circle);
 	const circleConfig = typeof circle === 'object' ? circle : {};
-	
+
 	// Calculate circle dimensions
 	const getCircleRadius = () => {
 		if (!isCircleEnabled) return 0;
-		
+
 		if (typeof circleConfig.size === 'number') {
 			return circleConfig.size / 2;
 		}
-		
+
 		if (circleConfig.size) {
 			return ICON_SIZES[circleConfig.size] / 2;
 		}
-		
+
 		const defaultCircleSize = iconSize + 16; // Add padding around icon
 		return defaultCircleSize / 2;
 	};
-	
+
 	const circleRadius = getCircleRadius();
 	const circleBgColor = circleConfig.color || theme.colors.background;
 
@@ -121,15 +121,17 @@ export const Icon = ({
 		: {};
 
 	// Circle container style
-	const circleStyle: ViewStyle = isCircleEnabled ? {
-		width: circleRadius * 2,
-		height: circleRadius * 2,
-		borderRadius: circleRadius,
-		backgroundColor: circleBgColor,
-		alignItems: 'center',
-		justifyContent: 'center',
-		...debugStyle,
-	} : debugStyle;
+	const circleStyle: ViewStyle = isCircleEnabled
+		? {
+				width: circleRadius * 2,
+				height: circleRadius * 2,
+				borderRadius: circleRadius,
+				backgroundColor: circleBgColor,
+				alignItems: 'center',
+				justifyContent: 'center',
+				...debugStyle,
+		  }
+		: debugStyle;
 
 	// Select the appropriate icon component
 	const getIconComponent = () => {
@@ -175,16 +177,8 @@ export const Icon = ({
 
 	// Return icon with or without circle wrapper
 	if (isCircleEnabled) {
-		return (
-			<View style={[circleStyle, style]}>
-				{iconComponent}
-			</View>
-		);
+		return <View style={[circleStyle, style]}>{iconComponent}</View>;
 	}
 
-	return (
-		<View style={[circleStyle, style]}>
-			{iconComponent}
-		</View>
-	);
+	return <View style={[circleStyle, style]}>{iconComponent}</View>;
 };

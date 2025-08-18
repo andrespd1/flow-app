@@ -99,7 +99,7 @@ const ValidateOtpScreen = () => {
 
 	return (
 		<OnboardingTemplate
-			icon={{ name: 'key' }}
+			icon={{ name: 'key-outline' }}
 			title={validateOtpMessages.title}
 			description={validateOtpMessages.description}
 			descriptionValues={{ phoneNumber: phoneNumber.formatted }}
