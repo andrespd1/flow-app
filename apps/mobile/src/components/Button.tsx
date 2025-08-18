@@ -166,8 +166,21 @@ const Button = ({
 
 		// Both icon and text
 		if (iconElement && textElement) {
-			const elements = iconDirection === 'left' ? [iconElement, textElement] : [textElement, iconElement];
-			return <View style={styles.contentRow}>{elements}</View>;
+			return (
+				<View style={styles.contentRow}>
+					{iconDirection === 'left' ? (
+						<>
+							{iconElement}
+							{textElement}
+						</>
+					) : (
+						<>
+							{textElement}
+							{iconElement}
+						</>
+					)}
+				</View>
+			);
 		}
 
 		return null;
