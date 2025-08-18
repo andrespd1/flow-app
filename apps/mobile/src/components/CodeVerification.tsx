@@ -220,6 +220,10 @@ const CodeVerification = ({
 		}
 	}, [timeLeft]);
 
+	useEffect(() => {
+		if (!value && error) inputRefs.current?.[0]?.focus();
+	}, [value, error]);
+
 	const handleResend = async (method: OTPChannel) => {
 		if (!canResend || attempts >= 3 || !phoneNumber) return;
 
@@ -286,13 +290,12 @@ const CodeVerification = ({
 	const handleChangeText = (text: string, index: number) => {
 		if (!onChangeText || value.length + text.length > length) return;
 
+		text = text.replace(/\D/g, '').slice(0, length);
 		// Handle paste of multiple characters
 		if (text.length > 1) {
-			const pastedDigits = text.replace(/\D/g, '').slice(0, length);
-			onChangeText(pastedDigits);
-
+			onChangeText(text);
 			// Focus the next empty input or last input
-			const nextIndex = Math.min(pastedDigits.length, length - 1);
+			const nextIndex = Math.min(text.length, length - 1);
 			inputRefs.current[nextIndex]?.focus();
 			return;
 		}
