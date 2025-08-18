@@ -1,20 +1,25 @@
-import { SendOTPRequestBody, OTPChannel } from '@flow/shared';
-import { apiService, ApiResponse } from './api';
-
-export interface SendOTPResponse {
-  success: boolean;
-  message?: string;
-}
+import { SendOTPRequestBody, VerifyOTPRequestBody, OTPChannel } from '@flow/shared';
+import { VerifyOTPResponse, SimpleResponse } from '@flow/shared/responses';
+import { apiService } from './api';
 
 class AuthService {
-  async sendOTP(phoneNumber: string, channel: OTPChannel = OTPChannel.SMS): Promise<ApiResponse<SendOTPResponse>> {
-    const requestBody: SendOTPRequestBody = {
-      phoneNumber,
-      channel,
-    };
+	async sendOTP(phoneNumber: string, channel: OTPChannel = OTPChannel.SMS): Promise<SimpleResponse> {
+		const requestBody: SendOTPRequestBody = {
+			phoneNumber,
+			channel,
+		};
 
-    return apiService.post<SendOTPResponse>('/auth/send-otp', requestBody);
-  }
+		return apiService.post<SimpleResponse>('/auth/send-otp', requestBody);
+	}
+
+	async verifyOTP(phoneNumber: string, code: string): Promise<VerifyOTPResponse> {
+		const requestBody: VerifyOTPRequestBody = {
+			phoneNumber,
+			code,
+		};
+
+		return apiService.post<VerifyOTPResponse>('/auth/verify-otp', requestBody);
+	}
 }
 
 export const authService = new AuthService();

@@ -6,11 +6,21 @@ import PhoneInput, { PhoneValue } from '@src/components/PhoneInput';
 import countryCodes from '@src/data/countryCodes.json';
 import { authService } from '@src/services';
 import { OTPChannel } from '@flow/shared';
+import { useNavigation } from '@react-navigation/native';
+import { StackNavigationProp } from '@react-navigation/stack';
+import { RootStackParamList } from '@src/navigation/AppNavigator';
+
+type AuthScreenNavigationProp = StackNavigationProp<RootStackParamList, 'Auth'>;
 
 const AuthScreen = () => {
+	const navigation = useNavigation<AuthScreenNavigationProp>();
 
 	// State
-	const [phoneNumber, setPhoneNumber] = useState<PhoneValue>({ raw: '', formatted: '' });
+	const [phoneNumber, setPhoneNumber] = useState<PhoneValue>({
+		raw: '',
+		formatted: '',
+		formattedWithCountryCode: '',
+	});
 	const [isPhoneValid, setIsPhoneValid] = useState(false);
 	const [countryCode, setCountryCode] = useState(countryCodes?.[0]);
 	const [loadingChannel, setLoadingChannel] = useState<OTPChannel | null>(null);
@@ -31,7 +41,12 @@ const AuthScreen = () => {
 				const response = await authService.sendOTP(countryCode.code + phoneNumber.raw, channel);
 
 				if (response.success) {
-					Alert.alert('Success', response.data?.message || 'OTP sent successfully', [{ text: 'OK' }]);
+					navigation.navigate('ValidateOtp', {
+						phoneNumber: {
+							raw: countryCode.code + phoneNumber.raw,
+							formatted: phoneNumber.formattedWithCountryCode,
+						},
+					});
 				} else {
 					Alert.alert('Error', response.error || 'Failed to send OTP', [{ text: 'OK' }]);
 				}

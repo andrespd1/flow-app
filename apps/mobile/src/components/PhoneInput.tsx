@@ -1,8 +1,9 @@
 import { useState, useCallback, useMemo, useRef, useEffect } from 'react';
-import { TextInput, Pressable, StyleSheet, TextInputProps, View } from 'react-native';
+import { TextInput, StyleSheet, TextInputProps, View, Pressable } from 'react-native';
 import { Text } from './base/Text';
 import { useTheme } from '@src/theme';
 import { Container, Icon, Stack } from './base';
+import ModalOption from './ModalOption';
 import { defineMessages, FormattedMessage, useIntl } from 'react-intl';
 import BottomSheet from './BottomSheet';
 import { AsYouType, parseDigits, isValidPhoneNumber, CountryCode } from 'libphonenumber-js';
@@ -17,6 +18,7 @@ interface CountryCodeData {
 interface PhoneValue {
 	raw: string;
 	formatted: string;
+	formattedWithCountryCode: string;
 }
 
 interface PhoneInputProps extends Omit<TextInputProps, 'value' | 'onChangeText'> {
@@ -86,6 +88,20 @@ const PhoneInput = ({
 			return formatter.input(rawDigits);
 		},
 		[selectedCountry?.id],
+	);
+
+	const formatWithCountryCode = useCallback(
+		(rawDigits: string): string => {
+			if (!rawDigits) return '';
+			try {
+				const fullNumber = selectedCountry?.code + rawDigits;
+				const formatter = new AsYouType();
+				return formatter.input(fullNumber);
+			} catch (error) {
+				return selectedCountry?.code + ' ' + formatRawDigits(rawDigits);
+			}
+		},
+		[selectedCountry?.code, formatRawDigits],
 	);
 
 	const validatePhoneNumber = useCallback(
@@ -159,6 +175,7 @@ const PhoneInput = ({
 
 			// Format the final raw digits
 			const finalFormattedValue = formatRawDigits(finalRawDigits);
+			const finalFormattedWithCountryCode = formatWithCountryCode(finalRawDigits);
 
 			// Validate phone number internally
 			const isValidNumber = validatePhoneNumber(finalRawDigits);
@@ -174,11 +191,12 @@ const PhoneInput = ({
 				{
 					raw: finalRawDigits,
 					formatted: finalFormattedValue,
+					formattedWithCountryCode: finalFormattedWithCountryCode,
 				},
 				isValidNumber,
 			);
 		},
-		[formatRawDigits, validatePhoneNumber, onChangeText],
+		[formatRawDigits, formatWithCountryCode, validatePhoneNumber, onChangeText],
 	);
 
 	// Multi-line handlers worth extracting
@@ -203,19 +221,10 @@ const PhoneInput = ({
 	// Country item renderer
 	const renderCountryItem = useCallback(
 		(country: CountryCodeData) => {
-			let backgroundColor: string = theme.colors.optionInSheetBg;
-			if (country.id === selectedCountry.id) {
-				backgroundColor = theme.colors.primaryActive;
-			}
 			return (
-				<Pressable
+				<ModalOption
 					key={country.id}
-					style={({ pressed }) => [
-						styles.countryItem,
-						{
-							backgroundColor: pressed ? theme.colors.primaryHover : backgroundColor,
-						},
-					]}
+					selected={country.id === selectedCountry.id}
 					onPress={() => handleCountrySelect(country)}
 				>
 					<View style={styles.countryInfo}>
@@ -223,10 +232,10 @@ const PhoneInput = ({
 						<Text>{country.name}</Text>
 					</View>
 					<Text>{country.code}</Text>
-				</Pressable>
+				</ModalOption>
 			);
 		},
-		[theme.colors, selectedCountry.id, handleCountrySelect],
+		[selectedCountry.id, handleCountrySelect],
 	);
 
 	// Styles
@@ -279,16 +288,6 @@ const PhoneInput = ({
 					marginTop: 4,
 					paddingLeft: 16,
 				},
-				countryItem: {
-					width: '100%',
-					minHeight: 48,
-					borderRadius: 12,
-					padding: 16,
-					flexDirection: 'row',
-					alignItems: 'center',
-					justifyContent: 'space-between',
-					marginBottom: 8,
-				},
 				countryInfo: {
 					flexDirection: 'row',
 					alignItems: 'center',
@@ -331,6 +330,7 @@ const PhoneInput = ({
 						placeholderTextColor={theme.colors.inputPlaceholder}
 						keyboardType="numeric"
 						returnKeyType="done"
+						maxLength={MAX_PHONE_LENGTH}
 						onFocus={() => setIsFocused(true)}
 						onBlur={() => setIsFocused(false)}
 						{...textInputProps}

@@ -22,6 +22,7 @@ interface OnboardingTemplateProps {
 	icon?: OnboardingIconProps;
 	title?: MessageDescriptor;
 	description?: MessageDescriptor | React.ReactNode;
+	descriptionValues?: Record<string, any>;
 
 	// Content area
 	children: React.ReactNode;
@@ -38,6 +39,7 @@ const OnboardingTemplate = ({
 	icon,
 	title,
 	description,
+	descriptionValues,
 	children,
 	primaryAction,
 	secondaryActions,
@@ -68,9 +70,13 @@ const OnboardingTemplate = ({
 				} as ViewStyle,
 				headerStack: {
 					marginBottom: theme.spacing['4xl'],
+					width: '100%',
 				} as ViewStyle,
 				contentArea: {
 					marginBottom: theme.spacing['2xl'],
+					width: '100%',
+					alignItems: 'center',
+					justifyContent: 'center',
 				} as ViewStyle,
 				actionsContainer: {
 					paddingBottom: theme.spacing['2xl'],
@@ -94,7 +100,7 @@ const OnboardingTemplate = ({
 				{description && (
 					<Text size="xl">
 						{typeof description === 'object' && 'id' in description ? (
-							<FormattedMessage {...description} />
+							<FormattedMessage {...description} values={descriptionValues} />
 						) : (
 							(description as React.ReactNode)
 						)}
@@ -149,7 +155,7 @@ const OnboardingTemplate = ({
 		>
 			{renderHeader()}
 
-			<Stack direction="horizontal" style={styles.contentArea}>
+			<Stack direction="vertical" style={styles.contentArea}>
 				{children}
 			</Stack>
 
