@@ -6,6 +6,7 @@ import { RootStackParamList } from '@src/navigation/AppNavigator';
 import { StackNavigationProp } from '@react-navigation/stack';
 import CodeVerification from '@src/components/CodeVerification';
 import { authService } from '@src/services';
+import * as SecureStore from 'expo-secure-store';
 
 type ValidateOtpScreenNavigationProp = StackNavigationProp<RootStackParamList, 'Welcome'>;
 type ValidateOtpScreenRouteProp = RouteProp<RootStackParamList, 'ValidateOtp'>;
@@ -35,17 +36,11 @@ const ValidateOtpScreen = () => {
 
 		setIsLoading(true);
 		setError('');
-
 		try {
 			const response = await authService.verifyOTP(phoneNumber.raw, otpCode);
-
-			if (response.success) {
-				// Store JWT token if provided
-				if (response.token) {
-					//TODO: Implement save token and navigate to next screen
-					console.log('JWT Token received:', response.token);
-				}
-				console.log('OTP verified successfully:', response.user);
+			if (response.success && response.token) {
+				await SecureStore.setItemAsync('flow_jwt_token', response.token);
+				navigation.navigate('BasicInfo');
 			} else {
 				setError(response.error || 'Verification failed');
 				setOtpCode(''); // Clear code on error
