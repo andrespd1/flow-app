@@ -96,6 +96,7 @@ export const THEME_COLORS = {
 
 	// Input States
 	inputBackground: BASE_COLORS.neutral700,
+	inputBackgroundDarker: BASE_COLORS.neutral800,
 	inputBorder: BASE_COLORS.neutral500,
 	inputText: BASE_COLORS.white,
 	inputPlaceholder: BASE_COLORS.neutral300,

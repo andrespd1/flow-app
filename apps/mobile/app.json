@@ -3,6 +3,12 @@
 		"name": "flow",
 		"slug": "flow",
 		"version": "1.0.0",
+		"extra": {
+			"eas": {
+				"projectId": "9173329e-671a-4d10-baa7-8722530b7928"
+			}
+		},
+		"owner": "flow.app",
 		"orientation": "portrait",
 		"icon": "./assets/icon.png",
 		"userInterfaceStyle": "dark",
@@ -13,14 +19,18 @@
 			"backgroundColor": "#ffffff"
 		},
 		"ios": {
-			"supportsTablet": false
+			"supportsTablet": false,
+			"infoPlist": {
+				"NSPhotoLibraryUsageDescription": "This app needs access to your photo library to upload profile pictures."
+			}
 		},
 		"android": {
 			"adaptiveIcon": {
 				"foregroundImage": "./assets/adaptive-icon.png",
 				"backgroundColor": "#ffffff"
 			},
-			"edgeToEdgeEnabled": true
+			"edgeToEdgeEnabled": true,
+			"permissions": ["READ_EXTERNAL_STORAGE", "READ_MEDIA_IMAGES"]
 		}
 	}
 }
