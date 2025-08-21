@@ -56,7 +56,7 @@ const AuthScreen = () => {
 				setLoadingChannel(null);
 			}
 		},
-		[phoneNumber.raw, isPhoneValid, loadingChannel, countryCode.code],
+		[phoneNumber.raw, phoneNumber.formattedWithCountryCode, isPhoneValid, loadingChannel, countryCode.code],
 	);
 
 	// Memoized configurations for OnboardingTemplate

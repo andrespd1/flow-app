@@ -146,6 +146,16 @@ const PhoneInput = ({
 		}
 	}, [value.raw, formatRawDigits]);
 
+	useEffect(() => {
+		onChangeText(
+			{
+				...value,
+				formattedWithCountryCode: formatWithCountryCode(value?.raw),
+			},
+			isValid,
+		);
+	}, [selectedCountry?.code]);
+
 	// Event handlers
 	const handleTextChange = useCallback(
 		(text: string) => {
