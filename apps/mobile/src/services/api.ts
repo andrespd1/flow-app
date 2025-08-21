@@ -1,7 +1,14 @@
 import axios, { AxiosInstance, AxiosRequestConfig, AxiosResponse, AxiosError } from 'axios';
 import { BaseResponse } from '@flow/shared/responses';
+import * as SecureStore from 'expo-secure-store';
+import { JWT_TOKEN_KEY } from '@src/constants';
 
 const API_BASE_URL = 'http://localhost:3000';
+
+interface RequestOptions {
+	requireAuth?: boolean;
+	config?: AxiosRequestConfig;
+}
 
 class ApiService {
 	private readonly client: AxiosInstance;
@@ -67,6 +74,19 @@ class ApiService {
 		);
 	}
 
+	// Private helper to get auth headers when required
+	private async getAuthHeaders(requireAuth: boolean): Promise<Record<string, string>> {
+		if (!requireAuth) return {};
+
+		try {
+			const token = await SecureStore.getItemAsync(JWT_TOKEN_KEY);
+			return token ? { Authorization: `Bearer ${token}` } : {};
+		} catch (error) {
+			console.warn('Failed to load auth token:', error);
+			return {};
+		}
+	}
+
 	private handleResponse<T extends BaseResponse>(response: AxiosResponse<T>): T {
 		return response.data;
 	}
@@ -94,64 +114,128 @@ class ApiService {
 		}
 	}
 
-	async get<T extends BaseResponse>(endpoint: string, config?: AxiosRequestConfig): Promise<T> {
+	async get<T extends BaseResponse>(endpoint: string, options?: RequestOptions): Promise<T> {
 		try {
-			const response = await this.client.get<T>(endpoint, config);
+			const { requireAuth = false, config } = options || {};
+			const authHeaders = await this.getAuthHeaders(requireAuth);
+
+			const response = await this.client.get<T>(endpoint, {
+				...config,
+				headers: {
+					...config?.headers,
+					...authHeaders,
+				},
+			});
 			return this.handleResponse<T>(response);
 		} catch (error) {
 			return this.handleError(error as AxiosError) as T;
 		}
 	}
 
-	async post<T extends BaseResponse>(endpoint: string, data?: any, config?: AxiosRequestConfig): Promise<T> {
+	async post<T extends BaseResponse>(endpoint: string, data?: any, options?: RequestOptions): Promise<T> {
 		try {
-			const response = await this.client.post<T>(endpoint, data, config);
+			const { requireAuth = false, config } = options || {};
+			const authHeaders = await this.getAuthHeaders(requireAuth);
+
+			const response = await this.client.post<T>(endpoint, data, {
+				...config,
+				headers: {
+					...config?.headers,
+					...authHeaders,
+				},
+			});
 			return this.handleResponse<T>(response);
 		} catch (error) {
 			return this.handleError(error as AxiosError) as T;
 		}
 	}
 
-	async put<T extends BaseResponse>(endpoint: string, data?: any, config?: AxiosRequestConfig): Promise<T> {
+	async put<T extends BaseResponse>(endpoint: string, data?: any, options?: RequestOptions): Promise<T> {
 		try {
-			const response = await this.client.put<T>(endpoint, data, config);
+			const { requireAuth = false, config } = options || {};
+			const authHeaders = await this.getAuthHeaders(requireAuth);
+
+			const response = await this.client.put<T>(endpoint, data, {
+				...config,
+				headers: {
+					...config?.headers,
+					...authHeaders,
+				},
+			});
 			return this.handleResponse<T>(response);
 		} catch (error) {
 			return this.handleError(error as AxiosError) as T;
 		}
 	}
 
-	async patch<T extends BaseResponse>(endpoint: string, data?: any, config?: AxiosRequestConfig): Promise<T> {
+	async patch<T extends BaseResponse>(endpoint: string, data?: any, options?: RequestOptions): Promise<T> {
 		try {
-			const response = await this.client.patch<T>(endpoint, data, config);
+			const { requireAuth = false, config } = options || {};
+			const authHeaders = await this.getAuthHeaders(requireAuth);
+
+			const response = await this.client.patch<T>(endpoint, data, {
+				...config,
+				headers: {
+					...config?.headers,
+					...authHeaders,
+				},
+			});
 			return this.handleResponse<T>(response);
 		} catch (error) {
 			return this.handleError(error as AxiosError) as T;
 		}
 	}
 
-	async delete<T extends BaseResponse>(endpoint: string, config?: AxiosRequestConfig): Promise<T> {
+	async delete<T extends BaseResponse>(endpoint: string, options?: RequestOptions): Promise<T> {
 		try {
-			const response = await this.client.delete<T>(endpoint, config);
+			const { requireAuth = false, config } = options || {};
+			const authHeaders = await this.getAuthHeaders(requireAuth);
+
+			const response = await this.client.delete<T>(endpoint, {
+				...config,
+				headers: {
+					...config?.headers,
+					...authHeaders,
+				},
+			});
 			return this.handleResponse<T>(response);
 		} catch (error) {
 			return this.handleError(error as AxiosError) as T;
 		}
 	}
 
-	// Method to set authorization header for authenticated requests
-	setAuthToken(token: string): void {
-		this.client.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+	// Method for FormData uploads with per-request authentication
+	async postFormData<T extends BaseResponse>(
+		endpoint: string,
+		formData: FormData,
+		options?: RequestOptions,
+	): Promise<T> {
+		try {
+			const { requireAuth = false, config } = options || {};
+			const authHeaders = await this.getAuthHeaders(requireAuth);
+
+			const response = await this.client.post<T>(endpoint, formData, {
+				...config,
+				headers: {
+					...config?.headers,
+					...authHeaders,
+					// Let axios set Content-Type automatically for FormData with proper boundary
+					'Content-Type': 'multipart/form-data',
+				},
+			});
+			return this.handleResponse<T>(response);
+		} catch (error) {
+			return this.handleError(error as AxiosError) as T;
+		}
 	}
 
-	// Method to remove authorization header
-	clearAuthToken(): void {
-		delete this.client.defaults.headers.common['Authorization'];
-	}
-
-	// Method to update base URL if needed
-	updateBaseUrl(newBaseUrl: string): void {
-		this.client.defaults.baseURL = `${newBaseUrl}/api`;
+	// Method to clear auth token from storage only (no global headers to clear)
+	async clearAuthTokenFromStorage(): Promise<void> {
+		try {
+			await SecureStore.deleteItemAsync(JWT_TOKEN_KEY);
+		} catch (error) {
+			console.warn('Failed to clear auth token from storage:', error);
+		}
 	}
 }
 
