@@ -1,5 +1,5 @@
 import { SendOTPRequestBody, VerifyOTPRequestBody, OTPChannel } from '@flow/shared';
-import { VerifyOTPResponse, SimpleResponse } from '@flow/shared/responses';
+import { VerifyOTPResponse, SimpleResponse, CompleteProfileResponse } from '@flow/shared/responses';
 import { apiService } from './api';
 
 class AuthService {
@@ -19,6 +19,39 @@ class AuthService {
 		};
 
 		return apiService.post<VerifyOTPResponse>('/auth/verify-otp', requestBody);
+	}
+
+	async completeProfile(
+		name: string,
+		language: string,
+		timezone: string,
+		profilePhotoUri?: string
+	): Promise<CompleteProfileResponse> {
+		try {
+			// Create FormData for multipart upload
+			const formData = new FormData();
+			formData.append('name', name);
+			formData.append('language', language);
+			formData.append('timezone', timezone);
+
+			// Add profile photo if provided
+			if (profilePhotoUri) {
+				formData.append('profilePhoto', {
+					uri: profilePhotoUri,
+					type: 'image/jpeg',
+					name: 'profile.jpg',
+				} as any);
+			}
+
+			// Authenticated endpoint - requires auth token
+			return apiService.postFormData<CompleteProfileResponse>('/auth/complete-profile', formData, { requireAuth: true });
+		} catch (error) {
+			console.error('Complete profile error:', error);
+			return {
+				success: false,
+				error: 'Network error. Please try again.',
+			};
+		}
 	}
 }
 

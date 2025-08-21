@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { StyleSheet, ViewStyle } from 'react-native';
-import Button from '@src/components/Button';
+import Button, { IconDirection, IconLibrary } from '@src/components/Button';
 import { Container, Icon, Stack, Text } from '@src/components/base';
 import { useTheme } from '@src/theme';
 import { FormattedMessage, MessageDescriptor } from 'react-intl';
@@ -11,6 +11,7 @@ interface OnboardingActionProps {
 	onPress: () => void;
 	disabled?: boolean;
 	loading?: boolean;
+	icon?: { name: string; library?: IconLibrary; direction?: IconDirection };
 }
 
 interface OnboardingIconProps {
@@ -123,6 +124,12 @@ const OnboardingTemplate = ({
 						disabled={primaryAction.disabled}
 						loading={primaryAction.loading}
 						onPress={primaryAction.onPress}
+						icon={
+							primaryAction?.icon
+								? { name: primaryAction.icon?.name, library: primaryAction.icon.library }
+								: undefined
+						}
+						iconDirection={primaryAction.icon?.direction}
 					>
 						<FormattedMessage {...primaryAction.label} />
 					</Button>
@@ -136,6 +143,8 @@ const OnboardingTemplate = ({
 								disabled={action.disabled}
 								loading={action.loading}
 								onPress={action.onPress}
+								icon={action?.icon ? { name: action.icon?.name, library: action.icon.library } : undefined}
+								iconDirection={action.icon?.direction}
 							>
 								<FormattedMessage {...action.label} />
 							</Button>
