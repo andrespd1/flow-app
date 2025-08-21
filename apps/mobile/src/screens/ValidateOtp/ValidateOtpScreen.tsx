@@ -42,7 +42,7 @@ const ValidateOtpScreen = () => {
 			if (response.success && response.token) {
 				await SecureStore.setItemAsync(JWT_TOKEN_KEY, response.token);
 				if (response.isProfileComplete) {
-					navigation.navigate('BasicInfo');
+					navigation.navigate('CompleteProfile');
 				}
 			} else {
 				setError(response.error || 'Verification failed');
