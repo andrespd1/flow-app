@@ -1,15 +1,12 @@
 import { BaseResponse, SimpleResponse } from './base.responses';
 import { User } from '../entities/';
 
-type UserBasicData = Pick<
-	User,
-	'id' | 'phoneNumber' | 'name' | 'profilePhotoUrl'
->;
+type UserBasicData = Pick<User, 'id' | 'phoneNumber' | 'name' | 'profilePhotoUrl'>;
 
 export interface VerifyOTPResponse extends BaseResponse {
 	token?: string;
 	user?: UserBasicData;
-	isNewUser?: boolean;
+	isProfileComplete?: boolean;
 }
 
 export interface CompleteProfileResponse extends BaseResponse {

@@ -128,7 +128,7 @@ export class AuthService {
 				where: { phoneNumber },
 			});
 
-			let isNewUser = false;
+			let isProfileComplete = true;
 
 			if (!user) {
 				user = await prisma.user.create({
@@ -137,16 +137,13 @@ export class AuthService {
 						name: '',
 					},
 				});
-				isNewUser = true;
 				logger.info('New user created', {
 					userId: user.id,
 					phoneNumber: phoneNumber.replace(/\d(?=\d{4})/g, '*'),
 				});
-			} else {
-				logger.info('Existing user logged in', {
-					userId: user.id,
-					phoneNumber: phoneNumber.replace(/\d(?=\d{4})/g, '*'),
-				});
+			}
+			if (user.name && user.name.trim() !== '') {
+				isProfileComplete = false;
 			}
 
 			const token = jwt.sign(
@@ -169,7 +166,7 @@ export class AuthService {
 					name: user.name,
 					profilePhotoUrl: user.profilePhotoUrl,
 				},
-				isNewUser,
+				isProfileComplete: isProfileComplete,
 			};
 		} catch (error: any) {
 			logger.error('Error in verifyOTP service', {
@@ -217,7 +214,7 @@ export class AuthService {
 				};
 			}
 
-			if (trimmedName.length > 50) {
+			if (trimmedName.length > 100) {
 				return {
 					success: false,
 					error: USER_ERRORS.NAME_TOO_LONG,
