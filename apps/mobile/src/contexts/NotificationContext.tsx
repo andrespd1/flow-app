@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useCallback, useMemo, ReactNode } from 'react';
+import * as Crypto from 'expo-crypto';
 
 type NotificationType = 'snackbar' | 'notification';
 
@@ -70,7 +71,7 @@ export const NotificationProvider = ({
 
 	const addNotification = useCallback(
 		(message: string, notificationType: NotificationType, options?: NotificationOptions): string => {
-			const id = crypto?.randomUUID();
+			const id = Crypto?.randomUUID();
 
 			// Auto-assign default icon if type is provided but no icon is specified
 			const finalIcon = options?.icon || (options?.type ? DEFAULT_ICONS[options.type] : undefined);
