@@ -128,9 +128,7 @@ const CompleteProfileScreen = () => {
 		{
 			id: 2,
 			label: basicInfoMessages.secondaryAction,
-			onPress: () => {
-				navigation.goBack();
-			},
+			onPress: () => navigation.goBack(),
 			disabled: false,
 			loading: false,
 		},
