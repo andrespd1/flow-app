@@ -167,6 +167,7 @@ export class AuthService {
 					profilePhotoUrl: user.profilePhotoUrl,
 				},
 				isProfileComplete: isProfileComplete,
+				termsAcceptedAtUtc: user.termsAcceptedAtUtc?.toString(),
 			};
 		} catch (error: any) {
 			logger.error('Error in verifyOTP service', {
