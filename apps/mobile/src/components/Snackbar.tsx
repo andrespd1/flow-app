@@ -3,25 +3,10 @@ import { View, Animated, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@src/theme';
 import { Text } from './base/Text';
-import { Icon, type IconSize } from './base/Icon';
+import { Icon, IconLibrary, type IconSize } from './base/Icon';
 
 // Types/Interfaces
 type SnackbarPosition = 'top' | 'bottom';
-
-type IconLibrary =
-	| 'material'
-	| 'material-community'
-	| 'ionicons'
-	| 'fontawesome'
-	| 'fontawesome5'
-	| 'antdesign'
-	| 'entypo'
-	| 'evilicons'
-	| 'feather'
-	| 'foundation'
-	| 'octicons'
-	| 'simpleline'
-	| 'zocial';
 
 type NotificationType = 'success' | 'error' | 'warning' | 'info';
 

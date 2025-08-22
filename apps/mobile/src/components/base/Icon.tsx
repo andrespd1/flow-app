@@ -30,7 +30,7 @@ const ICON_SIZES = {
 
 export type IconSize = keyof typeof ICON_SIZES;
 
-type IconLibrary =
+export type IconLibrary =
 	| 'material'
 	| 'material-community'
 	| 'ionicons'

@@ -1,24 +1,10 @@
 import React, { createContext, useContext, useState, useCallback, useMemo, ReactNode } from 'react';
 import * as Crypto from 'expo-crypto';
+import { IconLibrary } from '@src/components/base/Icon';
 
 type NotificationType = 'snackbar' | 'notification';
 
 type NotificationPosition = 'top' | 'bottom';
-
-type IconLibrary =
-	| 'material'
-	| 'material-community'
-	| 'ionicons'
-	| 'fontawesome'
-	| 'fontawesome5'
-	| 'antdesign'
-	| 'entypo'
-	| 'evilicons'
-	| 'feather'
-	| 'foundation'
-	| 'octicons'
-	| 'simpleline'
-	| 'zocial';
 
 interface NotificationOptions {
 	icon?: string;

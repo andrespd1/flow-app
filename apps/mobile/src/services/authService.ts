@@ -1,4 +1,4 @@
-import { SendOTPRequestBody, VerifyOTPRequestBody, OTPChannel } from '@flow/shared';
+import { SendOTPRequestBody, VerifyOTPRequestBody, AcceptTermsRequestBody, OTPChannel } from '@flow/shared';
 import { VerifyOTPResponse, SimpleResponse, CompleteProfileResponse } from '@flow/shared/responses';
 import { apiService } from './api';
 
@@ -52,6 +52,14 @@ class AuthService {
 				error: 'Network error. Please try again.',
 			};
 		}
+	}
+
+	async acceptTerms(termsVersion: string): Promise<SimpleResponse> {
+		const requestBody: AcceptTermsRequestBody = {
+			termsVersion,
+		};
+
+		return apiService.post<SimpleResponse>('/auth/terms-acceptance', requestBody, { requireAuth: true });
 	}
 }
 

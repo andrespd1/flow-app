@@ -1,9 +1,10 @@
 import React, { useMemo } from 'react';
 import { StyleSheet, ViewStyle } from 'react-native';
-import Button, { IconDirection, IconLibrary } from '@src/components/Button';
+import Button, { IconDirection } from '@src/components/Button';
 import { Container, Icon, Stack, Text } from '@src/components/base';
 import { useTheme } from '@src/theme';
 import { FormattedMessage, MessageDescriptor } from 'react-intl';
+import { IconLibrary } from '@src/components/base/Icon';
 
 interface OnboardingActionProps {
 	id: number;

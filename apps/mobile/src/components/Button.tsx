@@ -2,27 +2,12 @@ import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, ViewStyle, View } from 'react-native';
 import { Text } from './base/Text';
 import { LoadingDots } from './base';
-import { Icon } from './base/Icon';
+import { Icon, IconLibrary } from './base/Icon';
 import { useTheme } from '@src/theme';
 
 // Types/Interfaces at top
 type ButtonVariant = 'primary' | 'secondary';
 export type IconDirection = 'left' | 'right';
-
-export type IconLibrary =
-	| 'material'
-	| 'material-community'
-	| 'ionicons'
-	| 'fontawesome'
-	| 'fontawesome5'
-	| 'antdesign'
-	| 'entypo'
-	| 'evilicons'
-	| 'feather'
-	| 'foundation'
-	| 'octicons'
-	| 'simpleline'
-	| 'zocial';
 
 interface ButtonIcon {
 	name: string;
@@ -125,8 +110,8 @@ const Button = ({
 			text: {
 				color: textColor,
 				...(variant === 'secondary' && {
-						textDecorationLine: 'underline',
-					}),
+					textDecorationLine: 'underline',
+				}),
 			},
 			contentContainer: {
 				alignItems: 'center',

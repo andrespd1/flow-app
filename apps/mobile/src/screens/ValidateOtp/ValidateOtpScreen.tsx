@@ -43,6 +43,8 @@ const ValidateOtpScreen = () => {
 				await SecureStore.setItemAsync(JWT_TOKEN_KEY, response.token);
 				if (response.isProfileComplete) {
 					navigation.navigate('CompleteProfile');
+				} else if (!response.termsAcceptedAtUtc) {
+					navigation.navigate('TermsConditions');
 				}
 			} else {
 				setError(response.error || 'Verification failed');
@@ -73,10 +75,6 @@ const ValidateOtpScreen = () => {
 		[setIsCodeValid],
 	);
 
-	const handleGoBack = useCallback(() => {
-		navigation.goBack();
-	}, [navigation]);
-
 	const primaryAction = {
 		id: 1,
 		label: validateOtpMessages.primaryAction,
@@ -89,7 +87,7 @@ const ValidateOtpScreen = () => {
 		{
 			id: 2,
 			label: validateOtpMessages.secondaryAction,
-			onPress: handleGoBack,
+			onPress: () => navigation.goBack(),
 			disabled: false,
 			loading: false,
 		},
