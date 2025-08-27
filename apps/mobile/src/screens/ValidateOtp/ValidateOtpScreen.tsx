@@ -45,6 +45,8 @@ const ValidateOtpScreen = () => {
 					navigation.navigate('CompleteProfile');
 				} else if (!response.termsAcceptedAtUtc) {
 					navigation.navigate('TermsConditions');
+				} else {
+					navigation.navigate('Feed');
 				}
 			} else {
 				setError(response.error || 'Verification failed');

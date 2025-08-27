@@ -15,6 +15,7 @@ import { ThemeProvider, useTheme } from '@src/theme';
 import { AppNavigator } from '@src/navigation/AppNavigator';
 import { NotificationProvider } from '@src/contexts/NotificationContext';
 import NotificationRenderer from '@src/components/notifications/NotificationRenderer';
+import * as SystemUI from 'expo-system-ui';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -28,9 +29,13 @@ function AppContent() {
 		dark: true,
 		colors: {
 			...DefaultTheme.colors,
-			background: theme.colors.background,
+			background: 'transparent',
 		},
 	};
+
+	useEffect(() => {
+		SystemUI.setBackgroundColorAsync(theme.colors.background);
+	}, [theme]);
 
 	return (
 		<NavigationContainer theme={navigationTheme}>
