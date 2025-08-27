@@ -53,14 +53,14 @@ export class CronJobService {
 		this.jobs.set('photo-prompt-generation', promptGenerationJob);
 		this.jobs.set('notification-sender', notificationSenderJob);
 		this.jobs.set('token-cleanup', tokenCleanupJob);
-		
+
 		logger.info('Photo prompt generation cron job initialized');
 		logger.info('Notification sender cron job initialized');
 		logger.info('Token cleanup cron job initialized (daily at 2:00 AM UTC)');
 	}
 
 	private async runPhotoPromptGenerationJob() {
-		logger.info('Starting photo prompt generation job');
+		logger.debug('Starting photo prompt generation job');
 
 		try {
 			const eventsNeedingPrompts = await this.findEventsNeedingPrompts();
@@ -70,9 +70,7 @@ export class CronJobService {
 				return;
 			}
 
-			logger.info(
-				`Found ${eventsNeedingPrompts.length} events needing photo prompts`,
-			);
+			logger.info(`Found ${eventsNeedingPrompts.length} events needing photo prompts`);
 
 			let processedCount = 0;
 			let errorCount = 0;
@@ -178,50 +176,37 @@ export class CronJobService {
 	}
 
 	private async processEventPrompts(event: any) {
-		logger.info(
-			`Processing photo prompts for event: ${event.id} - ${event.title}`,
-			{
-				timezone: event.timezone,
-				startDate: event.startDate,
-			},
-		);
+		logger.info(`Processing photo prompts for event: ${event.id} - ${event.title}`, {
+			timezone: event.timezone,
+			startDate: event.startDate,
+		});
 
 		try {
 			// Step 1: Generate photo prompts
-			const generateResult = await photoPromptsService.generatePhotoPrompts(
-				event.id,
-			);
+			const generateResult = await photoPromptsService.generatePhotoPrompts(event.id);
 
 			if (!generateResult.success) {
 				throw new Error(`Failed to generate prompts: ${generateResult.error}`);
 			}
 
 			logger.info(
-				`Generated ${
-					generateResult.perspectives?.length ?? 0
-				} perspectives for event: ${event.id}`,
+				`Generated ${generateResult.perspectives?.length ?? 0} perspectives for event: ${event.id}`,
 			);
 
 			// Step 2: Distribute prompts to participants
-			const distributeResult =
-				await photoPromptsService.distributePromptsToParticipants(
-					generateResult.perspectives!,
-					event.id,
-				);
+			const distributeResult = await photoPromptsService.distributePromptsToParticipants(
+				generateResult.perspectives!,
+				event.id,
+			);
 
 			if (!distributeResult.success) {
-				throw new Error(
-					`Failed to distribute prompts: ${distributeResult.error}`,
-				);
+				throw new Error(`Failed to distribute prompts: ${distributeResult.error}`);
 			}
 
-			logger.info(
-				`Distributed prompts to participants for event: ${event.id}`,
-				{
-					createdPromptsCount: distributeResult.createdPromptsCount,
-					createdNotificationsCount: distributeResult.createdNotificationsCount,
-				},
-			);
+			logger.info(`Distributed prompts to participants for event: ${event.id}`, {
+				createdPromptsCount: distributeResult.createdPromptsCount,
+				createdNotificationsCount: distributeResult.createdNotificationsCount,
+			});
 
 			// Step 3: Mark event as having prompts generated
 			await prisma.event.update({
@@ -245,7 +230,7 @@ export class CronJobService {
 		try {
 			// Get stats before cleanup for comparison
 			const statsBefore = await getBlacklistedTokenStats();
-			
+
 			if (statsBefore.success) {
 				logger.info('Blacklisted token stats before cleanup', {
 					total: statsBefore.total,
@@ -266,7 +251,7 @@ export class CronJobService {
 				// Get stats after cleanup if we deleted some tokens
 				if (cleanupResult.deletedCount > 0) {
 					const statsAfter = await getBlacklistedTokenStats();
-					
+
 					if (statsAfter.success) {
 						logger.info('Blacklisted token stats after cleanup', {
 							total: statsAfter.total,
@@ -283,7 +268,6 @@ export class CronJobService {
 					error: cleanupResult.error,
 				});
 			}
-
 		} catch (error: any) {
 			logger.error('Error in token cleanup job', {
 				error: error.message,
@@ -310,7 +294,7 @@ export class CronJobService {
 	}
 
 	private async runNotificationSenderJob() {
-		logger.info('Starting notification sender job');
+		logger.debug('Starting notification sender job');
 
 		try {
 			// Get notifications that should be sent now
@@ -400,7 +384,6 @@ export class CronJobService {
 					errors: result.errors,
 				});
 			}
-
 		} catch (error: any) {
 			logger.error('Error in notification sender job', {
 				error: error.message,
