@@ -313,6 +313,7 @@ const PhoneInput = ({
 				title={intl.formatMessage(messages.countryOrRegion)}
 				visible={isCountryListOpen}
 				onClose={() => setIsCountryListOpen(false)}
+				isScrollable
 			>
 				{countries?.map(renderCountryItem)}
 			</BottomSheet>

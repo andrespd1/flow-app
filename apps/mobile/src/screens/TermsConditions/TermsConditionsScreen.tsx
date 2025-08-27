@@ -77,6 +77,7 @@ const TermsConditionsScreen = () => {
 				visible={showExitModal}
 				onClose={handleContinueSetup}
 				icon={{ name: 'warning-outline' }}
+				isExpandable={false}
 			>
 				<Stack align="center">
 					<Text size="md" style={{ marginBottom: 24 }}>

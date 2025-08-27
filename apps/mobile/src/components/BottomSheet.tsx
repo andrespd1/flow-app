@@ -12,7 +12,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@src/theme';
 import { Text } from './base/Text';
-import { Icon } from './base';
+import { Icon, Stack } from './base';
 import { IconLibrary } from './base/Icon';
 
 interface BottomSheetProps {
@@ -23,6 +23,9 @@ interface BottomSheetProps {
 	minHeight?: number; // Percentage of screen height (0-1)
 	maxHeight?: number; // Percentage of screen height (0-1)
 	icon?: { name: string; library?: IconLibrary };
+	isScrollable?: boolean;
+	isExpandable?: boolean;
+	closeButton?: boolean;
 }
 
 // Constants
@@ -30,6 +33,7 @@ const ANIMATION_DURATION = 300;
 const BACKDROP_OPACITY = 0.6;
 const DRAG_THRESHOLD = 15;
 const GESTURE_SENSITIVITY = 5;
+const HIT_SLOP = 24;
 const SPRING_CONFIG = { tension: 100, friction: 8 };
 
 const BottomSheet = ({
@@ -40,6 +44,9 @@ const BottomSheet = ({
 	minHeight = 0.4, // 40%
 	maxHeight = 0.8, // 80%
 	icon,
+	isScrollable = false,
+	isExpandable = true,
+	closeButton = false,
 }: BottomSheetProps) => {
 	const { theme } = useTheme();
 	const insets = useSafeAreaInsets();
@@ -96,14 +103,18 @@ const BottomSheet = ({
 		});
 	}, [isAnimating, screenHeight, animationValues, minHeightPx, onClose]);
 
-	const expandToMax = useCallback(() => {
-		heightValue.current = maxHeightPx;
+	const handleExpand = useCallback(() => {
+		let targetHeight = maxHeightPx;
+		if (!isExpandable) {
+			targetHeight = minHeightPx;
+		}
+		heightValue.current = targetHeight;
 		Animated.spring(animationValues.animatedHeight, {
-			toValue: maxHeightPx,
+			toValue: targetHeight,
 			useNativeDriver: false,
 			...SPRING_CONFIG,
 		}).start();
-	}, [maxHeightPx, animationValues.animatedHeight]);
+	}, [maxHeightPx, minHeightPx, animationValues.animatedHeight, isExpandable]);
 
 	const handleGestureMove = useCallback(
 		(gestureState: any) => {
@@ -115,12 +126,12 @@ const BottomSheet = ({
 	const handleGestureEnd = useCallback(
 		(gestureState: any) => {
 			if (gestureState.dy < -DRAG_THRESHOLD) {
-				expandToMax();
+				handleExpand();
 			} else if (gestureState.dy > DRAG_THRESHOLD) {
 				handleClose();
 			}
 		},
-		[expandToMax, handleClose],
+		[handleExpand, handleClose],
 	);
 
 	// Pan responder for drag gestures
@@ -195,6 +206,7 @@ const BottomSheet = ({
 					backgroundColor: theme.colors.surface,
 					borderTopLeftRadius: 30,
 					borderTopRightRadius: 30,
+					paddingHorizontal: 28,
 				},
 				dragHandleContainer: {
 					paddingVertical: 12,
@@ -207,26 +219,23 @@ const BottomSheet = ({
 					backgroundColor: theme.colors.dragHandle,
 					borderRadius: 2,
 				},
-				content: {
-					flex: 1,
-				},
-				titleText: {
-					paddingHorizontal: 16,
-					marginBottom: 12,
-				},
 				scrollContentContainer: {
-					paddingHorizontal: 16,
 					paddingBottom: Math.max(insets.bottom, 20),
 				},
 				fullBackdrop: {
 					flex: 1,
 				},
 				headerContainer: {
-					paddingTop: 12,
-					paddingHorizontal: 16,
+					flexDirection: 'row',
+					alignItems: 'center',
 					width: '100%',
 					justifyContent: 'space-between',
 					marginBottom: 12,
+				},
+				closeButton: {
+					backgroundColor: theme.colors.surfaceVariant,
+					padding: 8,
+					borderRadius: 20,
 				},
 			}),
 		[theme.colors, insets.bottom],
@@ -268,31 +277,46 @@ const BottomSheet = ({
 						<View style={styles.dragHandleContainer} {...panResponder.panHandlers}>
 							<View style={styles.dragHandle} />
 						</View>
-
-						<View style={styles.headerContainer}>
-							{icon?.name && (
-								<Icon
-									name={icon.name}
-									library={icon?.library}
-									circle={{ size: 40, color: theme.colors.primarySelected }}
-									size={'lg'}
-								/>
+						<Stack gap={'lg'}>
+							{(icon || closeButton) && (
+								<View style={styles.headerContainer}>
+									{icon && (
+										<Icon
+											name={icon.name}
+											library={icon?.library}
+											circle={{ size: 40, color: theme.colors.primarySelected }}
+											size={'lg'}
+										/>
+									)}
+									{closeButton && (
+										<Pressable onPress={handleClose} hitSlop={HIT_SLOP} style={styles.closeButton}>
+											<Icon name="close" size="sm" />
+										</Pressable>
+									)}
+								</View>
 							)}
-						</View>
 
-						{Boolean(title) && (
-							<Text weight="semibold" size="xl2" style={styles.titleText}>
-								{title}
-							</Text>
-						)}
+							{title && (
+								<View>
+									<Text weight="semibold" size="xl2">
+										{title}
+									</Text>
+								</View>
+							)}
 
-						<ScrollView
-							style={styles.content}
-							contentContainerStyle={styles.scrollContentContainer}
-							showsVerticalScrollIndicator={false}
-						>
-							{children}
-						</ScrollView>
+							<View>
+								{isScrollable ? (
+									<ScrollView
+										contentContainerStyle={styles.scrollContentContainer}
+										showsVerticalScrollIndicator={false}
+									>
+										{children}
+									</ScrollView>
+								) : (
+									children
+								)}
+							</View>
+						</Stack>
 					</Animated.View>
 				</Animated.View>
 			</View>

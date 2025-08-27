@@ -330,6 +330,7 @@ const CodeVerification = ({
 				title={intl.formatMessage(messages.resendOtpTitle)}
 				visible={isResendListOpen}
 				onClose={() => setIsResendListOpen(false)}
+				isExpandable={false}
 			>
 				{resendMethods.map((method) => renderResendMethodOptions(method, handleResend))}
 			</BottomSheet>
