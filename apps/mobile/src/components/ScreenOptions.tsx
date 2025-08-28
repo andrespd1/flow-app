@@ -2,6 +2,7 @@ import { Pressable, View } from 'react-native';
 import { Icon, Stack, Text } from './base';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { IconLibrary } from './base/Icon';
+import { useTheme } from '@src/theme';
 
 interface ScreenOption {
 	label: string;
@@ -20,6 +21,7 @@ interface ScreenOptionsProps {
 const ScreenOptions = ({ options, hideNotifications = false }: ScreenOptionsProps) => {
 	const navigation = useNavigation();
 	const route = useRoute();
+	const { theme } = useTheme();
 
 	return (
 		<Stack
@@ -47,7 +49,7 @@ const ScreenOptions = ({ options, hideNotifications = false }: ScreenOptionsProp
 			<Stack direction="horizontal" align="center" gap="xl" justify="end">
 				{!hideNotifications && (
 					<Pressable onPress={() => {}} hitSlop={8}>
-						<Icon name={'notifications-outline'} size="lg" />
+						<Icon name={'notifications-outline'} size="lg" color={theme.colors.textTertiary} />
 					</Pressable>
 				)}
 				{options?.map((option) => (
