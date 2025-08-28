@@ -29,7 +29,7 @@ function AppContent() {
 		dark: true,
 		colors: {
 			...DefaultTheme.colors,
-			background: 'transparent',
+			background: theme.colors.background,
 		},
 	};
 

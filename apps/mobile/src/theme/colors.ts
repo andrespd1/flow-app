@@ -132,4 +132,7 @@ export const THEME_COLORS = {
 
 	dragHandle: BASE_COLORS.neutral300,
 	optionInSheetBg: BASE_COLORS.neutral800,
+	primaryActionNavigation: BASE_COLORS.primary600,
+	selectedActionNavigation: BASE_COLORS.primary200,
+	unselectedActionNavigation: BASE_COLORS.neutral300,
 } as const;
