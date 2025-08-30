@@ -1,11 +1,10 @@
-import ScreenOptions from '@src/components/ScreenOptions';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Container, Text } from '@src/components';
 
 const FeedScreen = () => {
 	return (
-		<SafeAreaView>
-			<ScreenOptions />
-		</SafeAreaView>
+		<Container layout={{ alignItems: 'center', justifyContent: 'center', flex: 1 }}>
+			<Text>Feed Screen</Text>
+		</Container>
 	);
 };
 export default FeedScreen;

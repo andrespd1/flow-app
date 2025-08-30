@@ -7,21 +7,24 @@ import {
 	useFonts,
 } from '@expo-google-fonts/inter';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { IntlProvider } from 'react-intl';
 import { ThemeProvider, useTheme } from '@src/theme';
-import { AppNavigator } from '@src/navigation/AppNavigator';
+import { AppNavigator, RootStackParamList } from '@src/navigation/AppNavigator';
 import { NotificationProvider } from '@src/contexts/NotificationContext';
 import NotificationRenderer from '@src/components/notifications/NotificationRenderer';
 import * as SystemUI from 'expo-system-ui';
+import LayoutProvider from './contexts/LayoutContext';
+import { Text } from './components';
 
 SplashScreen.preventAutoHideAsync();
 
 // Component that uses theme for NavigationContainer
 function AppContent() {
 	const { theme } = useTheme();
+	const [currentRoute, setCurrentRoute] = useState<keyof RootStackParamList | null>(null);
 
 	// Minimal navigation theme - only set what's needed
 	const navigationTheme = {
@@ -37,12 +40,28 @@ function AppContent() {
 		SystemUI.setBackgroundColorAsync(theme.colors.background);
 	}, [theme]);
 
+	// Simple navigation state change handler
+	const handleNavigationStateChange = (state: any) => {
+		if (state) {
+			const currentRoute = state.routes[state.index];
+			if (currentRoute) {
+				setCurrentRoute(currentRoute.name as keyof RootStackParamList);
+			}
+		}
+	};
+
 	return (
-		<NavigationContainer theme={navigationTheme}>
+		<NavigationContainer
+			theme={navigationTheme}
+			onStateChange={handleNavigationStateChange}
+			fallback={<Text>Loading...</Text>}
+		>
 			<IntlProvider locale="en" messages={{}}>
 				<NotificationProvider>
 					<StatusBar style="auto" />
-					<AppNavigator />
+					<LayoutProvider currentRoute={currentRoute}>
+						<AppNavigator />
+					</LayoutProvider>
 					<NotificationRenderer />
 				</NotificationProvider>
 			</IntlProvider>

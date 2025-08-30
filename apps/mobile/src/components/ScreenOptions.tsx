@@ -1,6 +1,6 @@
 import { Pressable, View } from 'react-native';
 import { Icon, Stack, Text } from './base';
-import { useNavigation, useRoute } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
 import { IconLibrary } from './base/Icon';
 import { useTheme } from '@src/theme';
 
@@ -14,13 +14,13 @@ interface ScreenOption {
 }
 
 interface ScreenOptionsProps {
+	title?: string;
 	options?: ScreenOption[];
 	hideNotifications?: boolean;
 }
 
-const ScreenOptions = ({ options, hideNotifications = false }: ScreenOptionsProps) => {
+const ScreenOptions = ({ title, options, hideNotifications = false }: ScreenOptionsProps) => {
 	const navigation = useNavigation();
-	const route = useRoute();
 	const { theme } = useTheme();
 
 	return (
@@ -42,9 +42,11 @@ const ScreenOptions = ({ options, hideNotifications = false }: ScreenOptionsProp
 						</Pressable>
 					)}
 				</View>
-				<Text size="3xl" weight="bold">
-					{route.name}
-				</Text>
+				{title && (
+					<Text size="3xl" weight="bold">
+						{title}
+					</Text>
+				)}
 			</Stack>
 			<Stack direction="horizontal" align="center" gap="xl" justify="end">
 				{!hideNotifications && (
