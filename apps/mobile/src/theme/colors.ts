@@ -45,11 +45,22 @@ export const BASE_COLORS = {
 
 	// Special Colors
 	black: '#000000',
+	blackTransparent: 'rgba(0, 0, 0, 0.25)',
 	white: '#FFFFFF',
+	whiteTransparent: 'rgba(255, 255, 255, 0.25)',
 	overlayOpacity: '#000000CC',
 	inputDisabledBg: '#0F0F0F',
 	pendingColor: '#F59E0B',
 	confirmedColor: '#10B981',
+
+	orangeGradient: ['#FF7518', '#DC2626'],
+	purpleGradient: ['#8B5CF6', '#6366F1'],
+	yellowGradient: ['#F59E0B', '#D97706'],
+	pinkGradient: ['#EC4899', '#BE185D'],
+	greenLightGradient: ['#84CC16', '#65A30D'],
+	greenDarkGradient: ['#10B981', '#047857'],
+	blueGradient: ['#06B6D4', '#0891B2'],
+	greyGradient: ['#6B7280', '#374151'],
 } as const;
 
 /**
@@ -72,6 +83,9 @@ export const THEME_COLORS = {
 
 	// Backgrounds
 	background: BASE_COLORS.neutral800,
+	backgroundSkeleton: BASE_COLORS.neutral600,
+	backgroundSkeletonShimmer: BASE_COLORS.neutral500,
+
 	surface: BASE_COLORS.neutral700,
 	surfaceVariant: BASE_COLORS.neutral600,
 	modal: BASE_COLORS.neutral600,
@@ -135,4 +149,23 @@ export const THEME_COLORS = {
 	primaryActionNavigation: BASE_COLORS.primary600,
 	selectedActionNavigation: BASE_COLORS.primary200,
 	unselectedActionNavigation: BASE_COLORS.neutral300,
+
+	eventsCarousel: {
+		title: BASE_COLORS.neutral200,
+		gradients: {
+			party: BASE_COLORS.orangeGradient,
+			gaming: BASE_COLORS.purpleGradient,
+			food: BASE_COLORS.yellowGradient,
+			entertainment: BASE_COLORS.pinkGradient,
+			outdoor: BASE_COLORS.greenDarkGradient,
+			activity: BASE_COLORS.greenLightGradient,
+			social: BASE_COLORS.blueGradient,
+			work: BASE_COLORS.greyGradient,
+		},
+		background: BASE_COLORS.neutral700,
+		typeBadgeBg: BASE_COLORS.whiteTransparent,
+		countBadgeBg: BASE_COLORS.whiteTransparent,
+		pendingBadgeBg: BASE_COLORS.blackTransparent,
+		confirmedStatusBadgeBg: BASE_COLORS.success600,
+	},
 } as const;
