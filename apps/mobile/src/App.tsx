@@ -25,6 +25,7 @@ SplashScreen.preventAutoHideAsync();
 function AppContent() {
 	const { theme } = useTheme();
 	const [currentRoute, setCurrentRoute] = useState<keyof RootStackParamList | null>(null);
+	const [previousRoute, setPreviousRoute] = useState<keyof RootStackParamList | null>(null);
 
 	// Minimal navigation theme - only set what's needed
 	const navigationTheme = {
@@ -47,6 +48,12 @@ function AppContent() {
 			if (currentRoute) {
 				setCurrentRoute(currentRoute.name as keyof RootStackParamList);
 			}
+			if (state.index > 0) {
+				const previousRoute = state.routes[state.index - 1];
+				if (previousRoute) {
+					setPreviousRoute(previousRoute);
+				}
+			}
 		}
 	};
 
@@ -59,7 +66,7 @@ function AppContent() {
 			<IntlProvider locale="en" messages={{}}>
 				<NotificationProvider>
 					<StatusBar style="auto" />
-					<LayoutProvider currentRoute={currentRoute}>
+					<LayoutProvider currentRoute={currentRoute} previousRoute={previousRoute}>
 						<AppNavigator />
 					</LayoutProvider>
 					<NotificationRenderer />

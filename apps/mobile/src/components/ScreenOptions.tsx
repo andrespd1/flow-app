@@ -17,9 +17,10 @@ interface ScreenOptionsProps {
 	title?: string;
 	options?: ScreenOption[];
 	hideNotifications?: boolean;
+	shouldGoBack: boolean;
 }
 
-const ScreenOptions = ({ title, options, hideNotifications = false }: ScreenOptionsProps) => {
+const ScreenOptions = ({ title, options, hideNotifications = false, shouldGoBack }: ScreenOptionsProps) => {
 	const navigation = useNavigation();
 	const { theme } = useTheme();
 
@@ -31,7 +32,7 @@ const ScreenOptions = ({ title, options, hideNotifications = false }: ScreenOpti
 		>
 			<Stack direction="horizontal" align="center" gap="sm" flex={1}>
 				<View style={{ width: 24 }}>
-					{navigation.canGoBack() && (
+					{shouldGoBack && navigation.canGoBack() && (
 						<Pressable
 							onPress={() => {
 								navigation.goBack();
