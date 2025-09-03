@@ -1,9 +1,9 @@
-import { Container, Text } from '@src/components';
-
+import { Container } from '@src/components';
+import UpcomingEventsCarousel from '@src/components/UpcomingEventsCarousel';
 const FeedScreen = () => {
 	return (
-		<Container layout={{ alignItems: 'center', justifyContent: 'center', flex: 1 }}>
-			<Text>Feed Screen</Text>
+		<Container layout={{ flex: 1 }}>
+			<UpcomingEventsCarousel />
 		</Container>
 	);
 };
