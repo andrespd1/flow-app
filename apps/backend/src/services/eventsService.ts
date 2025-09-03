@@ -487,6 +487,7 @@ export class EventsService {
 					locationName: invitation.event.locationName,
 					eventType: invitation.event.eventType,
 					guestsCount: invitation.event._count.invitations,
+					isAccepted: invitation.status === InvitationStatus.ACCEPTED,
 				})),
 				pagination,
 			};
@@ -971,10 +972,7 @@ export class EventsService {
 						},
 					],
 					// Event overlaps with requested month
-					AND: [
-						{ startDate: { lte: endDate } },
-						{ endDate: { gte: startDate } },
-					],
+					AND: [{ startDate: { lte: endDate } }, { endDate: { gte: startDate } }],
 				},
 				select: {
 					id: true,

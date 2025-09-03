@@ -1,5 +1,5 @@
 import { BaseResponse, Pagination } from './base.responses';
-import { Event, WeatherData } from '../entities/event.entity';
+import { Event, UpcomingEvent, WeatherData } from '../entities/event.entity';
 import { InvitationStatus } from '../enums';
 import { User } from 'src/entities/user.entity';
 import { EventPhoto, PhotoPrompt } from 'src/entities';
@@ -10,10 +10,7 @@ export interface EventResponse extends BaseResponse {
 
 export interface GetHostedEventsResponse extends BaseResponse {
 	events?: Array<
-		Pick<
-			Event,
-			'id' | 'title' | 'startDate' | 'timezone' | 'locationName' | 'status'
-		> & {
+		Pick<Event, 'id' | 'title' | 'startDate' | 'timezone' | 'locationName' | 'status'> & {
 			photosCount: number;
 			guestsCount: number;
 		}
@@ -96,14 +93,7 @@ export interface SendInvitationsResponse extends BaseResponse {
 	};
 }
 export interface GetUpcomingEventsResponse extends BaseResponse {
-	events?: Array<
-		Pick<
-			Event,
-			'id' | 'title' | 'startDate' | 'timezone' | 'locationName' | 'eventType'
-		> & {
-			guestsCount: number;
-		}
-	>;
+	events?: Array<UpcomingEvent>;
 	pagination?: Pagination;
 }
 

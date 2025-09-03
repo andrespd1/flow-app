@@ -31,3 +31,11 @@ export interface Event {
 	createdAtUtc: string;
 	updatedAtUtc: string;
 }
+
+export type UpcomingEvent = Pick<
+	Event,
+	'id' | 'title' | 'startDate' | 'timezone' | 'locationName' | 'eventType'
+> & {
+	guestsCount: number;
+	isAccepted: boolean;
+};
