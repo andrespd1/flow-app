@@ -1,7 +1,7 @@
-import React, { createContext, useContext, useMemo, useState } from 'react';
+import React, { createContext, useContext, useMemo } from 'react';
 import Navbar from '@src/components/Navbar';
 import ScreenOptions from '@src/components/ScreenOptions';
-import { View, ScrollView } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RootStackParamList } from '@src/navigation/AppNavigator';
 
@@ -12,8 +12,6 @@ interface LayoutContextType {
 	hideNavbar: boolean;
 	hideScreenOptions: boolean;
 	shouldGoBack: boolean;
-	enableScrolling: boolean;
-	setEnableScrolling: (enabled: boolean) => void;
 }
 
 interface LayoutProviderProps {
@@ -55,9 +53,6 @@ export const useLayout = (): LayoutContextType => {
 const LayoutProvider = ({ children, currentRoute, previousRoute }: LayoutProviderProps) => {
 	const insets = useSafeAreaInsets();
 
-	// Only local state needed for layout control
-	const [enableScrolling, setEnableScrolling] = useState<boolean>(false);
-
 	const hideFromFlags = useMemo(() => {
 		return {
 			both: HIDE_LAYOUT_FROM.includes(currentRoute),
@@ -75,10 +70,8 @@ const LayoutProvider = ({ children, currentRoute, previousRoute }: LayoutProvide
 			hideNavbar: hideFromFlags.navbar,
 			hideScreenOptions: hideFromFlags.screenOptions,
 			shouldGoBack: shouldGoBack,
-			enableScrolling,
-			setEnableScrolling,
 		}),
-		[currentRoute, enableScrolling],
+		[currentRoute],
 	);
 
 	return (
@@ -89,19 +82,7 @@ const LayoutProvider = ({ children, currentRoute, previousRoute }: LayoutProvide
 						<ScreenOptions title={currentRoute as string} shouldGoBack={shouldGoBack} />
 					</View>
 				)}
-				{enableScrolling ? (
-					<ScrollView
-						horizontal={false}
-						showsVerticalScrollIndicator={false}
-						showsHorizontalScrollIndicator={false}
-						style={{ flex: 1 }}
-						contentContainerStyle={{ flexGrow: 1 }}
-					>
-						{children}
-					</ScrollView>
-				) : (
-					<View style={{ flex: 1 }}>{children}</View>
-				)}
+				{children}
 				{!(hideFromFlags.both || hideFromFlags.navbar) && currentRoute && (
 					<View
 						style={{
