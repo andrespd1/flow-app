@@ -35,8 +35,7 @@ const UpcomingEventsCarousel = () => {
 	// State
 	const [events, setEvents] = useState<UpcomingEvent[]>([]);
 	const [loading, setLoading] = useState(true);
-	const [currentPage, setCurrentPage] = useState(1);
-	const [hasMoreEvents, setHasMoreEvents] = useState(false);
+	const [nextCursor, setNextCursor] = useState<string | undefined>();
 	const [loadingMore, setLoadingMore] = useState(false);
 
 	// Hooks
@@ -47,10 +46,10 @@ const UpcomingEventsCarousel = () => {
 		const fetchData = async () => {
 			try {
 				setLoading(true);
-				const response = await eventsService.getUpcomingEvents(1, 10);
+				const response = await eventsService.getUpcomingEvents(undefined, 10);
 				if (response.success && response.events) {
 					setEvents(response.events);
-					setHasMoreEvents(response.pagination?.hasNext ?? false);
+					setNextCursor(response.pagination?.nextCursor);
 				}
 			} catch (error) {
 				console.error('Error fetching upcoming events:', error);
@@ -63,24 +62,22 @@ const UpcomingEventsCarousel = () => {
 
 	// Functions
 	const loadMoreEvents = useCallback(async () => {
-		if (loadingMore || !hasMoreEvents) return;
+		if (loadingMore || !nextCursor) return;
 
 		try {
 			setLoadingMore(true);
-			const nextPage = currentPage + 1;
-			const response = await eventsService.getUpcomingEvents(nextPage, 10);
+			const response = await eventsService.getUpcomingEvents(nextCursor, 10);
 
 			if (response.success && response.events) {
 				setEvents((prevEvents) => [...prevEvents, ...response.events!]);
-				setCurrentPage(nextPage);
-				setHasMoreEvents(response.pagination?.hasNext ?? false);
+				setNextCursor(response.pagination?.nextCursor);
 			}
 		} catch (error) {
 			console.error('Error loading more events:', error);
 		} finally {
 			setLoadingMore(false);
 		}
-	}, [loadingMore, hasMoreEvents, currentPage]);
+	}, [loadingMore, nextCursor]);
 
 	// Styles
 	const styles = useMemo(
