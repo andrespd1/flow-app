@@ -1,4 +1,4 @@
-import { BaseResponse, Pagination } from './base.responses';
+import { BaseResponse, Pagination, CursorPagination } from './base.responses';
 import { Event, UpcomingEvent, WeatherData } from '../entities/event.entity';
 import { InvitationStatus } from '../enums';
 import { User } from 'src/entities/user.entity';
@@ -94,7 +94,7 @@ export interface SendInvitationsResponse extends BaseResponse {
 }
 export interface GetUpcomingEventsResponse extends BaseResponse {
 	events?: Array<UpcomingEvent>;
-	pagination?: Pagination;
+	pagination?: CursorPagination;
 }
 
 export interface DeleteEventResponse extends BaseResponse {

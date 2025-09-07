@@ -4,6 +4,8 @@ export { camelToSnakeCase, objectCamelToSnakeCase } from './_caseConverter';
 export { validatePhoneNumber, validateLanguageCode, isNullOrUndefined } from './_validationUtils';
 export { calculatePagination, validatePaginationParams, parsePaginationQuery } from './_paginationUtils';
 export { validateAndParsePagination } from './_controllerUtils';
+export { encodeCursor, decodeCursor, validateAndParseCursor } from './_cursorUtils';
+export type { CursorValidationResult } from './_cursorUtils';
 export { 
 	getUtcNow, 
 	getUtcDateTime, 

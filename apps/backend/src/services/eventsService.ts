@@ -15,7 +15,7 @@ import type { WeatherData } from '@flow/shared/entities';
 import { weatherService } from './weatherService';
 import { reverseGeocode } from '@config/openweathermap';
 import { openaiService } from './openaiService';
-import { calculatePagination, getUtcNow, convertToUtc, isNullOrUndefined } from '@utilities';
+import { calculatePagination, getUtcNow, convertToUtc, isNullOrUndefined, encodeCursor } from '@utilities';
 import { eventPhotosService } from './eventPhotosService';
 import { DateTime } from 'luxon';
 
@@ -423,29 +423,17 @@ export class EventsService {
 
 	async getUpcomingEvents(
 		userId: string,
-		page: number = 1,
+		cursor?: string,
 		pageSize: number = 10,
 	): Promise<GetUpcomingEventsResponse> {
 		try {
-			const whereClause: any = {
-				invitedUserId: userId,
-				OR: [{ status: { equals: 'ACCEPTED' } }, { status: { equals: 'PENDING' } }],
-				event: {
-					status: 'UPCOMING',
-					deletedAtUtc: { equals: null },
-				},
-			};
-			// Get total count for pagination
-			const total = await prisma.invitation.count({
-				where: whereClause,
-			});
+			// Get one extra item to check if there's a next page
+			const limit = pageSize + 1;
 
-			// Calculate pagination
-			const pagination = calculatePagination(page, pageSize, total);
-
-			// Get upcoming events with detailed data
+			// Get upcoming events with detailed data using Prisma's native cursor pagination
 			const invitations = await prisma.invitation.findMany({
 				select: {
+					id: true,
 					status: true,
 					event: {
 						select: {
@@ -459,7 +447,7 @@ export class EventsService {
 								select: {
 									invitations: {
 										where: {
-											OR: [{ status: 'ACCEPTED' }, { status: 'PENDING' }],
+											status: { in: [InvitationStatus.ACCEPTED, InvitationStatus.PENDING] },
 										},
 									},
 								},
@@ -467,19 +455,43 @@ export class EventsService {
 						},
 					},
 				},
-				where: whereClause,
-				orderBy: {
+				where: {
+					invitedUserId: userId,
+					status: { in: [InvitationStatus.ACCEPTED, InvitationStatus.PENDING] },
 					event: {
-						startDate: 'asc',
+						status: EventStatus.UPCOMING,
+						deletedAtUtc: null,
 					},
 				},
-				skip: pagination.skip,
-				take: pagination.take,
+				cursor: cursor ? { id: cursor } : undefined,
+				skip: cursor ? 1 : 0, // Skip the cursor item itself when using cursor
+				take: limit,
+				orderBy: [
+					{
+						event: {
+							startDate: 'asc',
+						},
+					},
+					{
+						id: 'asc', // Use invitation id for stable sorting
+					},
+				],
 			});
+
+			// Check if there are more items
+			const hasNext = invitations.length > pageSize;
+			const events = hasNext ? invitations.slice(0, pageSize) : invitations;
+
+			// Generate next cursor if there are more items
+			let nextCursor: string | undefined;
+			if (hasNext && events.length > 0) {
+				const lastInvitation = events[events.length - 1];
+				nextCursor = encodeCursor(lastInvitation.id);
+			}
 
 			return {
 				success: true,
-				events: invitations.map((invitation) => ({
+				events: events.map((invitation) => ({
 					id: invitation.event.id,
 					title: invitation.event.title,
 					startDate: invitation.event.startDate.toISOString(),
@@ -489,14 +501,19 @@ export class EventsService {
 					guestsCount: invitation.event._count.invitations,
 					isAccepted: invitation.status === InvitationStatus.ACCEPTED,
 				})),
-				pagination,
+				pagination: {
+					limit: pageSize,
+					nextCursor,
+					hasNext,
+					hasPrev: Boolean(cursor), // If cursor exists, there are previous items
+				},
 			};
-		} catch (error) {
+		} catch (error: any) {
 			logger.error('Error getting upcoming events', {
 				userId,
-				page,
+				cursor,
 				pageSize,
-				error,
+				error: error.message,
 			});
 
 			return {

@@ -6,15 +6,11 @@ import type {
 	UpdateEventRequestBody,
 	GetUserCalendarRequestQuery,
 } from '@flow/shared/requests';
-import { validateAndParsePagination } from '@utilities';
+import { validateAndParsePagination, validateAndParseCursor } from '@utilities';
 import { AUTH_ERRORS, VALIDATION_ERRORS } from '@constants/messages';
 
 export class EventsController {
-	static async createEvent(
-		req: AuthenticatedRequest,
-		res: Response,
-		next: NextFunction,
-	): Promise<void> {
+	static async createEvent(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
 		try {
 			const eventData = req.body as CreateEventRequestBody;
 
@@ -26,10 +22,7 @@ export class EventsController {
 				return;
 			}
 
-			const result = await eventsService.createEvent(
-				req.user.userId,
-				eventData,
-			);
+			const result = await eventsService.createEvent(req.user.userId, eventData);
 
 			if (result.success) {
 				res.status(201).json(result);
@@ -41,11 +34,7 @@ export class EventsController {
 		}
 	}
 
-	static async getEventDetails(
-		req: AuthenticatedRequest,
-		res: Response,
-		next: NextFunction,
-	): Promise<void> {
+	static async getEventDetails(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
 		try {
 			const { eventId } = req.params;
 
@@ -77,11 +66,7 @@ export class EventsController {
 		}
 	}
 
-	static async getHostedEvents(
-		req: AuthenticatedRequest,
-		res: Response,
-		next: NextFunction,
-	): Promise<void> {
+	static async getHostedEvents(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
 		try {
 			if (!req.user) {
 				res.status(401).json({
@@ -103,11 +88,7 @@ export class EventsController {
 
 			const { page, pageSize } = paginationResult.params!;
 
-			const result = await eventsService.getHostedEvents(
-				req.user.userId,
-				page,
-				pageSize,
-			);
+			const result = await eventsService.getHostedEvents(req.user.userId, page, pageSize);
 
 			if (result.success) {
 				res.status(200).json(result);
@@ -133,23 +114,19 @@ export class EventsController {
 				return;
 			}
 
-			// Validate and parse pagination parameters
-			const paginationResult = validateAndParsePagination(req.query);
-			if (!paginationResult.isValid) {
+			// Validate and parse cursor parameters
+			const cursorResult = validateAndParseCursor(req.query);
+			if (!cursorResult.isValid) {
 				res.status(400).json({
 					success: false,
-					error: paginationResult.error,
+					error: cursorResult.error,
 				});
 				return;
 			}
 
-			const { page, pageSize } = paginationResult.params!;
+			const { cursor, pageSize } = cursorResult;
 
-			const result = await eventsService.getUpcomingEvents(
-				req.user.userId,
-				page,
-				pageSize,
-			);
+			const result = await eventsService.getUpcomingEvents(req.user.userId, cursor, pageSize ?? 10);
 
 			if (result.success) {
 				res.status(200).json(result);
@@ -161,11 +138,7 @@ export class EventsController {
 		}
 	}
 
-	static async updateEvent(
-		req: AuthenticatedRequest,
-		res: Response,
-		next: NextFunction,
-	): Promise<void> {
+	static async updateEvent(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
 		try {
 			const { eventId } = req.params;
 			const updateData = req.body as UpdateEventRequestBody;
@@ -199,11 +172,7 @@ export class EventsController {
 				return;
 			}
 
-			const result = await eventsService.updateEvent(
-				eventId,
-				req.user.userId,
-				updateData,
-			);
+			const result = await eventsService.updateEvent(eventId, req.user.userId, updateData);
 
 			if (result.success) {
 				res.status(200).json(result);
@@ -225,11 +194,7 @@ export class EventsController {
 	/**
 	 * Delete an event as creator (DRAFT/UPCOMING events directly, COMPLETED events after removing participation)
 	 */
-	static async deleteEvent(
-		req: AuthenticatedRequest,
-		res: Response,
-		next: NextFunction,
-	): Promise<void> {
+	static async deleteEvent(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
 		try {
 			const { eventId } = req.params;
 
@@ -249,10 +214,7 @@ export class EventsController {
 				return;
 			}
 
-			const result = await eventsService.deleteEvent(
-				eventId,
-				req.user.userId,
-			);
+			const result = await eventsService.deleteEvent(eventId, req.user.userId);
 
 			if (result.success) {
 				res.status(200).json(result);
@@ -299,10 +261,7 @@ export class EventsController {
 				return;
 			}
 
-			const result = await eventsService.removeParticipationFromEvent(
-				eventId,
-				req.user.userId,
-			);
+			const result = await eventsService.removeParticipationFromEvent(eventId, req.user.userId);
 
 			if (result.success) {
 				res.status(200).json(result);
@@ -325,11 +284,7 @@ export class EventsController {
 	/**
 	 * Get user's calendar view for a specific month
 	 */
-	static async getUserCalendar(
-		req: AuthenticatedRequest,
-		res: Response,
-		next: NextFunction,
-	): Promise<void> {
+	static async getUserCalendar(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
 		try {
 			if (!req.user) {
 				res.status(401).json({
@@ -361,11 +316,7 @@ export class EventsController {
 				return;
 			}
 
-			const result = await eventsService.getUserCalendar(
-				req.user.userId,
-				monthNumber,
-				yearNumber,
-			);
+			const result = await eventsService.getUserCalendar(req.user.userId, monthNumber, yearNumber);
 
 			if (result.success) {
 				res.status(200).json(result);

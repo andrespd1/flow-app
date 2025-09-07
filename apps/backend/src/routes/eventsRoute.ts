@@ -67,18 +67,17 @@ router.get('/my-events', authenticateToken, EventsController.getHostedEvents);
  * /api/events/upcoming:
  *   get:
  *     summary: Get upcoming events
- *     description: Retrieve a paginated list of upcoming events that the authenticated user has been invited to (with PENDING or ACCEPTED invitation status)
+ *     description: Retrieve a cursor-paginated list of upcoming events that the authenticated user has been invited to (with PENDING or ACCEPTED invitation status)
  *     tags: [Events]
  *     security:
  *       - bearerAuth: []
  *     parameters:
  *       - in: query
- *         name: page
+ *         name: cursor
  *         schema:
- *           type: integer
- *           minimum: 1
- *           default: 1
- *         description: Page number for pagination
+ *           type: string
+ *         description: Base64 encoded cursor for pagination position. Omit to get the first page.
+ *         example: "eyJzdGFydERhdGUiOiIyMDI0LTA3LTE1VDE4OjAwOjAwLjAwMFoiLCJpZCI6ImV2dF8xMjM0NTYifQ=="
  *       - in: query
  *         name: pageSize
  *         schema:
@@ -132,10 +131,31 @@ router.get('/my-events', authenticateToken, EventsController.getHostedEvents);
  *                         type: integer
  *                         description: Number of invited guests with ACCEPTED or PENDING status
  *                         example: 12
+ *                       isAccepted:
+ *                         type: boolean
+ *                         description: Whether the user has accepted the invitation
+ *                         example: true
  *                 pagination:
- *                   $ref: '#/components/schemas/Pagination'
+ *                   type: object
+ *                   properties:
+ *                     limit:
+ *                       type: integer
+ *                       description: Number of items requested
+ *                       example: 10
+ *                     nextCursor:
+ *                       type: string
+ *                       description: Base64 encoded cursor for the next page (if available)
+ *                       example: "eyJzdGFydERhdGUiOiIyMDI0LTA3LTE1VDE4OjAwOjAwLjAwMFoiLCJpZCI6ImV2dF8xMjM0NTYifQ=="
+ *                     hasNext:
+ *                       type: boolean
+ *                       description: Whether there are more items after this page
+ *                       example: true
+ *                     hasPrev:
+ *                       type: boolean
+ *                       description: Whether there are items before this page
+ *                       example: false
  *       400:
- *         description: Invalid request parameters
+ *         description: Invalid request parameters or cursor format
  *         content:
  *           application/json:
  *             schema:
