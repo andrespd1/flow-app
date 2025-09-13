@@ -12,7 +12,7 @@ interface SkeletonFeedItemProps {
 
 const SkeletonFeedItem = ({ length = 1 }: SkeletonFeedItemProps) => {
 	return (
-		<Stack gap={0} spacing={{ marginTop: 'xl' }}>
+		<Stack gap={0}>
 			{Array.from({ length }, (_, index) => (
 				<Stack
 					key={index}
