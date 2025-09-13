@@ -184,8 +184,8 @@ export const PaginationDots = ({
 						height: dotSize.height,
 						backgroundColor:
 							dot.size === 'large'
-								? theme.colors.imageCarousel.indicatorBackgroundActive
-								: theme.colors.imageCarousel.indicatorBackground,
+								? theme.colors.paginationDots.indicatorBackgroundActive
+								: theme.colors.paginationDots.indicatorBackground,
 						borderRadius: dotSize.height / 2,
 						transform: [{ scale: dot.size === 'large' ? 1.1 : 1 }],
 					}}
@@ -219,7 +219,7 @@ export const PaginationDots = ({
 						};
 					case 'upcoming':
 						return {
-							backgroundColor: theme.colors.imageCarousel.indicatorBackground,
+							backgroundColor: theme.colors.paginationDots.indicatorBackground,
 							borderWidth: 0,
 							borderColor: 'transparent',
 						};
