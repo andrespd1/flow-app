@@ -58,14 +58,17 @@ const Snackbar: React.FC<SnackbarProps> = ({
 
 	// Determine final icon and color based on type
 	const finalIconName = iconName || (type ? DEFAULT_ICONS[type] : undefined);
-	
+
 	// Memoize expensive color computations
-	const computedColors = useMemo(() => ({
-		iconColor: type ? SEMANTIC_COLORS[type] : theme.colors.textOnSurface,
-		iconBackgroundColor: type ? `${SEMANTIC_COLORS[type]}20` : 'transparent', // 20% opacity
-		enhancedBackgroundColor: backgroundColor || `${theme.colors.surface}F0`, // Add slight opacity for better contrast
-		borderLeftColor: type ? SEMANTIC_COLORS[type] : 'transparent',
-	}), [type, theme.colors.surface, theme.colors.textOnSurface, backgroundColor]);
+	const computedColors = useMemo(
+		() => ({
+			iconColor: type ? SEMANTIC_COLORS[type] : theme.colors.textOnSurface,
+			iconBackgroundColor: type ? `${SEMANTIC_COLORS[type]}20` : 'transparent', // 20% opacity
+			enhancedBackgroundColor: backgroundColor || `${theme.colors.surface}F0`, // Add slight opacity for better contrast
+			borderLeftColor: type ? SEMANTIC_COLORS[type] : 'transparent',
+		}),
+		[type, theme.colors.surface, theme.colors.textOnSurface, backgroundColor],
+	);
 
 	// Animation value
 	const [animationValue] = useState(new Animated.Value(0));
@@ -90,26 +93,37 @@ const Snackbar: React.FC<SnackbarProps> = ({
 	}, [visible, animationValue]);
 
 	// Memoize position calculations
-	const positions = useMemo(() => ({
-		topPosition: position === 'top' ? insets.top + 16 : undefined,
-		bottomPosition: position === 'bottom' ? insets.bottom + 16 : undefined,
-	}), [position, insets.top, insets.bottom]);
+	const positions = useMemo(
+		() => ({
+			topPosition: position === 'top' ? insets.top + 16 : undefined,
+			bottomPosition: position === 'bottom' ? insets.bottom + 16 : undefined,
+		}),
+		[position, insets.top, insets.bottom],
+	);
 
 	// Memoize text style
-	const textStyle = useMemo(() => ({
-		color: theme.colors.textOnSurface
-	}), [theme.colors.textOnSurface]);
+	const textStyle = useMemo(
+		() => ({
+			color: theme.colors.textOnSurface,
+		}),
+		[theme.colors.textOnSurface],
+	);
 
 	// Memoize animation transform configuration
-	const animationTransform = useMemo(() => ({
-		opacity: animationValue,
-		transform: [{
-			translateY: animationValue.interpolate({
-				inputRange: [0, 1],
-				outputRange: [position === 'top' ? -50 : 50, 0],
-			}),
-		}],
-	}), [animationValue, position]);
+	const animationTransform = useMemo(
+		() => ({
+			opacity: animationValue,
+			transform: [
+				{
+					translateY: animationValue.interpolate({
+						inputRange: [0, 1],
+						outputRange: [position === 'top' ? -50 : 50, 0],
+					}),
+				},
+			],
+		}),
+		[animationValue, position],
+	);
 
 	// Static styles to prevent re-rendering
 	const styles = useMemo(() => {
@@ -167,7 +181,12 @@ const Snackbar: React.FC<SnackbarProps> = ({
 			<Animated.View style={[styles.snackbar, animationTransform]}>
 				{finalIconName && (
 					<View style={styles.iconContainer}>
-						<Icon name={finalIconName} library={iconLibrary} size={ICON_SIZE} color={computedColors.iconColor} />
+						<Icon
+							name={finalIconName}
+							library={iconLibrary}
+							size={ICON_SIZE}
+							color={computedColors.iconColor}
+						/>
 					</View>
 				)}
 
@@ -182,4 +201,4 @@ const Snackbar: React.FC<SnackbarProps> = ({
 };
 
 export default Snackbar;
-export type { SnackbarPosition, IconLibrary };
+export type { SnackbarPosition };

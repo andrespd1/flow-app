@@ -168,4 +168,12 @@ export const THEME_COLORS = {
 		pendingBadgeBg: BASE_COLORS.blackTransparent,
 		confirmedStatusBadgeBg: BASE_COLORS.success600,
 	},
+
+	segmentedControl: {
+		background: 'rgba(10, 10, 10, 0.7)',
+		backgroundActive: BASE_COLORS.primary600,
+		icon: BASE_COLORS.neutral300,
+		iconActive: BASE_COLORS.white,
+		text: BASE_COLORS.white,
+	},
 } as const;
