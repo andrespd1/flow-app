@@ -176,4 +176,11 @@ export const THEME_COLORS = {
 		iconActive: BASE_COLORS.white,
 		text: BASE_COLORS.white,
 	},
+
+	imageCarousel: {
+		indicatorBackground: 'rgba(255, 255, 255, 0.40)',
+		indicatorBackgroundActive: BASE_COLORS.primary600,
+		gridIcon: BASE_COLORS.neutral100,
+		gridIconBackground: 'rgba(10,10,10, 0.8)',
+	},
 } as const;
