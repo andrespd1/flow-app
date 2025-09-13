@@ -9,7 +9,6 @@ export type DotState = 'completed' | 'current' | 'upcoming';
 export interface PaginationDotsProps {
 	totalItems: number;
 	selectedIndex: number;
-	seenIndices?: number[]; // Only used in 'pagination' variant
 	variant: 'listing' | 'pagination';
 	maxVisibleDots?: number; // Only used in 'listing' variant, default: 5
 	onDotPress?: (index: number) => void;
@@ -30,7 +29,6 @@ const DOT_SIZES = {
 export const PaginationDots = ({
 	totalItems,
 	selectedIndex,
-	seenIndices = [],
 	variant,
 	maxVisibleDots = MAX_VISIBLE_DOTS,
 	onDotPress,
@@ -43,10 +41,10 @@ export const PaginationDots = ({
 	const getDotState = useCallback(
 		(index: number): DotState => {
 			if (index === selectedIndex) return 'current';
-			if (seenIndices.includes(index)) return 'completed';
+			if (index < selectedIndex) return 'completed';
 			return 'upcoming';
 		},
-		[selectedIndex, seenIndices],
+		[selectedIndex],
 	);
 
 	// Helper function to determine dot size for listing variant
@@ -216,7 +214,7 @@ export const PaginationDots = ({
 					case 'current':
 						return {
 							backgroundColor: 'transparent',
-							borderWidth: 2,
+							borderWidth: 1.5,
 							borderColor: theme.colors.primary,
 						};
 					case 'upcoming':
