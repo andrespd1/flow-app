@@ -6,7 +6,7 @@ import { useTheme } from '@src/theme';
 import { Icon } from './base';
 
 // Types and Interfaces
-interface ImageItem {
+export interface ImageItem {
 	front: string;
 	rear: string;
 }

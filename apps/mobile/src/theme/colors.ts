@@ -183,4 +183,10 @@ export const THEME_COLORS = {
 		gridIcon: BASE_COLORS.neutral100,
 		gridIconBackground: 'rgba(10,10,10, 0.8)',
 	},
+
+	feedItem: {
+		background: BASE_COLORS.neutral900,
+		footerElements: BASE_COLORS.neutral200,
+		footerSeparator: BASE_COLORS.neutral500,
+	},
 } as const;
