@@ -107,6 +107,10 @@ const Input = ({
 		}
 	};
 
+	const handleSubmitEditing = () => {
+		handleBlur();
+	};
+
 	// Styles
 	const styles = useMemo(
 		() =>
@@ -168,6 +172,7 @@ const Input = ({
 					returnKeyType="done"
 					onFocus={() => setIsFocused(true)}
 					onBlur={handleBlur}
+					onSubmitEditing={handleSubmitEditing}
 					editable={!disabled}
 					{...textInputProps}
 				/>
