@@ -28,6 +28,7 @@
     "expo-system-ui": "^5.0.10",
     "libphonenumber-js": "^1.12.11",
     "react": "19.0.0",
+    "react-hook-form": "^7.62.0",
     "react-intl": "^7.1.11",
     "react-native": "0.79.5",
     "react-native-gesture-handler": "~2.24.0",

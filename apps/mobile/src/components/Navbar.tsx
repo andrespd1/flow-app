@@ -45,7 +45,7 @@ const NAVBAR_ITEMS: NavItemConfig[] = [
 		id: 'create',
 		icon: { default: 'add-circle-outline' },
 		primaryAction: true,
-		route: 'Create',
+		route: 'CreateEvent',
 	},
 	{
 		id: 'profile',
@@ -100,11 +100,6 @@ const Navbar = ({ currentRoute }: NavbarProps) => {
 
 	const handleNavigation = useCallback(
 		(route: NavRoutes) => {
-			if (route === 'Create') {
-				// Create screen not implemented yet - will be added in future
-				console.warn('Create route not implemented yet');
-				return;
-			}
 			navigation.navigate(route);
 		},
 		[navigation],

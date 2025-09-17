@@ -8,6 +8,7 @@ import ValidateOtpScreen from '@src/screens/ValidateOtp/ValidateOtpScreen';
 import CompleteProfileScreen from '@src/screens/CompleteProfile/CompleteProfileScreen';
 import TermsConditionsScreen from '@src/screens/TermsConditions/TermsConditionsScreen';
 import FeedScreen from '@src/screens/Feed/FeedScreen';
+import CreateEventScreen from '@src/screens/CreateEvent/CreateEventScreen';
 
 // Define your navigation params
 export type RootStackParamList = {
@@ -17,6 +18,7 @@ export type RootStackParamList = {
 	CompleteProfile: undefined;
 	TermsConditions: undefined;
 	Feed: undefined;
+	CreateEvent: undefined;
 };
 
 const Stack = createStackNavigator<RootStackParamList>();
@@ -58,6 +60,7 @@ export function AppNavigator() {
 			<Stack.Screen name="CompleteProfile" component={CompleteProfileScreen} />
 			<Stack.Screen name="TermsConditions" component={TermsConditionsScreen} />
 			<Stack.Screen name="Feed" component={FeedScreen} />
+			<Stack.Screen name="CreateEvent" component={CreateEventScreen} />
 		</Stack.Navigator>
 	);
 }

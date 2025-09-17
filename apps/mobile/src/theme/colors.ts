@@ -10,7 +10,7 @@ export const BASE_COLORS = {
 	primary300: '#FF8C3D',
 	primary200: '#FFB366',
 	primary100: '#FFE5D1',
-	primaryDisabledBg: '#4D2A15',
+	primaryDarker: '#4D2A15',
 
 	// Neutral Grayscale Palette
 	neutral900: '#0A0A0A',
@@ -72,8 +72,8 @@ export const THEME_COLORS = {
 	primary: BASE_COLORS.primary500,
 	primaryHover: BASE_COLORS.primary400,
 	primaryActive: BASE_COLORS.primary600,
-	primaryDisabled: BASE_COLORS.primaryDisabledBg,
-	primarySelected: BASE_COLORS.primaryDisabledBg,
+	primaryDisabled: BASE_COLORS.primaryDarker,
+	primarySelected: BASE_COLORS.primaryDarker,
 
 	// Secondary Actions
 	secondary: BASE_COLORS.secondary600,
@@ -101,6 +101,7 @@ export const THEME_COLORS = {
 	textTertiary: BASE_COLORS.neutral300,
 	textDisabled: BASE_COLORS.neutral400,
 	textPlaceholder: BASE_COLORS.neutral300,
+	textPrimary: BASE_COLORS.primary500,
 
 	// Borders
 	borderDefault: BASE_COLORS.neutral500,
@@ -191,5 +192,10 @@ export const THEME_COLORS = {
 	paginationDots: {
 		indicatorBackground: 'rgba(255, 255, 255, 0.40)',
 		indicatorBackgroundActive: BASE_COLORS.primary600,
+	},
+
+	createEvent: {
+		scrollingIconsBackground: BASE_COLORS.primaryDarker,
+		scrollingIconsColor: BASE_COLORS.white,
 	},
 } as const;

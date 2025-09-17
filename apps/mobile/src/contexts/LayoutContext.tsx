@@ -28,7 +28,7 @@ const HIDE_LAYOUT_FROM: Array<keyof RootStackParamList | null> = [
 	'TermsConditions',
 ];
 
-const HIDE_ONLY_NAVBAR_FROM: Array<keyof RootStackParamList | null> = [];
+const HIDE_ONLY_NAVBAR_FROM: Array<keyof RootStackParamList | null> = ['CreateEvent'];
 const HIDE_ONLY_SCREEN_OPTIONS_FROM: Array<keyof RootStackParamList | null> = [];
 const NO_GO_BACK_FROM: Array<keyof RootStackParamList | null> = [
 	'Welcome',
@@ -61,7 +61,7 @@ const LayoutProvider = ({ children, currentRoute, previousRoute }: LayoutProvide
 		};
 	}, [currentRoute]);
 
-	const shouldGoBack = useMemo(() => NO_GO_BACK_FROM.includes(previousRoute), [previousRoute]);
+	const shouldGoBack = useMemo(() => !NO_GO_BACK_FROM.includes(previousRoute), [previousRoute, currentRoute]);
 
 	const contextValue: LayoutContextType = useMemo(
 		() => ({
@@ -71,7 +71,7 @@ const LayoutProvider = ({ children, currentRoute, previousRoute }: LayoutProvide
 			hideScreenOptions: hideFromFlags.screenOptions,
 			shouldGoBack: shouldGoBack,
 		}),
-		[currentRoute],
+		[currentRoute, previousRoute],
 	);
 
 	return (
