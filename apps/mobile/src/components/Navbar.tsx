@@ -8,7 +8,7 @@ import { RootStackParamList } from '@src/navigation/AppNavigator';
 import { IconLibrary } from './base/Icon';
 
 type NavigationProp = StackNavigationProp<RootStackParamList>;
-type NavRoutes = keyof RootStackParamList | 'Create'; // 'Create' is a placeholder for future implementation
+type NavRoutes = keyof RootStackParamList;
 
 interface NavItemIcon {
 	default: string;
