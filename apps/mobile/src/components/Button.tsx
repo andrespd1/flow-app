@@ -6,7 +6,7 @@ import { Icon, IconLibrary } from './base/Icon';
 import { useTheme } from '@src/theme';
 
 // Types/Interfaces at top
-type ButtonVariant = 'primary' | 'secondary';
+type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'danger';
 export type IconDirection = 'left' | 'right';
 
 interface ButtonIcon {
@@ -54,26 +54,49 @@ const Button = ({
 	const hasIcon = Boolean(icon);
 
 	// Memoize text color since it's used in styles
-	const textColor = useMemo(() => {
-		if (isInteractionDisabled) return theme.colors.textDisabled;
-		if (variant === 'secondary') return theme.colors.textSecondary;
-		return theme.colors.textOnPrimary;
-	}, [isInteractionDisabled, variant, theme.colors]);
+	const getTextColor = (pressed: boolean) => {
+		if (isInteractionDisabled) {
+			return theme.colors.button[variant].textDisabled;
+		}
+
+		if (variant === 'secondary' && pressed) {
+			return theme.colors.button.secondary.textHover;
+		}
+
+		return theme.colors.button[variant].textColor;
+	};
 
 	const getBackgroundColor = (pressed: boolean) => {
-		if (variant === 'secondary') return 'transparent';
-		if (isInteractionDisabled) return theme.colors.primaryDisabled;
-		if (pressed) return theme.colors.primaryHover;
-		return theme.colors.primary;
+		const buttonColors = theme.colors.button[variant];
+
+		if (isInteractionDisabled) {
+			return buttonColors.backgroundDisabled;
+		}
+
+		if (pressed) {
+			return buttonColors.backgroundHover;
+		}
+
+		return buttonColors.background;
 	};
 
 	const getTextOpacity = (pressed: boolean) => {
-		if (variant === 'secondary' && pressed) return 0.7;
+		// For secondary variant, we handle opacity in text color directly
 		return 1;
 	};
 
+	const getBorderStyle = () => {
+		if (variant === 'outline' && !isInteractionDisabled) {
+			return {
+				borderWidth: 1,
+				borderColor: theme.colors.button.outline.borderColor,
+			};
+		}
+		return {};
+	};
+
 	// Render icon if provided
-	const renderIcon = () => {
+	const renderIcon = (pressed: boolean = false) => {
 		if (!icon) return null;
 
 		return (
@@ -81,7 +104,7 @@ const Button = ({
 				name={icon.name}
 				library={icon.library || DEFAULT_ICON_LIBRARY}
 				size={ICON_SIZE}
-				color={textColor}
+				color={getTextColor(pressed)}
 			/>
 		);
 	};
@@ -107,12 +130,6 @@ const Button = ({
 				alignItems: 'center',
 				justifyContent: 'center',
 			},
-			text: {
-				color: textColor,
-				...(variant === 'secondary' && {
-					textDecorationLine: 'underline',
-				}),
-			},
 			contentContainer: {
 				alignItems: 'center',
 				justifyContent: 'center',
@@ -124,17 +141,27 @@ const Button = ({
 				gap: hasIcon ? 8 : 0,
 			},
 		});
-	}, [theme.spacing, theme.colors, variant, textColor, hasIcon]);
+	}, [theme.spacing, theme.colors, variant, hasIcon]);
 
 	// Content rendering logic
-	const renderContent = () => {
+	const renderContent = (pressed: boolean = false) => {
 		if (loading) {
-			return <LoadingDots size={LOADING_DOTS_SIZE} color={textColor} />;
+			return <LoadingDots size={LOADING_DOTS_SIZE} color={getTextColor(pressed)} />;
 		}
 
-		const iconElement = renderIcon();
+		const iconElement = renderIcon(pressed);
 		const textElement = children ? (
-			<Text weight="semibold" size="xl" align="center" style={styles.text}>
+			<Text
+				weight="semibold"
+				size="xl"
+				align="center"
+				style={{
+					color: getTextColor(pressed),
+					...(variant === 'secondary' && {
+						textDecorationLine: 'underline',
+					}),
+				}}
+			>
 				{children}
 			</Text>
 		) : null;
@@ -171,25 +198,28 @@ const Button = ({
 		return null;
 	};
 
-	// Primary variant render
-	if (variant === 'primary') {
+	// Primary, outline, and danger variants render (full button style)
+	if (variant === 'primary' || variant === 'outline' || variant === 'danger') {
 		return (
 			<Pressable
 				style={({ pressed }) => [
 					styles.primaryButton,
 					{ backgroundColor: getBackgroundColor(pressed) },
+					getBorderStyle(),
 					style,
 				]}
 				onPress={isInteractionDisabled ? undefined : onPress}
 				disabled={isInteractionDisabled}
 				{...props}
 			>
-				<View style={styles.contentContainer}>{renderContent()}</View>
+				{({ pressed }) => (
+					<View style={styles.contentContainer}>{renderContent(pressed)}</View>
+				)}
 			</Pressable>
 		);
 	}
 
-	// Secondary variant render
+	// Secondary variant render (minimal style)
 	return (
 		<View style={[styles.container, { backgroundColor: 'transparent' }, style]}>
 			<Pressable
@@ -198,7 +228,9 @@ const Button = ({
 				disabled={isInteractionDisabled}
 				{...props}
 			>
-				<View style={styles.contentContainer}>{renderContent()}</View>
+				{({ pressed }) => (
+					<View style={styles.contentContainer}>{renderContent(pressed)}</View>
+				)}
 			</Pressable>
 		</View>
 	);

@@ -139,6 +139,44 @@ export const THEME_COLORS = {
 	confirmed: BASE_COLORS.confirmedColor,
 	focusRing: BASE_COLORS.primary500,
 
+	// Button Colors - Structured by variant
+	button: {
+		primary: {
+			background: BASE_COLORS.primary500,
+			backgroundHover: BASE_COLORS.primary400,
+			backgroundActive: BASE_COLORS.primary600,
+			backgroundDisabled: BASE_COLORS.primaryDarker,
+			textColor: BASE_COLORS.white,
+			textDisabled: BASE_COLORS.neutral400,
+		},
+		secondary: {
+			background: 'transparent',
+			backgroundHover: 'transparent',
+			backgroundActive: 'transparent',
+			backgroundDisabled: 'transparent',
+			textColor: BASE_COLORS.neutral200,
+			textHover: 'rgba(179, 179, 179, 0.7)',
+			textDisabled: BASE_COLORS.neutral400,
+		},
+		outline: {
+			background: 'transparent',
+			backgroundHover: 'rgba(217, 217, 217, 0.25)',
+			backgroundActive: 'rgba(217, 217, 217, 0.25)',
+			backgroundDisabled: 'rgba(217, 217, 217, 0.15)',
+			borderColor: BASE_COLORS.neutral50,
+			textColor: BASE_COLORS.white,
+			textDisabled: BASE_COLORS.neutral400,
+		},
+		danger: {
+			background: BASE_COLORS.error600,
+			backgroundHover: BASE_COLORS.error500,
+			backgroundActive: BASE_COLORS.error500,
+			backgroundDisabled: 'rgba(220, 38, 38, 0.3)',
+			textColor: BASE_COLORS.white,
+			textDisabled: BASE_COLORS.neutral400,
+		},
+	},
+
 	// Tertiary Elements
 	tertiaryBorder: BASE_COLORS.neutral500,
 	tertiaryText: BASE_COLORS.neutral200,
