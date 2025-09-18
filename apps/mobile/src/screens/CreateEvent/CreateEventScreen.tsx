@@ -1,35 +1,73 @@
-import { StyleSheet, View, KeyboardAvoidingView, Platform, Keyboard } from 'react-native';
-import { useMemo, useState } from 'react';
-import { Button, Container, PaginationDots, Stack } from '@src/components';
-import EventTitleStep from './steps/EventTitleStep';
+import { View, KeyboardAvoidingView, Platform, Keyboard } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
-import EventDateStep from './steps/EventDateStep';
-import createEventScreenMessages from './createEventScreenMessages';
-import { FormattedMessage } from 'react-intl';
+import { FormattedMessage, useIntl } from 'react-intl';
+import { useNavigation } from '@react-navigation/native';
 
+import { BottomSheet, Button, Container, PaginationDots, Stack } from '@src/components';
+import { useLayout } from '@src/hooks/useLayout';
+import EventTitleStep from './steps/EventTitleStep';
+import messages from './createEventScreenMessages';
+
+// Constants
 const FORM_STEPS = [
 	{
 		index: 0,
 		stepName: 'title',
 		component: <EventTitleStep />,
 		formFields: ['title'],
-		primaryActionLabel: createEventScreenMessages.eventTitleStep.primaryAction,
+		primaryActionLabel: messages.eventTitleStep.primaryAction,
 	},
 ];
 
 const CreateEventScreen = () => {
+	// Navigation hooks
+	const navigation = useNavigation();
+
+	// Context hooks
+	const { setOnGoBack } = useLayout();
+	const intl = useIntl();
+
+	// State hooks
 	const [currentStep, setCurrentStep] = useState(FORM_STEPS[0]);
+	const [unsavedChanges, setUnsavedChanges] = useState(false);
+	const [isOpenExitModal, setIsOpenExitModal] = useState(false);
+
+	// Form hooks
+	const form = useForm({
+		defaultValues: {
+			title: '',
+		},
+	});
+
+	// Memoized values
 	const previousStep = useMemo(() => {
 		const step = FORM_STEPS?.[currentStep.index - 1];
 		if (step) return step;
 		return null;
 	}, [currentStep.index]);
 
-	const form = useForm({
-		defaultValues: {
-			title: '',
-		},
-	});
+	// Effects
+	useEffect(() => {
+		setOnGoBack({
+			icon: { name: 'close' },
+			onPress: () => {
+				if (unsavedChanges) {
+					Keyboard.dismiss();
+					setIsOpenExitModal(unsavedChanges);
+				} else {
+					navigation.canGoBack() && navigation.goBack();
+				}
+			},
+		});
+		return () => {
+			setOnGoBack(null);
+		};
+	}, [setOnGoBack, unsavedChanges, navigation]);
+
+	useEffect(() => {
+		setUnsavedChanges(form.formState.isDirty);
+	}, [form.formState.isDirty]);
 
 	return (
 		<Container
@@ -38,6 +76,38 @@ const CreateEventScreen = () => {
 			safeArea
 			safeAreaEdges={['bottom']}
 		>
+			<BottomSheet
+				visible={isOpenExitModal}
+				onClose={() => {
+					setIsOpenExitModal(false);
+				}}
+				title={intl.formatMessage(messages.discardEventTitle)}
+				description={intl.formatMessage(messages.discardEventDescription)}
+				icon={{ name: 'warning-outline' }}
+				isExpandable={false}
+			>
+				<Stack direction="horizontal" spacing={{ paddingTop: '3xl' }}>
+					<Button
+						onPress={() => {
+							setIsOpenExitModal(false);
+							navigation.canGoBack() && navigation.goBack();
+						}}
+						variant="danger"
+						style={{ flexShrink: 1, flexDirection: 'row' }}
+					>
+						<FormattedMessage {...messages.leaveAnyway} />
+					</Button>
+					<Button
+						onPress={() => {
+							setIsOpenExitModal(false);
+						}}
+						variant="outline"
+						style={{ flexShrink: 1, flexDirection: 'row' }}
+					>
+						<FormattedMessage {...messages.keepCreating} />
+					</Button>
+				</Stack>
+			</BottomSheet>
 			<KeyboardAvoidingView
 				style={{ flex: 1 }}
 				behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -74,10 +144,7 @@ const CreateEventScreen = () => {
 							}}
 							variant="secondary"
 						>
-							<FormattedMessage
-								{...createEventScreenMessages.backTo}
-								values={{ stepName: previousStep.stepName }}
-							/>
+							<FormattedMessage {...messages.backTo} values={{ stepName: previousStep.stepName }} />
 						</Button>
 					)}
 				</Stack>

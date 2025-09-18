@@ -24,8 +24,25 @@ export default defineMessages({
 			defaultMessage: "Your event's vibes",
 		},
 	},
-  backTo: {
-			id: `${scope}.backTo`,
-			defaultMessage: "Back to {stepName}",
-		},
+	backTo: {
+		id: `${scope}.backTo`,
+		defaultMessage: 'Back to {stepName}',
+	},
+	discardEventTitle: {
+		id: `${scope}.discardEventTitle`,
+		defaultMessage: 'Discard your event?',
+	},
+	discardEventDescription: {
+		id: `${scope}.discardEventDescription`,
+		defaultMessage:
+			"Your event details won't be saved. You'll need to start over if you want to create this event later.",
+	},
+	leaveAnyway: {
+		id: `${scope}.leaveAnyway`,
+		defaultMessage: 'Leave anyway',
+	},
+	keepCreating: {
+		id: `${scope}.keepCreating`,
+		defaultMessage: 'Keep creating',
+	},
 });
