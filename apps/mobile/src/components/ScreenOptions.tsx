@@ -3,9 +3,19 @@ import { Icon, Stack, Text } from './base';
 import { useNavigation } from '@react-navigation/native';
 import { IconLibrary } from './base/Icon';
 import { useTheme } from '@src/theme';
+import { useMemo } from 'react';
+import { defineMessages, FormattedMessage, MessageDescriptor } from 'react-intl';
 
 interface ScreenOption {
 	label: string;
+	icon: {
+		name: string;
+		library?: IconLibrary;
+	};
+	onPress: () => void;
+}
+
+export interface OnGoBackProps {
 	icon: {
 		name: string;
 		library?: IconLibrary;
@@ -18,11 +28,38 @@ interface ScreenOptionsProps {
 	options?: ScreenOption[];
 	hideNotifications?: boolean;
 	shouldGoBack: boolean;
+	onGoBack?: OnGoBackProps | null;
 }
 
-const ScreenOptions = ({ title, options, hideNotifications = false, shouldGoBack }: ScreenOptionsProps) => {
+const SCOPE = 'flow.components.ScreenOptions';
+const messages = defineMessages({
+	Feed: {
+		id: `${SCOPE}.feed`,
+		defaultMessage: 'Feed',
+	},
+	CreateEvent: {
+		id: `${SCOPE}.createEvent`,
+		defaultMessage: 'Create event',
+	},
+});
+
+const ScreenOptions = ({
+	title,
+	options,
+	hideNotifications = false,
+	shouldGoBack,
+	onGoBack,
+}: ScreenOptionsProps) => {
 	const navigation = useNavigation();
 	const { theme } = useTheme();
+
+	const onPressGoBack = useMemo(() => {
+		return onGoBack
+			? onGoBack.onPress
+			: () => {
+					navigation.goBack();
+			  };
+	}, [onGoBack]);
 
 	return (
 		<Stack
@@ -33,19 +70,18 @@ const ScreenOptions = ({ title, options, hideNotifications = false, shouldGoBack
 			<Stack direction="horizontal" align="center" gap="sm" flex={1}>
 				<View style={{ width: 24 }}>
 					{shouldGoBack && navigation.canGoBack() && (
-						<Pressable
-							onPress={() => {
-								navigation.goBack();
-							}}
-							hitSlop={8}
-						>
-							<Icon name="chevron-back" size="lg" />
+						<Pressable onPress={onPressGoBack} hitSlop={8}>
+							<Icon
+								name={onGoBack?.icon.name ?? 'chevron-back'}
+								library={onGoBack?.icon?.library}
+								size="lg"
+							/>
 						</Pressable>
 					)}
 				</View>
-				{title && (
+				{title && title in messages && (
 					<Text size="3xl" weight="bold">
-						{title}
+						<FormattedMessage {...messages[title as keyof typeof messages]} />
 					</Text>
 				)}
 			</Stack>

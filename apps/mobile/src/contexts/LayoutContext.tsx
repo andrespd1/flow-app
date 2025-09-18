@@ -1,17 +1,14 @@
-import React, { createContext, useContext, useMemo } from 'react';
+import React, { createContext, useMemo, useState } from 'react';
 import Navbar from '@src/components/Navbar';
-import ScreenOptions from '@src/components/ScreenOptions';
+import ScreenOptions, { OnGoBackProps } from '@src/components/ScreenOptions';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RootStackParamList } from '@src/navigation/AppNavigator';
+import { defineMessage } from 'react-intl';
 
 // Define the context type
-interface LayoutContextType {
-	currentRoute: keyof RootStackParamList | null;
-	hideLayout: boolean;
-	hideNavbar: boolean;
-	hideScreenOptions: boolean;
-	shouldGoBack: boolean;
+export interface LayoutContextType {
+	setOnGoBack: (onGoBack: OnGoBackProps | null) => void;
 }
 
 interface LayoutProviderProps {
@@ -39,16 +36,7 @@ const NO_GO_BACK_FROM: Array<keyof RootStackParamList | null> = [
 ];
 
 // Create the context
-const LayoutContext = createContext<LayoutContextType | null>(null);
-
-// Custom hook to use the layout context
-export const useLayout = (): LayoutContextType => {
-	const context = useContext(LayoutContext);
-	if (!context) {
-		throw new Error('useLayout must be used within a LayoutProvider');
-	}
-	return context;
-};
+export const LayoutContext = createContext<LayoutContextType | null>(null);
 
 const LayoutProvider = ({ children, currentRoute, previousRoute }: LayoutProviderProps) => {
 	const insets = useSafeAreaInsets();
@@ -63,13 +51,11 @@ const LayoutProvider = ({ children, currentRoute, previousRoute }: LayoutProvide
 
 	const shouldGoBack = useMemo(() => !NO_GO_BACK_FROM.includes(previousRoute), [previousRoute, currentRoute]);
 
+	const [onGoBack, setOnGoBack] = useState<OnGoBackProps | null>(null);
+
 	const contextValue: LayoutContextType = useMemo(
 		() => ({
-			currentRoute,
-			hideLayout: hideFromFlags.both,
-			hideNavbar: hideFromFlags.navbar,
-			hideScreenOptions: hideFromFlags.screenOptions,
-			shouldGoBack: shouldGoBack,
+			setOnGoBack,
 		}),
 		[currentRoute, previousRoute],
 	);
@@ -79,7 +65,7 @@ const LayoutProvider = ({ children, currentRoute, previousRoute }: LayoutProvide
 			<View style={{ flex: 1, flexDirection: 'column' }}>
 				{!(hideFromFlags.both || hideFromFlags.screenOptions) && (
 					<View style={{ paddingRight: insets.right, paddingLeft: insets.left, paddingTop: insets.top }}>
-						<ScreenOptions title={currentRoute as string} shouldGoBack={shouldGoBack} />
+						<ScreenOptions title={currentRoute as string} shouldGoBack={shouldGoBack} onGoBack={onGoBack} />
 					</View>
 				)}
 				{children}
