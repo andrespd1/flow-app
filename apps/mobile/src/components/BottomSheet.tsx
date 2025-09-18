@@ -17,6 +17,7 @@ import { IconLibrary } from './base/Icon';
 
 interface BottomSheetProps {
 	title?: string;
+	description?: string;
 	visible: boolean;
 	onClose: () => void;
 	children: React.ReactNode;
@@ -38,6 +39,7 @@ const SPRING_CONFIG = { tension: 100, friction: 8 };
 
 const BottomSheet = ({
 	title,
+	description,
 	visible,
 	onClose,
 	children,
@@ -99,7 +101,7 @@ const BottomSheet = ({
 			setIsAnimating(false);
 			setInternalVisible(false);
 			heightValue.current = minHeightPx;
-			onClose();
+			onClose?.();
 		});
 	}, [isAnimating, screenHeight, animationValues, minHeightPx, onClose]);
 
@@ -297,12 +299,12 @@ const BottomSheet = ({
 							)}
 
 							{title && (
-								<View>
-									<Text weight="semibold" size="xl2">
-										{title}
-									</Text>
-								</View>
+								<Text weight="semibold" size="xl2">
+									{title}
+								</Text>
 							)}
+
+							{description && <Text>{description}</Text>}
 
 							<View>
 								{isScrollable ? (
