@@ -126,7 +126,6 @@ const Button = ({
 			primaryButton: baseButtonStyle,
 			secondaryButton: {
 				alignSelf: 'center',
-				height: 18,
 				alignItems: 'center',
 				justifyContent: 'center',
 			},
@@ -212,9 +211,7 @@ const Button = ({
 				disabled={isInteractionDisabled}
 				{...props}
 			>
-				{({ pressed }) => (
-					<View style={styles.contentContainer}>{renderContent(pressed)}</View>
-				)}
+				{({ pressed }) => <View style={styles.contentContainer}>{renderContent(pressed)}</View>}
 			</Pressable>
 		);
 	}
@@ -228,9 +225,7 @@ const Button = ({
 				disabled={isInteractionDisabled}
 				{...props}
 			>
-				{({ pressed }) => (
-					<View style={styles.contentContainer}>{renderContent(pressed)}</View>
-				)}
+				{({ pressed }) => <View style={styles.contentContainer}>{renderContent(pressed)}</View>}
 			</Pressable>
 		</View>
 	);
