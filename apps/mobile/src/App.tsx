@@ -51,7 +51,7 @@ function AppContent() {
 			if (state.index > 0) {
 				const previousRoute = state.routes[state.index - 1];
 				if (previousRoute) {
-					setPreviousRoute(previousRoute);
+					setPreviousRoute(previousRoute.name as keyof RootStackParamList);
 				}
 			}
 		}
