@@ -2,8 +2,9 @@ import axios, { AxiosInstance, AxiosRequestConfig, AxiosResponse, AxiosError } f
 import { BaseResponse } from '@flow/shared/responses';
 import * as SecureStore from 'expo-secure-store';
 import { JWT_TOKEN_KEY } from '@src/constants';
+import { Platform } from 'react-native';
 
-const API_BASE_URL = 'http://localhost:3000';
+const API_BASE_URL = Platform.OS === 'ios' ? 'http://localhost:3000' : 'http://10.0.2.2:3000';
 
 interface RequestOptions {
 	requireAuth?: boolean;
