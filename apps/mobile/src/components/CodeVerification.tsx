@@ -1,4 +1,4 @@
-import { StyleSheet, TextInput, TouchableOpacity, View, Dimensions } from 'react-native';
+import { StyleSheet, TextInput, TouchableOpacity, View, Dimensions, Platform } from 'react-native';
 import { Stack, Text } from './base';
 import { useMemo, useRef, useEffect, useState } from 'react';
 import { useTheme } from '@src/theme';
@@ -167,7 +167,6 @@ const CodeVerification = ({
 					textAlign: 'center',
 					color: theme.colors.inputText,
 					fontFamily: theme.typography.weights.semibold,
-					lineHeight: 0,
 					opacity: disabled ? 0.5 : 1,
 				},
 				messageContainer: {
@@ -348,6 +347,7 @@ const CodeVerification = ({
 							onKeyPress={({ nativeEvent }) => handleKeyPress(nativeEvent.key, index)}
 							keyboardType="numeric"
 							placeholder="-"
+							placeholderTextColor={theme.colors.textPlaceholder}
 							editable={!disabled}
 							maxLength={length}
 							selectTextOnFocus
