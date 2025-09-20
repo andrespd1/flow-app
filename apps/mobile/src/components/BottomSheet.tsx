@@ -8,6 +8,7 @@ import {
 	StyleSheet,
 	PanResponder,
 	ScrollView,
+	Platform,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@src/theme';
@@ -98,9 +99,11 @@ const BottomSheet = ({
 				useNativeDriver: true,
 			}),
 		]).start(() => {
-			setIsAnimating(false);
-			setInternalVisible(false);
-			heightValue.current = minHeightPx;
+			if (Platform.OS !== 'android') {
+				setIsAnimating(false);
+				setInternalVisible(false);
+				heightValue.current = minHeightPx;
+			}
 			onClose?.();
 		});
 	}, [isAnimating, screenHeight, animationValues, minHeightPx, onClose]);
