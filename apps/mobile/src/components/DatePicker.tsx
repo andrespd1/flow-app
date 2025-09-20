@@ -1,5 +1,5 @@
 import { useState, useMemo, useCallback } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text } from './base/Text';
 import { Icon } from './base/Icon';
 import { useTheme } from '@src/theme';
@@ -42,6 +42,8 @@ const INPUT_SHADOW_CONFIG = {
 	focusOpacity: 0.3,
 	focusElevation: 4,
 } as const;
+
+const HIDE_ICONS_AT_SCREEN_WIDTH = 393;
 
 // Messages
 const SCOPE = 'flow.components.DatePicker';
@@ -240,6 +242,7 @@ const DatePicker = ({
 		time,
 		theme,
 	);
+	const { width } = useWindowDimensions();
 
 	// Data computations
 	const dateFormat = useMemo(() => getDeviceDateFormat(), []);
@@ -351,7 +354,9 @@ const DatePicker = ({
 									</View>
 								))}
 							</Stack>
-							<Icon name="calendar-outline" color={inputStyles.dateStyles.iconColor} />
+							{width > HIDE_ICONS_AT_SCREEN_WIDTH && (
+								<Icon name="calendar-outline" color={inputStyles.dateStyles.iconColor} />
+							)}
 						</Stack>
 					</Pressable>
 					{time && (
@@ -366,7 +371,9 @@ const DatePicker = ({
 								<Text style={{ color: getTextColor(!!value, disabled, theme) }} weight="medium" size="xl">
 									{timeDisplay}
 								</Text>
-								<Icon name="time" color={inputStyles.timeStyles.iconColor} />
+								{width > HIDE_ICONS_AT_SCREEN_WIDTH && (
+									<Icon name="time" color={inputStyles.timeStyles.iconColor} />
+								)}
 							</Stack>
 						</Pressable>
 					)}
