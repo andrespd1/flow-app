@@ -354,9 +354,7 @@ const DatePicker = ({
 									</View>
 								))}
 							</Stack>
-							{width > HIDE_ICONS_AT_SCREEN_WIDTH && (
-								<Icon name="calendar-outline" color={inputStyles.dateStyles.iconColor} />
-							)}
+							<Icon name="calendar-outline" color={inputStyles.dateStyles.iconColor} />
 						</Stack>
 					</Pressable>
 					{time && (
