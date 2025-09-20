@@ -3,11 +3,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { useNavigation } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BottomSheet, Button, Container, PaginationDots, Stack } from '@src/components';
 import { useLayout } from '@src/hooks/useLayout';
 import EventTitleStep from './steps/EventTitleStep';
 import messages from './createEventScreenMessages';
+import EventDateStep from './steps/EventDateStep';
 
 // Constants
 const FORM_STEPS = [
@@ -18,6 +20,13 @@ const FORM_STEPS = [
 		formFields: ['title'],
 		primaryActionLabel: messages.eventTitleStep.primaryAction,
 	},
+	{
+		index: 1,
+		stepName: 'dates',
+		component: <EventDateStep />,
+		formFields: ['startDate', 'endDate'],
+		primaryActionLabel: messages.eventDateStep.primaryAction,
+	},
 ];
 
 const CreateEventScreen = () => {
@@ -27,6 +36,7 @@ const CreateEventScreen = () => {
 	// Context hooks
 	const { setOnGoBack } = useLayout();
 	const intl = useIntl();
+	const insets = useSafeAreaInsets();
 
 	// State hooks
 	const [currentStep, setCurrentStep] = useState(FORM_STEPS[0]);
@@ -37,6 +47,8 @@ const CreateEventScreen = () => {
 	const form = useForm({
 		defaultValues: {
 			title: '',
+			startDate: null,
+			endDate: null,
 		},
 	});
 
@@ -111,7 +123,7 @@ const CreateEventScreen = () => {
 			<KeyboardAvoidingView
 				style={{ flex: 1 }}
 				behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-				keyboardVerticalOffset={Platform.OS === 'ios' ? 100 : 20}
+				keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top + 52 : 0}
 			>
 				<View style={{ marginBottom: 24 }}>
 					<PaginationDots variant="pagination" selectedIndex={currentStep.index} totalItems={4} />

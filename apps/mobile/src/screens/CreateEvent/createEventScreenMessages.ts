@@ -1,29 +1,73 @@
 export const scope = 'flow.onboarding.createEvent';
 import { defineMessages } from 'react-intl';
 
-export default defineMessages({
-	eventTitleStep: {
-		title: {
-			id: `${scope}.title`,
-			defaultMessage: "Let's plan something epic 🎉",
-		},
-		description: {
-			id: `${scope}.description`,
-			defaultMessage: 'Create coordinated photo magic with your crew',
-		},
-		primaryAction: {
-			id: `${scope}.primaryAction`,
-			defaultMessage: 'Pick dates',
-		},
-		inputLabel: {
-			id: `${scope}.inputLabel`,
-			defaultMessage: 'What should we call it?',
-		},
-		inputPlaceholder: {
-			id: `${scope}.inputPlaceholder`,
-			defaultMessage: "Your event's vibes",
-		},
+// Event Title Step Messages
+const eventTitleStepMessages = defineMessages({
+	title: {
+		id: `${scope}.eventTitleStep.title`,
+		defaultMessage: "Let's plan something epic 🎉",
 	},
+	description: {
+		id: `${scope}.eventTitleStep.description`,
+		defaultMessage: 'Create coordinated photo magic with your crew',
+	},
+	primaryAction: {
+		id: `${scope}.eventTitleStep.primaryAction`,
+		defaultMessage: 'Pick dates',
+	},
+	inputLabel: {
+		id: `${scope}.eventTitleStep.inputLabel`,
+		defaultMessage: 'What should we call it?',
+	},
+	inputPlaceholder: {
+		id: `${scope}.eventTitleStep.inputPlaceholder`,
+		defaultMessage: "Your event's vibes",
+	},
+});
+
+// Event Date Step Messages
+const eventDateStepMessages = defineMessages({
+	description: {
+		id: `${scope}.eventDateStep.description`,
+		defaultMessage: 'When are we doing this?',
+	},
+	primaryAction: {
+		id: `${scope}.eventDateStep.primaryAction`,
+		defaultMessage: 'Choose location',
+	},
+	startDate: {
+		id: `${scope}.eventDateStep.startDate`,
+		defaultMessage: 'Starts',
+	},
+	endDate: {
+		id: `${scope}.eventDateStep.endDate`,
+		defaultMessage: 'Ends',
+	},
+	// Error messages
+	startDateRequired: {
+		id: `${scope}.eventDateStep.startDateRequired`,
+		defaultMessage: 'Start date is required',
+	},
+	endDateRequired: {
+		id: `${scope}.eventDateStep.endDateRequired`,
+		defaultMessage: 'End date is required',
+	},
+	startDateTooEarly: {
+		id: `${scope}.eventDateStep.startDateTooEarly`,
+		defaultMessage: "Start date can't be before today's current time",
+	},
+	endDateTooEarly: {
+		id: `${scope}.eventDateStep.endDateTooEarly`,
+		defaultMessage: "End date can't be before today's current time",
+	},
+	endDateBeforeStart: {
+		id: `${scope}.eventDateStep.endDateBeforeStart`,
+		defaultMessage: "End date can't be before start date",
+	},
+});
+
+// Global/Shared Messages
+const globalMessages = defineMessages({
 	backTo: {
 		id: `${scope}.backTo`,
 		defaultMessage: 'Back to {stepName}',
@@ -46,3 +90,10 @@ export default defineMessages({
 		defaultMessage: 'Keep creating',
 	},
 });
+
+// Compose into nested structure for easy access
+export default {
+	eventTitleStep: eventTitleStepMessages,
+	eventDateStep: eventDateStepMessages,
+	...globalMessages, // Spread global messages at root level
+};
