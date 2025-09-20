@@ -257,26 +257,22 @@ export const formatTime = (date: Date): string => {
 
 /**
  * Gets time placeholder based on device time format
- * @returns Time placeholder string ("HH:MM" or "HH:MM AM")
+ * @returns Time placeholder string ("HH:MM")
  */
 export const getTimePlaceholder = (): string => {
-	try {
-		const is24Hour = getDeviceTimeFormat();
-		return is24Hour ? 'HH:MM' : 'HH:MM AM';
-	} catch (error) {
-		return 'HH:MM';
-	}
+	return 'HH:MM';
 };
 
 /**
  * Gets the current date/time in device timezone rounded up to the next hour o'clock
+ * @param offsetHours - DateFormat to get placeholders for
  * @returns Date object representing the next hour in device timezone
  * @example
  * // If current time is 2025-09-19 22:30:45
  * const nextHour = getNextHourInDeviceTimezone();
  * // Returns: 2025-09-19 23:00:00 in device timezone
  */
-export const getNextHourInDeviceTimezone = (): Date => {
+export const getNextHourInDeviceTimezone = (offsetHours: number = 1): Date => {
 	try {
 		// Get current time in device timezone
 		const now = new Date();
@@ -285,7 +281,7 @@ export const getNextHourInDeviceTimezone = (): Date => {
 		const nextHour = new Date(now);
 
 		// Add 1 hour and set minutes/seconds/milliseconds to 0
-		nextHour.setHours(now.getHours() + 1, 0, 0, 0);
+		nextHour.setHours(now.getHours() + offsetHours, 0, 0, 0);
 
 		return nextHour;
 	} catch (error) {

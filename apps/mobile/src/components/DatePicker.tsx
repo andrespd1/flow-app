@@ -11,6 +11,7 @@ import {
 	getPlaceholderSegments,
 	formatTime,
 	getTimePlaceholder,
+	getNextHourInDeviceTimezone,
 } from '@src/utils/dateUtils';
 import PlatformDatePicker from './PlatformDatePicker';
 
@@ -18,7 +19,7 @@ import PlatformDatePicker from './PlatformDatePicker';
 
 interface DatePickerProps {
 	label?: string;
-	value: Date;
+	value: Date | null;
 	onDateChange: (date: Date) => void;
 	error?: string;
 	disabled?: boolean;
@@ -293,7 +294,7 @@ const DatePicker = ({
 		<>
 			<PlatformDatePicker
 				visible={pickerState.isPickerVisible}
-				value={value}
+				value={value ?? getNextHourInDeviceTimezone()}
 				mode="date"
 				onClose={dateHandlers.handleClose}
 				onChange={dateHandlers.handleSelected}
@@ -303,7 +304,7 @@ const DatePicker = ({
 			{time && (
 				<PlatformDatePicker
 					visible={pickerState.isTimePickerVisible}
-					value={value}
+					value={value ?? getNextHourInDeviceTimezone()}
 					mode="time"
 					onClose={timeHandlers.handleClose}
 					onChange={timeHandlers.handleSelected}
@@ -350,12 +351,7 @@ const DatePicker = ({
 									</View>
 								))}
 							</Stack>
-							<Icon
-								name="calendar-outline"
-								library="ionicons"
-								size="lg"
-								color={inputStyles.dateStyles.iconColor}
-							/>
+							<Icon name="calendar-outline" color={inputStyles.dateStyles.iconColor} />
 						</Stack>
 					</Pressable>
 					{time && (
