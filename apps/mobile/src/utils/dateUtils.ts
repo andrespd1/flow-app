@@ -5,7 +5,7 @@
 /**
  * Converts a UTC date string to a relative time format
  * Examples: "30s ago", "5m ago", "2h ago", "3d ago", "1w ago", "2mo ago"
- * 
+ *
  * @param utcDateString - UTC date string from API (ISO format or parseable string)
  * @returns Formatted relative time string
  */
@@ -14,20 +14,20 @@ export const formatRelativeTime = (utcDateString: string): string => {
 		// Parse UTC date and get current time in device timezone
 		const utcDate = new Date(utcDateString);
 		const now = new Date();
-		
+
 		// Validate date
 		if (isNaN(utcDate.getTime())) {
 			return 'Invalid date';
 		}
-		
+
 		// Calculate difference in milliseconds
 		const diffMs = now.getTime() - utcDate.getTime();
-		
+
 		// Handle future dates
 		if (diffMs < 0) {
 			return 'Just now';
 		}
-		
+
 		// Convert to different time units
 		const diffSecs = Math.floor(diffMs / 1000);
 		const diffMins = Math.floor(diffSecs / 60);
@@ -36,7 +36,7 @@ export const formatRelativeTime = (utcDateString: string): string => {
 		const diffWeeks = Math.floor(diffDays / 7);
 		const diffMonths = Math.floor(diffDays / 30.44); // Average days per month
 		const diffYears = Math.floor(diffDays / 365.25); // Account for leap years
-		
+
 		// Return appropriate format based on time difference
 		if (diffSecs < 60) {
 			return diffSecs <= 5 ? 'Just now' : `${diffSecs}s ago`;
@@ -76,4 +76,223 @@ export const isValidDate = (dateString: string): boolean => {
  */
 export const utcToLocalTime = (utcDateString: string): Date => {
 	return new Date(utcDateString);
+};
+
+/**
+ * Date format types for DatePicker component
+ */
+export type DateFormat = 'MM/DD/YYYY' | 'DD/MM/YYYY' | 'YYYY/MM/DD';
+
+/**
+ * Detects the user's preferred date format based on device locale
+ * @returns DateFormat string based on device locale
+ */
+export const getDeviceDateFormat = (): DateFormat => {
+	try {
+		// Create a test date to see how it's formatted in the user's locale
+		const testDate = new Date(2023, 11, 25); // December 25, 2023
+		const formatter = new Intl.DateTimeFormat(undefined, {
+			year: 'numeric',
+			month: '2-digit',
+			day: '2-digit',
+		});
+
+		const formatted = formatter.format(testDate);
+
+		// Analyze the formatted string to determine the order
+		// Common patterns: 12/25/2023, 25/12/2023, 2023/12/25
+		const parts = formatted.split(/[\/\-\.]/);
+
+		if (parts.length === 3) {
+			// Find which part contains the year (4 digits)
+			const yearIndex = parts.findIndex((part) => part.length === 4);
+
+			if (yearIndex === 0) {
+				return 'YYYY/MM/DD'; // Year first
+			} else if (yearIndex === 2) {
+				// Year last, check if month or day comes first
+				// Use the test date: December (12) and day (25)
+				const firstPart = parseInt(parts[0]);
+				if (firstPart === 12) {
+					return 'MM/DD/YYYY'; // Month first (US format)
+				} else if (firstPart === 25) {
+					return 'DD/MM/YYYY'; // Day first (European format)
+				}
+			}
+		}
+
+		// Fallback to a more reliable method using locale string
+		const locale = Intl.DateTimeFormat().resolvedOptions().locale;
+
+		// Common US locales
+		if (locale.startsWith('en-US') || locale.startsWith('en-CA')) {
+			return 'MM/DD/YYYY';
+		}
+
+		// Most other locales use DD/MM/YYYY
+		if (
+			locale.startsWith('en-GB') ||
+			locale.startsWith('en-AU') ||
+			locale.startsWith('de') ||
+			locale.startsWith('fr') ||
+			locale.startsWith('es') ||
+			locale.startsWith('it') ||
+			locale.startsWith('pt') ||
+			locale.startsWith('nl')
+		) {
+			return 'DD/MM/YYYY';
+		}
+
+		// Asian locales often use YYYY/MM/DD
+		if (
+			locale.startsWith('ja') ||
+			locale.startsWith('ko') ||
+			locale.startsWith('zh') ||
+			locale.startsWith('sv')
+		) {
+			return 'YYYY/MM/DD';
+		}
+
+		// Default fallback
+		return 'MM/DD/YYYY';
+	} catch (error) {
+		console.warn('Error detecting date format, falling back to MM/DD/YYYY:', error);
+		return 'MM/DD/YYYY';
+	}
+};
+
+/**
+ * Extracts date segments (month, day, year) from a Date object
+ * @param date - Date object to extract segments from
+ * @param format - DateFormat to determine the order of segments
+ * @returns Array of [segment1, segment2, segment3] strings
+ */
+export const getDateSegments = (date: Date, format: DateFormat): [string, string, string] => {
+	const day = date.getDate().toString().padStart(2, '0');
+	const month = (date.getMonth() + 1).toString().padStart(2, '0');
+	const year = date.getFullYear().toString();
+
+	switch (format) {
+		case 'DD/MM/YYYY':
+			return [day, month, year];
+		case 'YYYY/MM/DD':
+			return [year, month, day];
+		case 'MM/DD/YYYY':
+		default:
+			return [month, day, year];
+	}
+};
+
+/**
+ * Gets placeholder segments based on date format
+ * @param format - DateFormat to get placeholders for
+ * @returns Array of [placeholder1, placeholder2, placeholder3] strings
+ */
+export const getPlaceholderSegments = (format: DateFormat): [string, string, string] => {
+	switch (format) {
+		case 'DD/MM/YYYY':
+			return ['DD', 'MM', 'YYYY'];
+		case 'YYYY/MM/DD':
+			return ['YYYY', 'MM', 'DD'];
+		case 'MM/DD/YYYY':
+		default:
+			return ['MM', 'DD', 'YYYY'];
+	}
+};
+
+/**
+ * Detects if the device uses 24-hour time format
+ * @returns Boolean indicating if device uses 24-hour format
+ */
+export const getDeviceTimeFormat = (): boolean => {
+	try {
+		// Create a test time to see how it's formatted
+		const testDate = new Date(2023, 11, 25, 14, 30); // 2:30 PM
+		const formatter = new Intl.DateTimeFormat(undefined, {
+			hour: 'numeric',
+			minute: '2-digit',
+		});
+
+		const formatted = formatter.format(testDate);
+
+		// If it contains 'PM' or 'AM', it's 12-hour format
+		// If it shows '14' (24-hour), it's 24-hour format
+		return formatted.includes('14') || (!formatted.includes('PM') && !formatted.includes('AM'));
+	} catch (error) {
+		console.warn('Error detecting time format, defaulting to 24-hour:', error);
+		return true; // Default to 24-hour format
+	}
+};
+
+/**
+ * Formats time from a Date object based on device locale
+ * @param date - Date object to format time from
+ * @returns Formatted time string (e.g., "14:30" or "2:30 PM")
+ */
+export const formatTime = (date: Date): string => {
+	try {
+		const is24Hour = getDeviceTimeFormat();
+
+		if (is24Hour) {
+			// 24-hour format: "14:30"
+			const hours = date.getHours().toString().padStart(2, '0');
+			const minutes = date.getMinutes().toString().padStart(2, '0');
+			return `${hours}:${minutes}`;
+		} else {
+			// 12-hour format with AM/PM: "2:30 PM"
+			const formatter = new Intl.DateTimeFormat(undefined, {
+				hour: 'numeric',
+				minute: '2-digit',
+			});
+			return formatter.format(date);
+		}
+	} catch (error) {
+		console.warn('Error formatting time, using fallback:', error);
+		// Fallback to 24-hour format
+		const hours = date.getHours().toString().padStart(2, '0');
+		const minutes = date.getMinutes().toString().padStart(2, '0');
+		return `${hours}:${minutes}`;
+	}
+};
+
+/**
+ * Gets time placeholder based on device time format
+ * @returns Time placeholder string ("HH:MM" or "HH:MM AM")
+ */
+export const getTimePlaceholder = (): string => {
+	try {
+		const is24Hour = getDeviceTimeFormat();
+		return is24Hour ? 'HH:MM' : 'HH:MM AM';
+	} catch (error) {
+		return 'HH:MM';
+	}
+};
+
+/**
+ * Gets the current date/time in device timezone rounded up to the next hour o'clock
+ * @returns Date object representing the next hour in device timezone
+ * @example
+ * // If current time is 2025-09-19 22:30:45
+ * const nextHour = getNextHourInDeviceTimezone();
+ * // Returns: 2025-09-19 23:00:00 in device timezone
+ */
+export const getNextHourInDeviceTimezone = (): Date => {
+	try {
+		// Get current time in device timezone
+		const now = new Date();
+
+		// Create new date for next hour
+		const nextHour = new Date(now);
+
+		// Add 1 hour and set minutes/seconds/milliseconds to 0
+		nextHour.setHours(now.getHours() + 1, 0, 0, 0);
+
+		return nextHour;
+	} catch (error) {
+		console.warn('Error creating next hour date, falling back to current time + 1 hour:', error);
+		// Fallback: current time + 1 hour without rounding
+		const fallback = new Date();
+		fallback.setTime(fallback.getTime() + 60 * 60 * 1000); // Add 1 hour in milliseconds
+		return fallback;
+	}
 };
