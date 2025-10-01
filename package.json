@@ -31,7 +31,6 @@
 		"test:backend": "cd apps/backend && npm test",
 		"lint": "npm run lint --workspaces",
 		"lint:fix": "npm run lint:fix --workspaces",
-		"type-check": "npm run type-check --workspaces",
 		"start:backend": "cd apps/backend && npm start",
 		"deploy": "npm run build && npm run start:backend"
 	},
