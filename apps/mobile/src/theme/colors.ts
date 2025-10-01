@@ -236,4 +236,17 @@ export const THEME_COLORS = {
 		scrollingIconsBackground: BASE_COLORS.primaryDarker,
 		scrollingIconsColor: BASE_COLORS.white,
 	},
+
+	search: {
+		background: BASE_COLORS.neutral700,
+		border: BASE_COLORS.neutral500,
+		focusBorder: BASE_COLORS.primary400,
+		errorBorder: BASE_COLORS.error500,
+		placeholder: BASE_COLORS.neutral300,
+		text: BASE_COLORS.white,
+		errorText: BASE_COLORS.error500,
+		icon: BASE_COLORS.neutral300,
+		optionsBackground: BASE_COLORS.neutral600,
+		activeShadow: BASE_COLORS.primary600,
+	},
 } as const;
