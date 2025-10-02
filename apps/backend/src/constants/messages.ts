@@ -19,6 +19,7 @@ export {
 	NOTIFICATION_ERRORS,
 	PROMPT_ERRORS,
 	OPERATION_ERRORS,
+	LOCATION_ERRORS,
 } from './errors';
 
 // Re-export response messages

@@ -11,3 +11,4 @@ export { UPLOAD_ERRORS } from './uploadErrors';
 export { NOTIFICATION_ERRORS } from './notificationErrors';
 export { PROMPT_ERRORS } from './promptErrors';
 export { OPERATION_ERRORS } from './operationErrors';
+export { LOCATION_ERRORS } from './locationErrors';

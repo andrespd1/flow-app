@@ -8,6 +8,7 @@ import invitationsRoutes from './invitationsRoute';
 import eventPhotosRoutes from './eventPhotosRoute';
 import pushNotifcationsRoutes from './pushNotificationRoute';
 import notificationSettingsRoutes from './notificationSettingsRoutes';
+import locationRoutes from './locationRoute';
 
 const router = Router();
 
@@ -19,6 +20,7 @@ router.use('/invitations', invitationsRoutes);
 router.use('/event-photos', eventPhotosRoutes);
 router.use('/notifications', pushNotifcationsRoutes);
 router.use('/notification-settings', notificationSettingsRoutes);
+router.use('/location', locationRoutes);
 
 /**
  * @swagger
@@ -111,10 +113,8 @@ router.get('/health', async (_req: Request, res: Response) => {
 			status: dbStatus,
 		},
 		memory: {
-			used:
-				Math.round((process.memoryUsage().heapUsed / 1024 / 1024) * 100) / 100,
-			total:
-				Math.round((process.memoryUsage().heapTotal / 1024 / 1024) * 100) / 100,
+			used: Math.round((process.memoryUsage().heapUsed / 1024 / 1024) * 100) / 100,
+			total: Math.round((process.memoryUsage().heapTotal / 1024 / 1024) * 100) / 100,
 		},
 	};
 
