@@ -83,11 +83,6 @@ const router = Router();
  *                         nullable: true
  *                         description: Secondary details like address or additional info
  *                         example: "New York, NY, USA"
- *                       distance:
- *                         type: number
- *                         nullable: true
- *                         description: Distance in meters from the provided coordinates
- *                         example: 1250
  *                       matches:
  *                         type: array
  *                         nullable: true

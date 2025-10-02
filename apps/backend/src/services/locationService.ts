@@ -130,7 +130,6 @@ export class LocationService {
 						placeId: place.placeId,
 						name: mainText,
 						details: secondaryText,
-						distance: place.distanceMeters || null,
 						matches,
 						type: 'place',
 					});
@@ -148,7 +147,6 @@ export class LocationService {
 						placeId: null,
 						name: query.text?.text || '',
 						details: null,
-						distance: null,
 						matches,
 						type: 'query',
 					});

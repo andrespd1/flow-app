@@ -4,7 +4,6 @@ export interface LocationSuggestion {
 	placeId: string | null;
 	name: string;
 	details: string | null;
-	distance: number | null;
 	matches: Array<{
 		startOffset: number;
 		endOffset: number;
