@@ -3,7 +3,7 @@ import DatePicker from '@src/components/DatePicker';
 import { FormattedMessage, useIntl } from 'react-intl';
 import messages from '../createEventScreenMessages';
 import { useTheme } from '@src/theme';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useRef } from 'react';
 import { Controller, useFormContext } from 'react-hook-form';
 
 const EventDateStep = () => {
@@ -14,10 +14,13 @@ const EventDateStep = () => {
 	const { startDate: formStartDate } = watch();
 	const { current: minimumDate } = useRef(new Date());
 
-	const validateStartDate = useCallback((value: Date) => {
-		if (!value) return intl.formatMessage(messages.eventDateStep.startDateRequired);
-		if (value < minimumDate) return intl.formatMessage(messages.eventDateStep.startDateTooEarly);
-	}, [intl]);
+	const validateStartDate = useCallback(
+		(value: Date) => {
+			if (!value) return intl.formatMessage(messages.eventDateStep.startDateRequired);
+			if (value < minimumDate) return intl.formatMessage(messages.eventDateStep.startDateTooEarly);
+		},
+		[intl],
+	);
 
 	const validateEndDate = useCallback(
 		(value: Date) => {
