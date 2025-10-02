@@ -4,7 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import { IconLibrary } from './base/Icon';
 import { useTheme } from '@src/theme';
 import { useMemo } from 'react';
-import { defineMessages, FormattedMessage, MessageDescriptor } from 'react-intl';
+import { defineMessages, FormattedMessage } from 'react-intl';
 
 interface ScreenOption {
 	label: string;
