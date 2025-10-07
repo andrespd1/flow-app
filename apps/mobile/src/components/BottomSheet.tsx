@@ -44,7 +44,7 @@ const BottomSheet = ({
 	visible,
 	onClose,
 	children,
-	minHeight = 0.4, // 40%
+	minHeight = 0.5, // 50%
 	maxHeight = 0.8, // 80%
 	icon,
 	isScrollable = false,
