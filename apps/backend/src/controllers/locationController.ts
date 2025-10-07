@@ -26,10 +26,14 @@ export class LocationController {
 				return;
 			}
 
-			if (typeof requestData.latitude !== 'number' || typeof requestData.longitude !== 'number') {
+			// Validate coordinates: both must be provided together or both omitted
+			const hasLatitude = typeof requestData.latitude === 'number';
+			const hasLongitude = typeof requestData.longitude === 'number';
+
+			if (hasLatitude !== hasLongitude) {
 				res.status(400).json({
 					success: false,
-					error: LOCATION_ERRORS.COORDINATES_REQUIRED,
+					error: LOCATION_ERRORS.COORDINATES_MUST_BE_PROVIDED_TOGETHER,
 				});
 				return;
 			}

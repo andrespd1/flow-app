@@ -23,11 +23,15 @@ export class LocationService {
 				};
 			}
 
-			if (typeof latitude !== 'number' || typeof longitude !== 'number') {
-				logger.debug('Place autocomplete failed: invalid coordinates');
+			// Validate coordinates: both must be provided together or both omitted
+			const hasLatitude = typeof latitude === 'number';
+			const hasLongitude = typeof longitude === 'number';
+
+			if (hasLatitude !== hasLongitude) {
+				logger.debug('Place autocomplete failed: coordinates must be provided together');
 				return {
 					success: false,
-					error: LOCATION_ERRORS.COORDINATES_REQUIRED,
+					error: LOCATION_ERRORS.COORDINATES_MUST_BE_PROVIDED_TOGETHER,
 				};
 			}
 
@@ -62,7 +66,11 @@ export class LocationService {
 			const requestBody: any = {
 				input: input.trim(),
 				languageCode: languageCode.trim(),
-				locationBias: {
+			};
+
+			// Only add locationBias if both coordinates are provided
+			if (hasLatitude && hasLongitude) {
+				requestBody.locationBias = {
 					circle: {
 						center: {
 							latitude,
@@ -70,8 +78,8 @@ export class LocationService {
 						},
 						radius: this.DEFAULT_RADIUS,
 					},
-				},
-			};
+				};
+			}
 
 			// Add optional parameters if provided
 			if (regionCode) {

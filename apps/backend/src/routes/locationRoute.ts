@@ -9,7 +9,7 @@ const router = Router();
  * /api/location/autocomplete:
  *   post:
  *     summary: Get place autocomplete suggestions
- *     description: Get place suggestions from Google Places Autocomplete API based on user input with location bias. Uses a 25km radius around the provided coordinates to bias results. Provides up to 5 predictions that can include place names, addresses, and points of interest.
+ *     description: Get place suggestions from Google Places Autocomplete API based on user input with optional location bias. If latitude and longitude are provided together, uses a 25km radius around the coordinates to bias results. If coordinates are omitted, returns global results. Provides up to 5 predictions that can include place names, addresses, and points of interest.
  *     tags: [Location]
  *     security:
  *       - bearerAuth: []
@@ -27,13 +27,13 @@ const router = Router();
  *                 minLength: 1
  *               latitude:
  *                 type: number
- *                 description: Latitude for location bias (center of search area)
+ *                 description: Optional latitude for location bias (center of search area). Must be provided together with longitude.
  *                 example: 40.7829
  *                 minimum: -90
  *                 maximum: 90
  *               longitude:
  *                 type: number
- *                 description: Longitude for location bias (center of search area)
+ *                 description: Optional longitude for location bias (center of search area). Must be provided together with latitude.
  *                 example: -73.9654
  *                 minimum: -180
  *                 maximum: 180
@@ -49,8 +49,6 @@ const router = Router();
  *                 pattern: "^[A-Z]{2}$"
  *             required:
  *               - input
- *               - latitude
- *               - longitude
  *               - languageCode
  *     responses:
  *       200:
@@ -118,7 +116,7 @@ const router = Router();
  *                   enum:
  *                     - "Input is required"
  *                     - "Input must be at least 1 character long"
- *                     - "Latitude and longitude are required"
+ *                     - "Both latitude and longitude must be provided together"
  *                     - "Language code is required"
  *                     - "Invalid region code format"
  *                     - "Invalid language code format"
