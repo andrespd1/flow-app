@@ -99,11 +99,10 @@ const BottomSheet = ({
 				useNativeDriver: true,
 			}),
 		]).start(() => {
-			if (Platform.OS !== 'android') {
-				setIsAnimating(false);
-				setInternalVisible(false);
-				heightValue.current = minHeightPx;
-			}
+			setIsAnimating(false);
+			setInternalVisible(false);
+			heightValue.current = minHeightPx;
+
 			onClose?.();
 		});
 	}, [isAnimating, screenHeight, animationValues, minHeightPx, onClose]);
