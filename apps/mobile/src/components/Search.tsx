@@ -394,6 +394,7 @@ function Search<T>({
 					}}
 					spacing={{ paddingTop: 'lg' }}
 					justify="center"
+					gap={0}
 				>
 					{Array.from({ length: Math.min(maxVisibleResults, state.results.length) }).map((_, index) => {
 						const item = state.results[index];
