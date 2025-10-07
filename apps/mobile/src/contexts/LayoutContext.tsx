@@ -4,6 +4,7 @@ import ScreenOptions, { OnGoBackProps } from '@src/components/ScreenOptions';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RootStackParamList } from '@src/navigation/AppNavigator';
+import { useTheme } from '@src/theme';
 
 // Define the context type
 export interface LayoutContextType {
@@ -39,6 +40,8 @@ export const LayoutContext = createContext<LayoutContextType | null>(null);
 
 const LayoutProvider = ({ children, currentRoute, previousRoute }: LayoutProviderProps) => {
 	const insets = useSafeAreaInsets();
+	const { theme } = useTheme();
+
 
 	const hideFromFlags = useMemo(() => {
 		return {
@@ -61,7 +64,7 @@ const LayoutProvider = ({ children, currentRoute, previousRoute }: LayoutProvide
 
 	return (
 		<LayoutContext.Provider value={contextValue}>
-			<View style={{ flex: 1, flexDirection: 'column' }}>
+			<View style={{ flex: 1, flexDirection: 'column', backgroundColor: theme.colors.background }}>
 				{!(hideFromFlags.both || hideFromFlags.screenOptions) && (
 					<View style={{ paddingRight: insets.right, paddingLeft: insets.left, paddingTop: insets.top }}>
 						<ScreenOptions title={currentRoute as string} shouldGoBack={shouldGoBack} onGoBack={onGoBack} />
