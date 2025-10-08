@@ -145,4 +145,121 @@ const router = Router();
  */
 router.post('/autocomplete', authenticateToken, LocationController.getAutocomplete);
 
+/**
+ * @swagger
+ * /api/location/details/{placeId}:
+ *   get:
+ *     summary: Get detailed information about a specific place
+ *     description: Retrieves detailed information for a place using its Google Place ID, including display name, formatted address, and geographic coordinates. This endpoint is useful for getting complete place information after selecting a place from autocomplete suggestions.
+ *     tags: [Location]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: placeId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: The unique Google Place ID
+ *         example: "ChIJGVtI4by3t4kRr51d_Qm_x58"
+ *     responses:
+ *       200:
+ *         description: Place details retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required:
+ *                 - success
+ *                 - id
+ *                 - displayName
+ *                 - location
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 id:
+ *                   type: string
+ *                   description: The unique Google Place ID
+ *                   example: "ChIJGVtI4by3t4kRr51d_Qm_x58"
+ *                 displayName:
+ *                   type: string
+ *                   description: The display name of the place
+ *                   example: "Central Park"
+ *                 formattedAddress:
+ *                   type: string
+ *                   description: The full formatted address of the place (optional)
+ *                   example: "New York, NY 10024, USA"
+ *                 location:
+ *                   type: object
+ *                   required:
+ *                     - latitude
+ *                     - longitude
+ *                   description: Geographic coordinates of the place
+ *                   properties:
+ *                     latitude:
+ *                       type: number
+ *                       description: Latitude in degrees
+ *                       example: 40.785091
+ *                       minimum: -90
+ *                       maximum: 90
+ *                     longitude:
+ *                       type: number
+ *                       description: Longitude in degrees
+ *                       example: -73.968285
+ *                       minimum: -180
+ *                       maximum: 180
+ *       400:
+ *         description: Invalid request parameters
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 error:
+ *                   type: string
+ *                   enum:
+ *                     - "Place ID is required"
+ *                   example: "Place ID is required"
+ *       401:
+ *         description: Authentication required
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       404:
+ *         description: Place not found or incomplete place details
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 error:
+ *                   type: string
+ *                   enum:
+ *                     - "Google Places API error"
+ *                     - "Failed to get place details"
+ *                   example: "Failed to get place details"
+ *       500:
+ *         description: Internal server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 error:
+ *                   type: string
+ *                   example: "Google Places API is currently unavailable"
+ */
+router.get('/details/:placeId', authenticateToken, LocationController.getPlaceDetails);
+
 export default router;

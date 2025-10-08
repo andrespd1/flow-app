@@ -1,10 +1,10 @@
 import logger from '@config/logger';
 import { LOCATION_ERRORS } from '@constants/messages';
 import type { LocationAutocompleteRequestBody } from '@flow/shared/requests';
-import type { LocationAutocompleteResponse } from '@flow/shared/responses';
+import type { LocationAutocompleteResponse, PlaceDetailsResponse } from '@flow/shared/responses';
 
 export class LocationService {
-	private readonly googlePlacesApiUrl = 'https://places.googleapis.com/v1/places:autocomplete';
+	private readonly googlePlacesBaseUrl = 'https://places.googleapis.com/v1/places';
 	private readonly apiKey = process.env.GCP_MAPS_API_KEY;
 	private readonly DEFAULT_RADIUS = 25000; // 25km in meters
 
@@ -87,7 +87,7 @@ export class LocationService {
 			}
 
 			// Call Google Places Autocomplete API
-			const response = await fetch(this.googlePlacesApiUrl, {
+			const response = await fetch(`${this.googlePlacesBaseUrl}:autocomplete`, {
 				method: 'POST',
 				headers: {
 					'Content-Type': 'application/json',
@@ -182,6 +182,101 @@ export class LocationService {
 			return {
 				success: false,
 				error: LOCATION_ERRORS.AUTOCOMPLETE_FAILED,
+			};
+		}
+	}
+
+	async getPlaceDetails(placeId: string): Promise<PlaceDetailsResponse> {
+		try {
+			// Validate required fields
+			if (!placeId || placeId.trim().length === 0) {
+				logger.debug('Place details failed: empty placeId');
+				return {
+					success: false,
+					error: LOCATION_ERRORS.PLACE_ID_REQUIRED,
+				};
+			}
+
+			// Check if API key is configured
+			if (!this.apiKey) {
+				logger.error('Google Maps API key is not configured');
+				return {
+					success: false,
+					error: LOCATION_ERRORS.API_KEY_MISSING,
+				};
+			}
+
+			// Call Google Places Details API
+			const placeDetailsUrl = `${this.googlePlacesBaseUrl}/${placeId}`;
+			const response = await fetch(placeDetailsUrl, {
+				method: 'GET',
+				headers: {
+					'Content-Type': 'application/json',
+					'X-Goog-Api-Key': this.apiKey,
+					'X-Goog-FieldMask': 'id,displayName,formattedAddress,location',
+				},
+			});
+
+			if (!response.ok) {
+				const errorText = await response.text();
+				logger.error('Google Places API error', {
+					status: response.status,
+					statusText: response.statusText,
+					error: errorText,
+				});
+
+				return {
+					success: false,
+					error: LOCATION_ERRORS.GOOGLE_API_ERROR,
+				};
+			}
+
+			const googleResponse: any = await response.json();
+
+			// Validate required fields from Google's response
+			const missingFields: string[] = [];
+			if (!googleResponse.id) missingFields.push('id');
+			if (!googleResponse.displayName?.text) missingFields.push('displayName');
+			if (!googleResponse.location) missingFields.push('location');
+
+			if (missingFields.length > 0) {
+				logger.error('Place details incomplete: missing required fields', {
+					placeId: placeId.substring(0, 20),
+					missingFields,
+				});
+				return {
+					success: false,
+					error: LOCATION_ERRORS.PLACE_DETAILS_FAILED,
+				};
+			}
+
+			// Transform Google's response to our format
+			const placeDetails: PlaceDetailsResponse = {
+				success: true,
+				id: googleResponse.id,
+				displayName: googleResponse.displayName.text,
+				formattedAddress: googleResponse.formattedAddress,
+				location: {
+					latitude: googleResponse.location.latitude,
+					longitude: googleResponse.location.longitude,
+				},
+			};
+
+			logger.info('Place details retrieved successfully', {
+				placeId: placeId.substring(0, 20),
+				hasFormattedAddress: !!placeDetails.formattedAddress,
+			});
+
+			return placeDetails;
+		} catch (error: any) {
+			logger.error('Error in getPlaceDetails service', {
+				error: error.message,
+				placeId: placeId?.substring(0, 20),
+			});
+
+			return {
+				success: false,
+				error: LOCATION_ERRORS.PLACE_DETAILS_FAILED,
 			};
 		}
 	}

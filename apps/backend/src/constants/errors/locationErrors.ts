@@ -13,4 +13,6 @@ export const LOCATION_ERRORS = {
 	GOOGLE_API_UNAVAILABLE: 'Google Places API is currently unavailable',
 	AUTOCOMPLETE_FAILED: 'Failed to get place autocomplete suggestions',
 	API_KEY_MISSING: 'Google Maps API key is not configured',
+	PLACE_ID_REQUIRED: 'Place ID is required',
+	PLACE_DETAILS_FAILED: 'Failed to get place details',
 } as const;

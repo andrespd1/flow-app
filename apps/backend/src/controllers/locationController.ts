@@ -57,4 +57,37 @@ export class LocationController {
 			next(error);
 		}
 	}
+
+	static async getPlaceDetails(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+		try {
+			const { placeId } = req.params;
+
+			if (!req.user) {
+				res.status(401).json({
+					success: false,
+					error: AUTH_ERRORS.USER_NOT_AUTHENTICATED,
+				});
+				return;
+			}
+
+			// Validate required fields
+			if (!placeId || placeId.trim().length === 0) {
+				res.status(400).json({
+					success: false,
+					error: LOCATION_ERRORS.PLACE_ID_REQUIRED,
+				});
+				return;
+			}
+
+			const result = await locationService.getPlaceDetails(placeId);
+
+			if (result.success) {
+				res.status(200).json(result);
+			} else {
+				res.status(404).json(result);
+			}
+		} catch (error) {
+			next(error);
+		}
+	}
 }

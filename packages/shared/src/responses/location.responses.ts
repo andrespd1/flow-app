@@ -14,3 +14,13 @@ export interface LocationSuggestion {
 export interface LocationAutocompleteResponse extends BaseResponse {
 	suggestions?: LocationSuggestion[];
 }
+
+export interface PlaceDetailsResponse extends BaseResponse {
+	id?: string;
+	displayName?: string;
+	formattedAddress?: string;
+	location?: {
+		latitude: number;
+		longitude: number;
+	};
+}
