@@ -459,7 +459,7 @@ function Search<T>({
 				)}
 
 			{/* Error text display */}
-			{!!error && <Text style={styles.errorText}>{error}</Text>}
+			{!!error && !isFocused && !state.query && <Text style={styles.errorText}>{error}</Text>}
 		</View>
 	);
 }
