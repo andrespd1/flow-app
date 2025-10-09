@@ -267,4 +267,16 @@ export const THEME_COLORS = {
 			icon: BASE_COLORS.white,
 		},
 	},
+
+	locationPill: {
+		selectedBackground: 'rgba(77, 42, 21, 0.4)',
+		selectedBorder: BASE_COLORS.primary500,
+		selectedIcon: BASE_COLORS.primary500,
+		selectedText: BASE_COLORS.white,
+		emptyBackground: 'transparent',
+		emptyBorder: BASE_COLORS.neutral500,
+		emptyIcon: BASE_COLORS.neutral300,
+		emptyText: BASE_COLORS.neutral300,
+		clearButtonIcon: BASE_COLORS.neutral200,
+	},
 } as const;
