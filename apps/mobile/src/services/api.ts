@@ -4,7 +4,7 @@ import * as SecureStore from 'expo-secure-store';
 import { JWT_TOKEN_KEY } from '@src/constants';
 import { Platform } from 'react-native';
 
-const API_BASE_URL = Platform.OS === 'ios' ? 'http://localhost:3000' : 'http://10.0.2.2:3000';
+const API_BASE_URL = Platform.OS === 'ios' ? 'http://192.168.0.210:3000' : 'http://10.0.2.2:3000';
 
 interface RequestOptions {
 	requireAuth?: boolean;
