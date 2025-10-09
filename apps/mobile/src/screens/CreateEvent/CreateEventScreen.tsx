@@ -1,15 +1,15 @@
-import { View, KeyboardAvoidingView, Platform, Keyboard } from 'react-native';
+import { View, Keyboard } from 'react-native';
 import { useEffect, useMemo, useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { useNavigation } from '@react-navigation/native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BottomSheet, Button, Container, PaginationDots, Stack } from '@src/components';
 import { useLayout } from '@src/hooks/useLayout';
-import EventTitleStep from './steps/EventTitleStep';
 import messages from './createEventScreenMessages';
+import EventTitleStep from './steps/EventTitleStep';
 import EventDateStep from './steps/EventDateStep';
+import EventLocationStep from './steps/EventLocationStep';
 
 // Constants
 const FORM_STEPS = [
@@ -27,6 +27,13 @@ const FORM_STEPS = [
 		formFields: ['startDate', 'endDate'],
 		primaryActionLabel: messages.eventDateStep.primaryAction,
 	},
+	{
+		index: 2,
+		stepName: 'location',
+		component: <EventLocationStep />,
+		formFields: ['latitude', 'longitude', 'locationName', 'locationDetails'],
+		primaryActionLabel: messages.eventLocationStep.primaryAction,
+	},
 ];
 
 const CreateEventScreen = () => {
@@ -36,7 +43,6 @@ const CreateEventScreen = () => {
 	// Context hooks
 	const { setOnGoBack } = useLayout();
 	const intl = useIntl();
-	const insets = useSafeAreaInsets();
 
 	// State hooks
 	const [currentStep, setCurrentStep] = useState(FORM_STEPS[0]);
@@ -49,6 +55,10 @@ const CreateEventScreen = () => {
 			title: '',
 			startDate: null,
 			endDate: null,
+			latitude: null,
+			longitude: null,
+			locationName: '',
+			locationDetails: '',
 		},
 	});
 
@@ -97,6 +107,7 @@ const CreateEventScreen = () => {
 				description={intl.formatMessage(messages.discardEventDescription)}
 				icon={{ name: 'warning-outline' }}
 				isExpandable={false}
+				minHeight={0.4}
 			>
 				<Stack direction="horizontal" spacing={{ paddingTop: '3xl' }}>
 					<Button
@@ -120,47 +131,41 @@ const CreateEventScreen = () => {
 					</Button>
 				</Stack>
 			</BottomSheet>
-			<KeyboardAvoidingView
-				style={{ flex: 1 }}
-				behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-				keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top + 52 : 0}
-			>
-				<View style={{ marginBottom: 24 }}>
-					<PaginationDots variant="pagination" selectedIndex={currentStep.index} totalItems={4} />
-				</View>
+			<View style={{ marginBottom: 24 }}>
+				<PaginationDots variant="pagination" selectedIndex={currentStep.index} totalItems={4} />
+			</View>
 
-				<FormProvider {...form}>{currentStep?.component}</FormProvider>
+			<FormProvider {...form}>{currentStep?.component}</FormProvider>
 
-				<Stack flex align="center" justify="end">
-					<Button
-						icon={{ name: 'arrow-forward' }}
-						onPress={async () => {
-							Keyboard.dismiss();
-							const isValid = await form.trigger(currentStep?.formFields as any);
-							if (isValid) {
-								const nextStep = FORM_STEPS?.[currentStep.index + 1];
-								if (nextStep) {
-									setCurrentStep(nextStep);
-								} else {
-									//TODO: Call /api/events/create
-								}
+			<Stack flex align="center" justify="end">
+				<Button
+					icon={{ name: 'arrow-forward' }}
+					onPress={async () => {
+						Keyboard.dismiss();
+						const isValid = await form.trigger(currentStep?.formFields as any);
+						if (isValid) {
+							const nextStep = FORM_STEPS?.[currentStep.index + 1];
+							if (nextStep) {
+								setCurrentStep(nextStep);
+							} else {
+								//TODO: Call /api/events/create
 							}
+						}
+					}}
+				>
+					<FormattedMessage {...currentStep.primaryActionLabel} />
+				</Button>
+				{previousStep && (
+					<Button
+						onPress={() => {
+							setCurrentStep(previousStep);
 						}}
+						variant="secondary"
 					>
-						<FormattedMessage {...currentStep.primaryActionLabel} />
+						<FormattedMessage {...messages.backTo} values={{ stepName: previousStep.stepName }} />
 					</Button>
-					{previousStep && (
-						<Button
-							onPress={() => {
-								setCurrentStep(previousStep);
-							}}
-							variant="secondary"
-						>
-							<FormattedMessage {...messages.backTo} values={{ stepName: previousStep.stepName }} />
-						</Button>
-					)}
-				</Stack>
-			</KeyboardAvoidingView>
+				)}
+			</Stack>
 		</Container>
 	);
 };

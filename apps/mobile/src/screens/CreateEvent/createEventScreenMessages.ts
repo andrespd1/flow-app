@@ -66,6 +66,46 @@ const eventDateStepMessages = defineMessages({
 	},
 });
 
+const eventLocationStepMessages = defineMessages({
+	description: {
+		id: `${scope}.eventLocationStep.description`,
+		defaultMessage: 'Where should everyone meet?',
+	},
+	primaryAction: {
+		id: `${scope}.eventLocationStep.primaryAction`,
+		defaultMessage: 'Add details',
+	},
+	searchPlaceholder: {
+		id: `${scope}.eventLocationStep.searchPlaceholder`,
+		defaultMessage: 'Search for a location...',
+	},
+	permissionModalTitle: {
+		id: `${scope}.eventLocationStep.permissionModalTitle`,
+		defaultMessage: 'Search nearby places faster',
+	},
+	permissionModalDescription: {
+		id: `${scope}.eventLocationStep.permissionModalDescription`,
+		defaultMessage: 'Allow location to see nearby venues first and get better search suggestions as you type',
+	},
+	enableLocation: {
+		id: `${scope}.eventLocationStep.enableLocation`,
+		defaultMessage: 'Enable location',
+	},
+	openSettings: {
+		id: `${scope}.eventLocationStep.openSettings`,
+		defaultMessage: 'Open Settings',
+	},
+	enterManually: {
+		id: `${scope}.eventLocationStep.enterManually`,
+		defaultMessage: 'Enter manually',
+	},
+	// Error messages
+	locationRequired: {
+		id: `${scope}.eventLocationStep.locationRequired`,
+		defaultMessage: 'Please search and select a location',
+	},
+});
+
 // Global/Shared Messages
 const globalMessages = defineMessages({
 	backTo: {
@@ -95,5 +135,6 @@ const globalMessages = defineMessages({
 export default {
 	eventTitleStep: eventTitleStepMessages,
 	eventDateStep: eventDateStepMessages,
+	eventLocationStep: eventLocationStepMessages,
 	...globalMessages, // Spread global messages at root level
 };
