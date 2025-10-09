@@ -1,9 +1,10 @@
-import { useState, useCallback, useMemo } from 'react';
-import { TextInput, StyleSheet, TextInputProps } from 'react-native';
+import { useState, useCallback, useMemo, useRef } from 'react';
+import { TextInput, StyleSheet, TextInputProps, Keyboard, Pressable } from 'react-native';
 import { Text } from './base/Text';
 import { useTheme } from '@src/theme';
 import { Container, Stack } from './base';
 import { defineMessages, FormattedMessage, useIntl } from 'react-intl';
+import { Icon } from './base/Icon';
 
 // Types/Interfaces at top
 interface TextAreaProps extends Omit<TextInputProps, 'value' | 'onChangeText'> {
@@ -15,6 +16,7 @@ interface TextAreaProps extends Omit<TextInputProps, 'value' | 'onChangeText'> {
 	error?: string;
 	disabled?: boolean;
 	validate?: (text: string) => string | undefined;
+	showDoneButton?: boolean;
 }
 
 // Constants outside component
@@ -43,6 +45,10 @@ const messages = defineMessages({
 		id: `${SCOPE}.placeholder`,
 		defaultMessage: 'Enter text',
 	},
+	done: {
+		id: `${SCOPE}.done`,
+		defaultMessage: 'Done',
+	},
 });
 
 const TextArea = ({
@@ -54,10 +60,14 @@ const TextArea = ({
 	error,
 	disabled = false,
 	validate,
+	showDoneButton = false,
 	...textInputProps
 }: TextAreaProps) => {
 	const intl = useIntl();
 	const { theme } = useTheme();
+
+	// Refs
+	const textInputRef = useRef<TextInput>(null);
 
 	// State
 	const [isFocused, setIsFocused] = useState(false);
@@ -66,9 +76,9 @@ const TextArea = ({
 	// Computed values
 	const displayError = error || validationError;
 	const borderColor = useMemo(() => {
-		if (displayError) return theme.colors.error;
-		if (isFocused) return theme.colors.inputFocusBorder;
-		return theme.colors.inputBorder;
+		if (displayError) return theme.colors.textArea.borderError;
+		if (isFocused) return theme.colors.textArea.borderFocus;
+		return theme.colors.textArea.border;
 	}, [displayError, isFocused, theme.colors]);
 
 	const shadowStyle = useMemo(
@@ -98,14 +108,37 @@ const TextArea = ({
 		[onChangeText, validate, validationError],
 	);
 
-	const handleBlur = () => {
-		setIsFocused(false);
-		// Run validation on blur if provided
-		if (validate && value) {
-			const error = validate(value);
-			setValidationError(error);
-		}
-	};
+	const handleFocus = useCallback(
+		(e: any) => {
+			setIsFocused(true);
+			// Call external onFocus handler if provided
+			if (textInputProps.onFocus) {
+				textInputProps.onFocus(e);
+			}
+		},
+		[textInputProps],
+	);
+
+	const handleBlur = useCallback(
+		(e: any) => {
+			setIsFocused(false);
+			// Run validation on blur if provided
+			if (validate && value) {
+				const error = validate(value);
+				setValidationError(error);
+			}
+			// Call external onBlur handler if provided
+			if (textInputProps.onBlur) {
+				textInputProps.onBlur(e);
+			}
+		},
+		[validate, value, textInputProps],
+	);
+
+	const handleDonePress = useCallback(() => {
+		Keyboard.dismiss();
+		textInputRef.current?.blur();
+	}, []);
 
 	// Styles
 	const styles = useMemo(
@@ -120,13 +153,15 @@ const TextArea = ({
 					paddingLeft: 16,
 				},
 				inputRow: {
-					backgroundColor: disabled ? theme.colors.inputDisabledBg : theme.colors.inputBackground,
+					backgroundColor: disabled
+						? theme.colors.textArea.backgroundDisabled
+						: theme.colors.textArea.background,
 					borderRadius: TEXTAREA_DIMENSIONS.borderRadius,
 					borderWidth: 1,
 					borderColor: borderColor,
 					minHeight: TEXTAREA_DIMENSIONS.minHeight,
 					// iOS shadow
-					shadowColor: theme.colors.primaryActive,
+					shadowColor: theme.colors.textArea.shadowColor,
 					shadowOffset: INPUT_SHADOW_CONFIG.shadowOffset,
 					shadowRadius: INPUT_SHADOW_CONFIG.shadowRadius,
 					// Merge with dynamic shadow
@@ -135,7 +170,7 @@ const TextArea = ({
 				textInput: {
 					paddingHorizontal: theme.spacing.lg,
 					paddingVertical: theme.spacing.md,
-					color: disabled ? theme.colors.textDisabled : theme.colors.inputText,
+					color: disabled ? theme.colors.textArea.textDisabled : theme.colors.textArea.text,
 					fontSize: TEXTAREA_DIMENSIONS.fontSize,
 					fontFamily: theme.typography.weights.regular,
 					flex: 1,
@@ -143,9 +178,25 @@ const TextArea = ({
 					textAlignVertical: 'top',
 				},
 				errorText: {
-					color: theme.colors.error,
+					color: theme.colors.textArea.errorText,
 					marginTop: 4,
 					paddingLeft: 16,
+				},
+				doneButton: {
+					backgroundColor: theme.colors.textArea.doneButton.background,
+					borderRadius: 16,
+					paddingHorizontal: 12,
+					paddingVertical: 6,
+					flexDirection: 'row',
+					alignItems: 'center',
+					gap: 4,
+					marginTop: 8,
+					alignSelf: 'flex-end',
+				},
+				doneButtonText: {
+					color: theme.colors.textArea.doneButton.text,
+					fontSize: 14,
+					fontFamily: theme.typography.weights.medium,
 				},
 			}),
 		[theme, borderColor, shadowStyle, disabled],
@@ -161,19 +212,29 @@ const TextArea = ({
 
 			<Stack direction="horizontal" gap={0} style={styles.inputRow} align="start">
 				<TextInput
+					ref={textInputRef}
 					style={styles.textInput}
 					value={value}
 					onChangeText={handleTextChange}
 					placeholder={placeholder || intl.formatMessage(messages.placeholder)}
-					placeholderTextColor={theme.colors.inputPlaceholder}
+					placeholderTextColor={theme.colors.textArea.placeholder}
 					multiline={true}
 					returnKeyType="default"
-					onFocus={() => setIsFocused(true)}
-					onBlur={handleBlur}
 					editable={!disabled}
 					{...textInputProps}
+					onFocus={handleFocus}
+					onBlur={handleBlur}
 				/>
 			</Stack>
+
+			{showDoneButton && isFocused && (
+				<Pressable style={styles.doneButton} onPress={handleDonePress}>
+					<Text size="sm" style={styles.doneButtonText}>
+						{intl.formatMessage(messages.done)}
+					</Text>
+					<Icon name="checkmark-circle" size={16} color={theme.colors.textArea.doneButton.icon} />
+				</Pressable>
+			)}
 
 			{Boolean(displayError) && (
 				<Text size="base" style={styles.errorText}>

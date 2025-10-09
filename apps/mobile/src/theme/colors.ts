@@ -249,4 +249,22 @@ export const THEME_COLORS = {
 		optionsBackground: BASE_COLORS.neutral600,
 		activeShadow: BASE_COLORS.primary600,
 	},
+
+	textArea: {
+		background: BASE_COLORS.neutral700,
+		backgroundDisabled: BASE_COLORS.inputDisabledBg,
+		border: BASE_COLORS.neutral500,
+		borderFocus: BASE_COLORS.primary400,
+		borderError: BASE_COLORS.error500,
+		text: BASE_COLORS.white,
+		textDisabled: BASE_COLORS.neutral400,
+		placeholder: BASE_COLORS.neutral300,
+		shadowColor: BASE_COLORS.primary600,
+		errorText: BASE_COLORS.error500,
+		doneButton: {
+			background: BASE_COLORS.primary500,
+			text: BASE_COLORS.white,
+			icon: BASE_COLORS.white,
+		},
+	},
 } as const;
