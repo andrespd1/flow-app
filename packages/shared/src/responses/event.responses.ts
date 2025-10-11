@@ -117,3 +117,7 @@ export interface GetUserCalendarResponse extends BaseResponse {
 	month?: number;
 	year?: number;
 }
+
+export interface ClassifyEventResponse extends BaseResponse {
+	eventType?: string;
+}

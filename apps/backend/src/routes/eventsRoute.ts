@@ -318,6 +318,72 @@ router.post('/create', authenticateToken, EventsController.createEvent);
 
 /**
  * @swagger
+ * /api/events/classify:
+ *   post:
+ *     summary: Classify event type using AI
+ *     description: |
+ *       Use AI to classify an event type based on the event's title, start date, and optional description.
+ *       Returns one of the following event types: party, gaming, food, entertainment, outdoor, activity, social, work.
+ *       This endpoint helps users get suggested event categories when creating events.
+ *     tags: [Events]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - title
+ *               - startDate
+ *             properties:
+ *               title:
+ *                 type: string
+ *                 description: Event title
+ *                 example: "John's Birthday Party"
+ *               startDate:
+ *                 type: string
+ *                 format: date-time
+ *                 description: Event start date and time in ISO format
+ *                 example: "2024-07-15T18:00:00.000Z"
+ *               description:
+ *                 type: string
+ *                 description: Optional event description for better classification
+ *                 example: "Come celebrate John's 30th birthday with food, drinks, and games!"
+ *     responses:
+ *       200:
+ *         description: Event type classified successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 eventType:
+ *                   type: string
+ *                   description: The classified event type
+ *                   enum: [party, gaming, food, entertainment, outdoor, activity, social, work]
+ *                   example: "party"
+ *       400:
+ *         description: Invalid request data
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       401:
+ *         description: Authentication required
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+router.post('/classify', authenticateToken, EventsController.classifyEvent);
+
+/**
+ * @swagger
  * /api/events/{eventId}:
  *   patch:
  *     summary: Update event details
@@ -551,7 +617,11 @@ router.delete('/:eventId', authenticateToken, EventsController.deleteEvent);
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
-router.delete('/:eventId/remove-participation', authenticateToken, EventsController.removeParticipationFromEvent);
+router.delete(
+	'/:eventId/remove-participation',
+	authenticateToken,
+	EventsController.removeParticipationFromEvent,
+);
 
 /**
  * @swagger

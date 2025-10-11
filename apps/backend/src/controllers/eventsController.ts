@@ -1,13 +1,15 @@
 import { Response, NextFunction } from 'express';
 import { eventsService } from '@services/eventsService';
+import { openaiService } from '@services/openaiService';
 import type { AuthenticatedRequest } from '@middleware/authMiddleware';
 import type {
 	CreateEventRequestBody,
 	UpdateEventRequestBody,
 	GetUserCalendarRequestQuery,
+	ClassifyEventRequestBody,
 } from '@flow/shared/requests';
 import { validateAndParsePagination, validateAndParseCursor } from '@utilities';
-import { AUTH_ERRORS, VALIDATION_ERRORS } from '@constants/messages';
+import { AUTH_ERRORS, VALIDATION_ERRORS, EVENT_ERRORS } from '@constants/messages';
 
 export class EventsController {
 	static async createEvent(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
@@ -323,6 +325,60 @@ export class EventsController {
 			} else {
 				res.status(400).json(result);
 			}
+		} catch (error) {
+			next(error);
+		}
+	}
+
+	/**
+	 * Classify event type using AI based on title, date, and optional description
+	 */
+	static async classifyEvent(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+		try {
+			if (!req.user) {
+				res.status(401).json({
+					success: false,
+					error: AUTH_ERRORS.USER_NOT_AUTHENTICATED,
+				});
+				return;
+			}
+
+			const { title, startDate, description } = req.body as ClassifyEventRequestBody;
+
+			// Validate required fields
+			if (!title) {
+				res.status(400).json({
+					success: false,
+					error: EVENT_ERRORS.TITLE_REQUIRED,
+				});
+				return;
+			}
+
+			if (!startDate) {
+				res.status(400).json({
+					success: false,
+					error: VALIDATION_ERRORS.INVALID_START_DATE_FORMAT,
+				});
+				return;
+			}
+
+			// Parse start date
+			const parsedStartDate = new Date(startDate);
+			if (isNaN(parsedStartDate.getTime())) {
+				res.status(400).json({
+					success: false,
+					error: VALIDATION_ERRORS.INVALID_START_DATE_FORMAT,
+				});
+				return;
+			}
+
+			// Call OpenAI service to classify the event
+			const eventType = await openaiService.classifyEvent(title, parsedStartDate, description);
+
+			res.status(200).json({
+				success: true,
+				eventType,
+			});
 		} catch (error) {
 			next(error);
 		}

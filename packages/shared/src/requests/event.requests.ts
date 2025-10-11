@@ -35,3 +35,9 @@ export interface GetUserCalendarRequestQuery {
 	month: number; // 1-12
 	year: number;
 }
+
+export interface ClassifyEventRequestBody {
+	title: string;
+	startDate: string; 
+	description?: string;
+}
