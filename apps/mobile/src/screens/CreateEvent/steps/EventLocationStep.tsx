@@ -9,8 +9,8 @@ import type { LocationAutocompleteRequestBody } from '@flow/shared/requests';
 import { useCallback, useEffect, useState } from 'react';
 import { useTheme } from '@src/theme';
 import * as Location from 'expo-location';
-import { Platform, Linking, View, Keyboard } from 'react-native';
-import { useIntl } from 'react-intl';
+import { Platform, Linking, View, Keyboard, ScrollView } from 'react-native';
+import { FormattedMessage, useIntl } from 'react-intl';
 import * as Localization from 'expo-localization';
 import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 import { DARK_MAP_STYLE } from '@src/constants';
@@ -207,92 +207,97 @@ const EventLocationStep = () => {
 					</Button>
 				</Stack>
 			</BottomSheet>
-			<Stack gap={'3xl'}>
-				<Controller
-					control={control}
-					name="locationName"
-					rules={{ validate: validateLocation }}
-					render={({ field, fieldState: { error } }) => (
-						<Search<LocationSuggestion>
-							placeholder={intl.formatMessage(messages.eventLocationStep.searchPlaceholder)}
-							onSearch={searchLocation}
-							onSelect={(location) => handleLocationSelect(location, field.onChange)}
-							renderItem={renderLocationItem}
-							getItemKey={(item) => item.placeId || `${item.type}-${item.name}`}
-							getDisplayText={(item) => item.name}
-							maxVisibleResults={5}
-							minQueryLength={2}
-							debounceMs={300}
-							persistResultsOnBlur={true}
-							clearOnFocus={false}
-							error={error?.message}
-						/>
-					)}
-				/>
-
-				<Stack gap={'lg'}>
+			<ScrollView showsVerticalScrollIndicator={false}>
+				<Text size="3xl" style={{ color: theme.colors.textOnBackground, marginBottom: 24 }} weight="semibold">
+					<FormattedMessage {...messages.eventLocationStep.description} />
+				</Text>
+				<Stack gap={'3xl'}>
 					<Controller
 						control={control}
 						name="locationName"
-						render={({ field }) => (
-							<LocationPill
-								locationName={field.value}
-								onClear={() => {
-									setValue('latitude', null, { shouldValidate: true });
-									setValue('longitude', null, { shouldValidate: true });
-									field.onChange('');
-								}}
+						rules={{ validate: validateLocation }}
+						render={({ field, fieldState: { error } }) => (
+							<Search<LocationSuggestion>
+								placeholder={intl.formatMessage(messages.eventLocationStep.searchPlaceholder)}
+								onSearch={searchLocation}
+								onSelect={(location) => handleLocationSelect(location, field.onChange)}
+								renderItem={renderLocationItem}
+								getItemKey={(item) => item.placeId || `${item.type}-${item.name}`}
+								getDisplayText={(item) => item.name}
+								maxVisibleResults={5}
+								minQueryLength={2}
+								debounceMs={300}
+								persistResultsOnBlur={true}
+								clearOnFocus={false}
+								error={error?.message}
 							/>
 						)}
 					/>
-					<View
-						style={{
-							borderRadius: 12,
-							overflow: 'hidden',
-							width: '100%',
-							height: 200,
-							display: isKeyboardVisible && isTextAreaFocused ? 'none' : 'flex',
-						}}
-					>
-						<MapView
-							provider={PROVIDER_GOOGLE}
-							style={{ width: '100%', height: '100%' }}
-							customMapStyle={DARK_MAP_STYLE}
-							scrollEnabled={false}
-							pitchEnabled={false}
-							rotateEnabled={false}
-							initialRegion={mapRegion}
-							region={mapRegion}
-						>
-							{latitude && longitude && (
-								<Marker
-									coordinate={{
-										latitude: latitude,
-										longitude: longitude,
+
+					<Stack gap={'lg'}>
+						<Controller
+							control={control}
+							name="locationName"
+							render={({ field }) => (
+								<LocationPill
+									locationName={field.value}
+									onClear={() => {
+										setValue('latitude', null, { shouldValidate: true });
+										setValue('longitude', null, { shouldValidate: true });
+										field.onChange('');
 									}}
-									title={locationName}
-									pinColor={theme.colors.primary}
 								/>
 							)}
-						</MapView>
-					</View>
-					<Controller
-						control={control}
-						name="locationDetails"
-						render={({ field: { onChange, value } }) => (
-							<TextArea
-								label="Additional details (optional)"
-								placeholder="Ring doorbell twice, park around back..."
-								value={value}
-								onChangeText={onChange}
-								onFocus={() => setIsTextAreaFocused(true)}
-								onBlur={() => setIsTextAreaFocused(false)}
-								showDoneButton={true}
-							/>
-						)}
-					/>
+						/>
+						<View
+							style={{
+								borderRadius: 12,
+								overflow: 'hidden',
+								width: '100%',
+								height: 200,
+								display: isKeyboardVisible && isTextAreaFocused ? 'none' : 'flex',
+							}}
+						>
+							<MapView
+								provider={PROVIDER_GOOGLE}
+								style={{ width: '100%', height: '100%' }}
+								customMapStyle={DARK_MAP_STYLE}
+								scrollEnabled={false}
+								pitchEnabled={false}
+								rotateEnabled={false}
+								initialRegion={mapRegion}
+								region={mapRegion}
+							>
+								{latitude && longitude && (
+									<Marker
+										coordinate={{
+											latitude: latitude,
+											longitude: longitude,
+										}}
+										title={locationName}
+										pinColor={theme.colors.primary}
+									/>
+								)}
+							</MapView>
+						</View>
+						<Controller
+							control={control}
+							name="locationDetails"
+							render={({ field: { onChange, value } }) => (
+								<TextArea
+									label="Additional details (optional)"
+									placeholder="Ring doorbell twice, park around back..."
+									value={value}
+									onChangeText={onChange}
+									onFocus={() => setIsTextAreaFocused(true)}
+									onBlur={() => setIsTextAreaFocused(false)}
+									showDoneButton={true}
+								/>
+							)}
+						/>
+					</Stack>
 				</Stack>
-			</Stack>
+			</ScrollView>
 		</>
 	);
 };
