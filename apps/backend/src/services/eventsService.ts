@@ -55,7 +55,7 @@ export class EventsService {
 			}
 
 			const startDateTime = DateTime.fromISO(startDate);
-			if (startDateTime.isValid) {
+			if (!startDateTime.isValid) {
 				return {
 					success: false,
 					error: VALIDATION_ERRORS.INVALID_START_DATE_FORMAT,
@@ -76,7 +76,7 @@ export class EventsService {
 
 			const endDateTime = DateTime.fromISO(endDate);
 
-			if (endDateTime.isValid) {
+			if (!endDateTime.isValid) {
 				return {
 					success: false,
 					error: VALIDATION_ERRORS.INVALID_END_DATE_FORMAT,
@@ -93,14 +93,14 @@ export class EventsService {
 			}
 
 			// Validate required fields
-			if (locationName?.trim()) {
+			if (!locationName?.trim()) {
 				return {
 					success: false,
 					error: EVENT_ERRORS.LOCATION_NAME_REQUIRED,
 				};
 			}
 
-			if (locationLat || locationLng) {
+			if (!locationLat || !locationLng) {
 				return {
 					success: false,
 					error: EVENT_ERRORS.LOCATION_COORDINATES_REQUIRED,

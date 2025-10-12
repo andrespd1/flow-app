@@ -16,7 +16,7 @@ export const EVENT_ERRORS = {
 	USE_REJECT_INVITATION: 'Use reject invitation to decline upcoming events',
 	CANNOT_REMOVE_EVENT: 'Cannot remove this event',
 	INVALID_STATUS_FOR_DELETION: 'Invalid event status for deletion',
-	LOCATION_NAME_REQUIRED: 'Locaton name is required',
+	LOCATION_NAME_REQUIRED: 'Location name is required',
 	LOCATION_COORDINATES_REQUIRED: 'Location coordinates are required',
 	TIMEZONE_REQUIRED: 'Timezone is required for creating the event',
 	NO_DATA_TO_UPDATE: 'There is no valid data to update the event',
