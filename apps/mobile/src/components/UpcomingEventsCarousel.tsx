@@ -10,7 +10,6 @@ import SkeletonUpcomingEventsCarousel from '@src/skeletons/SkeletonUpcomingEvent
 
 const CARD_DIMENSIONS = {
 	width: 180,
-	height: 115,
 };
 
 interface EventDateInfo {
@@ -85,7 +84,6 @@ const UpcomingEventsCarousel = () => {
 			StyleSheet.create({
 				cardGradient: {
 					width: CARD_DIMENSIONS.width,
-					height: CARD_DIMENSIONS.height,
 					borderRadius: 12,
 					padding: 12,
 					justifyContent: 'center',
@@ -183,7 +181,7 @@ const UpcomingEventsCarousel = () => {
 							<Text weight="bold" size="lg">
 								{eventDateMap.get(item.id)?.day}
 							</Text>
-							<Text size="xs2" weight="bold">
+							<Text size="xs2" weight="bold" numberOfLines={1} style={{ flex: 1 }}>
 								{`${eventDateMap.get(item.id)?.month} • ${item.locationName}`}
 							</Text>
 						</Stack>
@@ -213,7 +211,7 @@ const UpcomingEventsCarousel = () => {
 
 	return (
 		// Container
-		<Stack spacing={{ paddingVertical: 'lg', paddingLeft: 'xl' }} debug>
+		<Stack spacing={{ paddingVertical: 'lg', paddingLeft: 'xl' }}>
 			<Text weight="semibold" size="2xl" style={styles.titleText}>
 				<FormattedMessage {...messages.title} />
 			</Text>
