@@ -6,10 +6,12 @@ import { useNavigation } from '@react-navigation/native';
 
 import { BottomSheet, Button, Container, PaginationDots, Stack } from '@src/components';
 import { useLayout } from '@src/hooks/useLayout';
+import CreateEventProvider from '@src/contexts/CreateEventContext';
 import messages from './createEventScreenMessages';
 import EventTitleStep from './steps/EventTitleStep';
 import EventDateStep from './steps/EventDateStep';
 import EventLocationStep from './steps/EventLocationStep';
+import EventDetailsStep from './steps/EventDetailsStep';
 
 // Constants
 const FORM_STEPS = [
@@ -33,6 +35,13 @@ const FORM_STEPS = [
 		component: <EventLocationStep />,
 		formFields: ['latitude', 'longitude', 'locationName', 'locationDetails'],
 		primaryActionLabel: messages.eventLocationStep.primaryAction,
+	},
+	{
+		index: 3,
+		stepName: 'details',
+		component: <EventDetailsStep />,
+		formFields: ['description'],
+		primaryActionLabel: messages.eventDetailsStep.primaryAction,
 	},
 ];
 
@@ -135,7 +144,17 @@ const CreateEventScreen = () => {
 				<PaginationDots variant="pagination" selectedIndex={currentStep.index} totalItems={4} />
 			</View>
 
-			<FormProvider {...form}>{currentStep?.component}</FormProvider>
+			<CreateEventProvider
+				currentStepIndex={currentStep.index}
+				onStepChange={(stepIndex) => {
+					const targetStep = FORM_STEPS[stepIndex];
+					if (targetStep) {
+						setCurrentStep(targetStep);
+					}
+				}}
+			>
+				<FormProvider {...form}>{currentStep?.component}</FormProvider>
+			</CreateEventProvider>
 
 			<Stack flex align="center" justify="end">
 				<Button

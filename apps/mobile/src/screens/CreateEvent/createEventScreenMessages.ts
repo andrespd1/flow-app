@@ -106,6 +106,29 @@ const eventLocationStepMessages = defineMessages({
 	},
 });
 
+const eventDetailsStepMessages = defineMessages({
+	description: {
+		id: `${scope}.eventDetailsStep.description`,
+		defaultMessage: 'Tell everyone what to expect',
+	},
+	primaryAction: {
+		id: `${scope}.eventDetailsStep.primaryAction`,
+		defaultMessage: 'Create event',
+	},
+	descriptionLabel: {
+		id: `${scope}.eventDetailsStep.descriptionLabel`,
+		defaultMessage: 'Description',
+	},
+	descriptionPlaceholder: {
+		id: `${scope}.eventDetailsStep.descriptionPlaceholder`,
+		defaultMessage: 'Competitive vibes, good music, snacks covered 🍕',
+	},
+	previewDescription: {
+		id: `${scope}.eventDetailsStep.previewDescription`,
+		defaultMessage: 'Your event looks like',
+	},
+});
+
 // Global/Shared Messages
 const globalMessages = defineMessages({
 	backTo: {
@@ -136,5 +159,6 @@ export default {
 	eventTitleStep: eventTitleStepMessages,
 	eventDateStep: eventDateStepMessages,
 	eventLocationStep: eventLocationStepMessages,
+	eventDetailsStep: eventDetailsStepMessages,
 	...globalMessages, // Spread global messages at root level
 };

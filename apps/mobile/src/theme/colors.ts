@@ -235,6 +235,8 @@ export const THEME_COLORS = {
 	createEvent: {
 		scrollingIconsBackground: BASE_COLORS.primaryDarker,
 		scrollingIconsColor: BASE_COLORS.white,
+		eventCardGradient: BASE_COLORS.orangeGradient,
+		eventCardEdit: BASE_COLORS.primaryDarker,
 	},
 
 	search: {

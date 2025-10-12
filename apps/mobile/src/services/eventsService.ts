@@ -1,4 +1,5 @@
-import { GetUpcomingEventsResponse } from '@flow/shared/responses';
+import { GetUpcomingEventsResponse, ClassifyEventResponse } from '@flow/shared/responses';
+import { ClassifyEventRequestBody } from '@flow/shared/requests';
 import { apiService } from './api';
 
 class EventsService {
@@ -12,6 +13,22 @@ class EventsService {
 		}
 
 		return apiService.get<GetUpcomingEventsResponse>(`/events/upcoming?${queryParams}`, {
+			requireAuth: true,
+		});
+	}
+
+	async classifyEvent(
+		title: string,
+		startDate: string,
+		description?: string,
+	): Promise<ClassifyEventResponse> {
+		const requestBody: ClassifyEventRequestBody = {
+			title,
+			startDate,
+			description,
+		};
+
+		return apiService.post<ClassifyEventResponse>('/events/classify', requestBody, {
 			requireAuth: true,
 		});
 	}
