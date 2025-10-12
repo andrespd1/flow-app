@@ -33,6 +33,7 @@ export class EventsService {
 				locationDetails,
 				visibility = EventVisibility.PRIVATE,
 				timezone,
+				eventType,
 			} = eventData;
 
 			if (!title.trim()) {
@@ -127,8 +128,9 @@ export class EventsService {
 				};
 			}
 
-			// Classify the event using AI
-			const eventType = await openaiService.classifyEvent(title.trim(), startDateObj, description?.trim());
+			// Classify the event using AI if eventType is not provided
+			const classifiedEventType =
+				eventType ?? (await openaiService.classifyEvent(title.trim(), startDateObj, description?.trim()));
 
 			// Resolve country from coordinates if available
 			let country: string | null = null;
@@ -147,7 +149,7 @@ export class EventsService {
 					locationLng: locationLng,
 					locationDetails: locationDetails,
 					country: country!,
-					eventType,
+					eventType: classifiedEventType,
 					visibility,
 					status: EventStatus.UPCOMING,
 					timezone: timezone,

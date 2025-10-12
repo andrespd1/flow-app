@@ -279,6 +279,10 @@ router.get('/:eventId', authenticateToken, EventsController.getEventDetails);
  *               timezone:
  *                 type: string
  *                 description: America/Bogota
+ *               eventType:
+ *                 type: string
+ *                 enum: [party, gaming, food, entertainment, outdoor, activity, social, work]
+ *                 description: Optional AI-classified event type. If not provided, will be automatically classified using AI.
  *             required:
  *               - title
  *               - startDate
