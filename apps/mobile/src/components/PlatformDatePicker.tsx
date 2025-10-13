@@ -3,7 +3,7 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import { useTheme } from '@src/theme';
 import BottomSheet from './BottomSheet';
 import Button from './Button';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 interface PlatformDatePickerProps {
 	visible: boolean;
@@ -28,6 +28,11 @@ const PlatformDatePicker = ({
 
 	// Internal state for iOS to handle confirm pattern
 	const [internalValue, setInternalValue] = useState(value);
+
+	// Keep internal value in sync with external value prop
+	useEffect(() => {
+		setInternalValue(value);
+	}, [value]);
 
 	// Handle internal value changes (during user interaction)
 	const handleInternalChange = (_event: any, selectedDate?: Date) => {
