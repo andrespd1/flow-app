@@ -1,17 +1,21 @@
-import { View, Keyboard } from 'react-native';
-import { useEffect, useMemo, useState } from 'react';
+import { View, Keyboard, Alert } from 'react-native';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { useNavigation } from '@react-navigation/native';
+import * as Localization from 'expo-localization';
 
 import { BottomSheet, Button, Container, PaginationDots, Stack } from '@src/components';
 import { useLayout } from '@src/hooks/useLayout';
 import CreateEventProvider from '@src/contexts/CreateEventContext';
+import { eventsService } from '@src/services/eventsService';
 import messages from './createEventScreenMessages';
 import EventTitleStep from './steps/EventTitleStep';
 import EventDateStep from './steps/EventDateStep';
 import EventLocationStep from './steps/EventLocationStep';
 import EventDetailsStep from './steps/EventDetailsStep';
+import EventCreatedSuccessView from './components/EventCreatedSuccessView';
+import CreateEventActions from './components/CreateEventActions';
 
 // Constants
 const FORM_STEPS = [
@@ -57,19 +61,25 @@ const CreateEventScreen = () => {
 	const [currentStep, setCurrentStep] = useState(FORM_STEPS[0]);
 	const [unsavedChanges, setUnsavedChanges] = useState(false);
 	const [isOpenExitModal, setIsOpenExitModal] = useState(false);
+	const [isCreatingEvent, setIsCreatingEvent] = useState(false);
+	const [isEventCreated, setIsEventCreated] = useState(false);
 
 	// Form hooks
 	const form = useForm({
 		defaultValues: {
 			title: '',
+			description: '',
 			startDate: null,
 			endDate: null,
 			latitude: null,
 			longitude: null,
 			locationName: '',
 			locationDetails: '',
+			eventType: null,
 		},
 	});
+
+	const { title, eventType, locationName, startDate, endDate, locationDetails } = form.watch();
 
 	// Memoized values
 	const previousStep = useMemo(() => {
@@ -78,12 +88,85 @@ const CreateEventScreen = () => {
 		return null;
 	}, [currentStep.index]);
 
+	const handleCreateForm = useCallback(async () => {
+		Keyboard.dismiss();
+		const isValid = await form.trigger(currentStep?.formFields as any);
+		if (isValid) {
+			const nextStep = FORM_STEPS?.[currentStep.index + 1];
+			if (nextStep) {
+				setCurrentStep(nextStep);
+			} else {
+				// Create event
+				try {
+					setIsCreatingEvent(true);
+
+					// Get timezone from device
+					const timezone = Localization.getCalendars()[0]?.timeZone ?? 'UTC';
+
+					// Get form values
+					const formValues = form.getValues() as any;
+
+					// Validate required date fields
+					if (!formValues.startDate || !formValues.endDate) {
+						Alert.alert(
+							intl.formatMessage(messages.createEventErrorTitle),
+							'Please select start and end dates',
+						);
+						return;
+					}
+
+					// Build request body
+					const eventData = {
+						title: formValues.title,
+						description: formValues.description || undefined,
+						startDate: formValues.startDate.toISOString(),
+						endDate: formValues.endDate.toISOString(),
+						locationName: formValues.locationName,
+						locationLat: formValues.latitude,
+						locationLng: formValues.longitude,
+						locationDetails: formValues.locationDetails || undefined,
+						timezone: timezone,
+						eventType: formValues.eventType ?? undefined,
+					};
+
+					// Call API
+					const response = await eventsService.createEvent(eventData);
+
+					if (response.success) {
+						setIsEventCreated(true);
+					} else {
+						// Show error
+						Alert.alert(
+							intl.formatMessage(messages.createEventErrorTitle),
+							response.error || intl.formatMessage(messages.createEventErrorMessage),
+						);
+					}
+				} catch (error) {
+					// Handle unexpected error
+					Alert.alert(
+						intl.formatMessage(messages.createEventErrorTitle),
+						intl.formatMessage(messages.createEventErrorMessage),
+					);
+				} finally {
+					setIsCreatingEvent(false);
+				}
+			}
+		}
+	}, [setCurrentStep, setIsCreatingEvent, setIsEventCreated, form, currentStep]);
+
+	const handleStepBack = useCallback(
+		(previousStep: any) => {
+			setCurrentStep(previousStep);
+		},
+		[setCurrentStep],
+	);
+
 	// Effects
 	useEffect(() => {
 		setOnGoBack({
 			icon: { name: 'close' },
 			onPress: () => {
-				if (unsavedChanges) {
+				if (!isEventCreated && unsavedChanges) {
 					Keyboard.dismiss();
 					setIsOpenExitModal(unsavedChanges);
 				} else {
@@ -94,7 +177,7 @@ const CreateEventScreen = () => {
 		return () => {
 			setOnGoBack(null);
 		};
-	}, [setOnGoBack, unsavedChanges, navigation]);
+	}, [setOnGoBack, unsavedChanges, navigation, isEventCreated]);
 
 	useEffect(() => {
 		setUnsavedChanges(form.formState.isDirty);
@@ -140,51 +223,43 @@ const CreateEventScreen = () => {
 					</Button>
 				</Stack>
 			</BottomSheet>
-			<View style={{ marginBottom: 24 }}>
-				<PaginationDots variant="pagination" selectedIndex={currentStep.index} totalItems={4} />
-			</View>
+			{!isEventCreated && (
+				<View style={{ marginBottom: 24 }}>
+					<PaginationDots variant="pagination" selectedIndex={currentStep.index} totalItems={4} />
+				</View>
+			)}
 
-			<CreateEventProvider
-				currentStepIndex={currentStep.index}
-				onStepChange={(stepIndex) => {
-					const targetStep = FORM_STEPS[stepIndex];
-					if (targetStep) {
-						setCurrentStep(targetStep);
-					}
-				}}
-			>
-				<FormProvider {...form}>{currentStep?.component}</FormProvider>
-			</CreateEventProvider>
-
-			<Stack flex align="center" justify="end">
-				<Button
-					icon={{ name: 'arrow-forward' }}
-					onPress={async () => {
-						Keyboard.dismiss();
-						const isValid = await form.trigger(currentStep?.formFields as any);
-						if (isValid) {
-							const nextStep = FORM_STEPS?.[currentStep.index + 1];
-							if (nextStep) {
-								setCurrentStep(nextStep);
-							} else {
-								//TODO: Call /api/events/create
-							}
+			{!isEventCreated ? (
+				<CreateEventProvider
+					currentStepIndex={currentStep.index}
+					onStepChange={(stepIndex) => {
+						const targetStep = FORM_STEPS[stepIndex];
+						if (targetStep) {
+							setCurrentStep(targetStep);
 						}
 					}}
 				>
-					<FormattedMessage {...currentStep.primaryActionLabel} />
-				</Button>
-				{previousStep && (
-					<Button
-						onPress={() => {
-							setCurrentStep(previousStep);
-						}}
-						variant="secondary"
-					>
-						<FormattedMessage {...messages.backTo} values={{ stepName: previousStep.stepName }} />
-					</Button>
-				)}
-			</Stack>
+					<FormProvider {...form}>{currentStep?.component}</FormProvider>
+				</CreateEventProvider>
+			) : (
+				<EventCreatedSuccessView
+					title={title}
+					eventType={eventType}
+					startDate={startDate}
+					endDate={endDate}
+					locationName={locationName}
+					locationDetails={locationDetails}
+				/>
+			)}
+
+			<CreateEventActions
+				isEventCreated={isEventCreated}
+				isCreatingEvent={isCreatingEvent}
+				currentStep={currentStep}
+				previousStep={previousStep}
+				onPrimaryAction={isEventCreated ? () => {} : handleCreateForm}
+				onSecondaryAction={isEventCreated ? () => {} : () => handleStepBack(previousStep)}
+			/>
 		</Container>
 	);
 };

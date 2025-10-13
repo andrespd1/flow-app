@@ -152,6 +152,30 @@ const globalMessages = defineMessages({
 		id: `${scope}.keepCreating`,
 		defaultMessage: 'Keep creating',
 	},
+	createEventErrorTitle: {
+		id: `${scope}.createEventErrorTitle`,
+		defaultMessage: 'Failed to create event',
+	},
+	createEventErrorMessage: {
+		id: `${scope}.createEventErrorMessage`,
+		defaultMessage: 'Something went wrong. Please try again.',
+	},
+	successTitle: {
+		id: `${scope}.successTitle`,
+		defaultMessage: 'Your hangout is live!',
+	},
+	successDescription: {
+		id: `${scope}.successDescription`,
+		defaultMessage: 'Time to gather your crew and start capturing epic moments together.',
+	},
+	invitePeopleButton: {
+		id: `${scope}.invitePeopleButton`,
+		defaultMessage: 'Invite people',
+	},
+	seeFullDetailsButton: {
+		id: `${scope}.seeFullDetailsButton`,
+		defaultMessage: 'See full details',
+	},
 });
 
 // Compose into nested structure for easy access
