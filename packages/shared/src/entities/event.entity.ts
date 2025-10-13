@@ -36,6 +36,6 @@ export type UpcomingEvent = Pick<
 	Event,
 	'id' | 'title' | 'startDate' | 'timezone' | 'locationName' | 'eventType'
 > & {
-	guestsCount: number;
+	attendeesCount: number;
 	isAccepted: boolean;
 };

@@ -24,9 +24,9 @@ const messages = defineMessages({
 		id: `${SCOPE}.title`,
 		defaultMessage: 'Upcoming events',
 	},
-	guests: {
-		id: `${SCOPE}.guests`,
-		defaultMessage: '{guestsCount} guests',
+	attendees: {
+		id: `${SCOPE}.attendees`,
+		defaultMessage: '{attendeesCount} attendees',
 	},
 });
 
@@ -190,7 +190,7 @@ const UpcomingEventsCarousel = () => {
 					<Stack direction="horizontal" style={styles.fullWidth} justify="space-between">
 						<View style={styles.countBadge}>
 							<Text weight="bold" size="sm">
-								<FormattedMessage {...messages.guests} values={{ guestsCount: item.guestsCount }} />
+								<FormattedMessage {...messages.attendees} values={{ attendeesCount: item.attendeesCount }} />
 							</Text>
 						</View>
 						{!item.isAccepted && (

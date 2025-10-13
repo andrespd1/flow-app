@@ -12,7 +12,7 @@ export interface GetHostedEventsResponse extends BaseResponse {
 	events?: Array<
 		Pick<Event, 'id' | 'title' | 'startDate' | 'timezone' | 'locationName' | 'status'> & {
 			photosCount: number;
-			guestsCount: number;
+			attendeesCount: number;
 		}
 	>;
 	pagination?: Pagination;

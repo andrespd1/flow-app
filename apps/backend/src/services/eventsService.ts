@@ -404,7 +404,7 @@ export class EventsService {
 					locationName: event.locationName,
 					status: event.status as EventStatus,
 					photosCount: event._count.eventPhotos,
-					guestsCount: event._count.invitations,
+					attendeesCount: event._count.invitations + 1, // +1 for the creator/host
 				})),
 				pagination,
 			};
@@ -429,85 +429,157 @@ export class EventsService {
 		pageSize: number = 10,
 	): Promise<GetUpcomingEventsResponse> {
 		try {
-			// Get one extra item to check if there's a next page
-			const limit = pageSize + 1;
+			const QUERY_LIMIT = 50;
+			const requestedPageSize = pageSize;
 
-			// Get upcoming events with detailed data using Prisma's native cursor pagination
-			const invitations = await prisma.invitation.findMany({
-				select: {
-					id: true,
-					status: true,
-					event: {
-						select: {
-							id: true,
-							title: true,
-							startDate: true,
-							timezone: true,
-							locationName: true,
-							eventType: true,
-							_count: {
-								select: {
-									invitations: {
-										where: {
-											status: { in: [InvitationStatus.ACCEPTED, InvitationStatus.PENDING] },
+			// Get upcoming events where user is invited OR creator (parallel queries)
+			const [invitations, createdEvents] = await Promise.all([
+				// Query 1: Events where user is invited
+				prisma.invitation.findMany({
+					select: {
+						id: true,
+						status: true,
+						event: {
+							select: {
+								id: true,
+								title: true,
+								startDate: true,
+								timezone: true,
+								locationName: true,
+								eventType: true,
+								creatorId: true,
+								_count: {
+									select: {
+										invitations: {
+											where: {
+												status: { in: [InvitationStatus.ACCEPTED, InvitationStatus.PENDING] },
+											},
 										},
 									},
 								},
 							},
 						},
 					},
-				},
-				where: {
-					invitedUserId: userId,
-					status: { in: [InvitationStatus.ACCEPTED, InvitationStatus.PENDING] },
-					event: {
+					where: {
+						invitedUserId: userId,
+						status: { in: [InvitationStatus.ACCEPTED, InvitationStatus.PENDING] },
+						event: {
+							status: EventStatus.UPCOMING,
+							deletedAtUtc: null,
+						},
+					},
+					orderBy: [{ event: { startDate: 'asc' } }, { id: 'asc' }],
+					take: QUERY_LIMIT,
+				}),
+				// Query 2: Events where user is creator
+				prisma.event.findMany({
+					select: {
+						id: true,
+						title: true,
+						startDate: true,
+						timezone: true,
+						locationName: true,
+						eventType: true,
+						creatorId: true,
+						_count: {
+							select: {
+								invitations: {
+									where: {
+										status: { in: [InvitationStatus.ACCEPTED, InvitationStatus.PENDING] },
+									},
+								},
+							},
+						},
+					},
+					where: {
+						creatorId: userId,
 						status: EventStatus.UPCOMING,
 						deletedAtUtc: null,
 					},
-				},
-				cursor: cursor ? { id: cursor } : undefined,
-				skip: cursor ? 1 : 0, // Skip the cursor item itself when using cursor
-				take: limit,
-				orderBy: [
-					{
-						event: {
-							startDate: 'asc',
-						},
-					},
-					{
-						id: 'asc', // Use invitation id for stable sorting
-					},
-				],
+					orderBy: { startDate: 'asc' },
+					take: QUERY_LIMIT,
+				}),
+			]);
+
+			// Merge and deduplicate results
+			const eventMap = new Map();
+
+			// Add invited events
+			invitations.forEach((invitation) => {
+				eventMap.set(invitation.event.id, {
+					id: invitation.event.id,
+					title: invitation.event.title,
+					startDate: invitation.event.startDate,
+					timezone: invitation.event.timezone,
+					locationName: invitation.event.locationName,
+					eventType: invitation.event.eventType,
+					attendeesCount: invitation.event._count.invitations + 1, // +1 for the creator/host
+					isAccepted: invitation.status === InvitationStatus.ACCEPTED,
+				});
 			});
 
-			// Check if there are more items
-			const hasNext = invitations.length > pageSize;
-			const events = hasNext ? invitations.slice(0, pageSize) : invitations;
+			// Add created events (only if not already in map from invitation)
+			createdEvents.forEach((event) => {
+				if (!eventMap.has(event.id)) {
+					eventMap.set(event.id, {
+						id: event.id,
+						title: event.title,
+						startDate: event.startDate,
+						timezone: event.timezone,
+						locationName: event.locationName,
+						eventType: event.eventType,
+						attendeesCount: event._count.invitations + 1, // +1 for the creator/host
+						isAccepted: true, // Creator is always "accepted"
+					});
+				}
+			});
 
-			// Generate next cursor if there are more items
+			// Convert to array and sort by startDate
+			const allEvents = Array.from(eventMap.values()).sort((a, b) => {
+				const dateCompare = a.startDate.getTime() - b.startDate.getTime();
+				if (dateCompare !== 0) return dateCompare;
+				// Secondary sort by ID for stable ordering
+				return a.id.localeCompare(b.id);
+			});
+
+			// Apply cursor pagination if provided
+			let paginatedEvents = allEvents;
+			if (cursor) {
+				const decodedCursor = cursor; // Assuming cursor is the event ID
+				const cursorIndex = allEvents.findIndex((e) => e.id === decodedCursor);
+				if (cursorIndex !== -1) {
+					paginatedEvents = allEvents.slice(cursorIndex + 1);
+				}
+			}
+
+			// Check if there are more items and slice to page size
+			const hasNext = paginatedEvents.length > requestedPageSize;
+			const events = hasNext ? paginatedEvents.slice(0, requestedPageSize) : paginatedEvents;
+
+			// Generate next cursor
 			let nextCursor: string | undefined;
 			if (hasNext && events.length > 0) {
-				const lastInvitation = events[events.length - 1];
-				nextCursor = encodeCursor(lastInvitation.id);
+				const lastEvent = events[events.length - 1];
+				nextCursor = encodeCursor(lastEvent.id);
 			}
 
 			return {
 				success: true,
-				events: events.map((invitation) => ({
-					id: invitation.event.id,
-					title: invitation.event.title,
-					startDate: invitation.event.startDate.toISOString(),
-					timezone: invitation.event.timezone,
-					locationName: invitation.event.locationName,
-					eventType: invitation.event.eventType,
-					guestsCount: invitation.event._count.invitations,
-					isAccepted: invitation.status === InvitationStatus.ACCEPTED,
+				events: events.map((event) => ({
+					id: event.id,
+					title: event.title,
+					startDate: event.startDate.toISOString(),
+					timezone: event.timezone,
+					locationName: event.locationName,
+					eventType: event.eventType,
+					attendeesCount: event.attendeesCount,
+					isAccepted: event.isAccepted,
 				})),
 				pagination: {
-					limit: pageSize,
+					limit: requestedPageSize,
 					nextCursor,
 					hasNext,
-					hasPrev: Boolean(cursor), // If cursor exists, there are previous items
+					hasPrev: Boolean(cursor),
 				},
 			};
 		} catch (error: any) {

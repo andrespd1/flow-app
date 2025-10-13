@@ -127,10 +127,10 @@ router.get('/my-events', authenticateToken, EventsController.getHostedEvents);
  *                         type: string
  *                         description: AI-classified event type
  *                         example: "celebration"
- *                       guestsCount:
+ *                       attendeesCount:
  *                         type: integer
- *                         description: Number of invited guests with ACCEPTED or PENDING status
- *                         example: 12
+ *                         description: Total number of attendees (host + invited guests with ACCEPTED or PENDING status)
+ *                         example: 13
  *                       isAccepted:
  *                         type: boolean
  *                         description: Whether the user has accepted the invitation
