@@ -223,7 +223,6 @@ const UpcomingEventsCarousel = () => {
 				showsHorizontalScrollIndicator={false}
 				onEndReached={loadMoreEvents}
 				onEndReachedThreshold={0.5}
-				pagingEnabled
 				horizontal
 			/>
 		</Stack>
