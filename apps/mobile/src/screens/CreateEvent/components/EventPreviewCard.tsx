@@ -16,7 +16,25 @@ interface EventPreviewCardProps {
 	onEditTitle?: () => void;
 	onEditDate?: () => void;
 	onEditLocation?: () => void;
+	onEditEventType?: () => void;
 }
+
+interface EditButtonProps {
+	onPress?: () => void;
+	showEditButtons: boolean;
+	editButtonColor: string;
+	iconColor: string;
+}
+
+const EditButton = ({ onPress, showEditButtons, editButtonColor, iconColor }: EditButtonProps) => {
+	if (!showEditButtons || !onPress) return null;
+
+	return (
+		<Pressable onPress={onPress} style={[styles.editButton, { backgroundColor: editButtonColor }]}>
+			<Icon name="pencil" size="xs" color={iconColor} />
+		</Pressable>
+	);
+};
 
 const EventPreviewCard = ({
 	title,
@@ -30,21 +48,25 @@ const EventPreviewCard = ({
 	onEditTitle,
 	onEditDate,
 	onEditLocation,
+	onEditEventType,
 }: EventPreviewCardProps) => {
 	const { theme } = useTheme();
 
-	const EditButton = ({ onPress }: { onPress?: () => void }) => {
-		if (!showEditButtons || !onPress) return null;
+	const editButtonColor = theme.colors.createEvent.eventCardEdit;
+	const iconColor = theme.colors.textOnBackground;
 
-		return (
-			<Pressable onPress={onPress}>
-				<Icon
-					name="pencil"
-					size={10}
-					circle={{ size: 'md', color: theme.colors.createEvent.eventCardEdit }}
-				/>
-			</Pressable>
-		);
+	const renderBadgeContent = () => {
+		if (isClassifying) {
+			return <LoadingDots size={4} />;
+		}
+		if (eventType) {
+			return (
+				<Text weight="bold" size="sm">
+					{eventType.toUpperCase()}
+				</Text>
+			);
+		}
+		return <View style={styles.badgeSkeleton} />;
 	};
 
 	return (
@@ -55,43 +77,53 @@ const EventPreviewCard = ({
 			end={{ x: 0, y: 1 }}
 		>
 			<Stack align="start" gap="lg">
-				{(isClassifying || eventType) && (
-					<View
-						style={[
-							styles.eventTypeBadge,
-							{ backgroundColor: theme.colors.eventsCarousel.typeBadgeBg },
-						]}
-					>
-						{isClassifying ? (
-							<LoadingDots size={4} />
-						) : (
-							<Text weight="bold" size="sm">
-								{eventType?.toUpperCase()}
-							</Text>
-						)}
+				<Stack direction="horizontal" gap="xs" align="center">
+					<View style={[styles.eventTypeBadge, { backgroundColor: theme.colors.eventsCarousel.typeBadgeBg }]}>
+						{renderBadgeContent()}
 					</View>
-				)}
+					<EditButton
+						onPress={onEditEventType}
+						showEditButtons={showEditButtons}
+						editButtonColor={editButtonColor}
+						iconColor={iconColor}
+					/>
+				</Stack>
 				<Stack gap="xs" direction="horizontal" align="center">
-					<Text size="4xl" weight="semibold" numberOfLines={1}>
+					<Text size="4xl" weight="semibold" numberOfLines={1} style={{ flexShrink: 1 }}>
 						{title}
 					</Text>
-					<EditButton onPress={onEditTitle} />
+					<EditButton
+						onPress={onEditTitle}
+						showEditButtons={showEditButtons}
+						editButtonColor={editButtonColor}
+						iconColor={iconColor}
+					/>
 				</Stack>
 				{startDate && endDate && (
 					<Stack direction="horizontal" gap="xs" align="center">
 						<Icon size="sm" name="time-outline" />
-						<Text size="md" weight="bold">
+						<Text size="md" weight="bold" numberOfLines={1} style={{ flexShrink: 1 }}>
 							{formatEventDateRange(startDate, endDate)}
 						</Text>
-						<EditButton onPress={onEditDate} />
+						<EditButton
+							onPress={onEditDate}
+							showEditButtons={showEditButtons}
+							editButtonColor={editButtonColor}
+							iconColor={iconColor}
+						/>
 					</Stack>
 				)}
 				<Stack direction="horizontal" gap="xs" align="center">
 					<Icon size="sm" name="pin-outline" />
-					<Text size="md" weight="bold">
+					<Text size="md" weight="bold" numberOfLines={1} style={{ flexShrink: 1 }}>
 						{formatEventLocation(locationName, locationDetails)}
 					</Text>
-					<EditButton onPress={onEditLocation} />
+					<EditButton
+						onPress={onEditLocation}
+						showEditButtons={showEditButtons}
+						editButtonColor={editButtonColor}
+						iconColor={iconColor}
+					/>
 				</Stack>
 			</Stack>
 		</LinearGradient>
@@ -106,11 +138,27 @@ const styles = StyleSheet.create({
 		gap: 6,
 		marginRight: 12,
 		width: '100%',
+		overflow: 'hidden',
 	},
 	eventTypeBadge: {
 		paddingVertical: 6,
 		paddingHorizontal: 8,
 		borderRadius: 12,
+	},
+	editButton: {
+		borderRadius: 10,
+		paddingHorizontal: 8,
+		paddingVertical: 4,
+		flexDirection: 'row',
+		alignItems: 'center',
+		justifyContent: 'center',
+	},
+	badgeSkeleton: {
+		width: 60,
+		height: 16,
+		backgroundColor: '#E0E0E0',
+		borderRadius: 4,
+		opacity: 0.4,
 	},
 });
 

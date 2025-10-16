@@ -23,7 +23,7 @@ const FORM_STEPS = [
 		index: 0,
 		stepName: 'title',
 		component: <EventTitleStep />,
-		formFields: ['title'],
+		formFields: ['title', 'eventType'],
 		primaryActionLabel: messages.eventTitleStep.primaryAction,
 	},
 	{

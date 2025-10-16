@@ -46,7 +46,7 @@ export const formatEventDateRange = (startDate: string | null, endDate: string |
 };
 
 // Format event location
-export const formatEventLocation = (locationName: string, locationDetails: string): string => {
+export const formatEventLocation = (locationName: string, locationDetails: string | undefined): string => {
 	if (locationDetails) {
 		return `${locationName}, ${locationDetails}`;
 	}

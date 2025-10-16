@@ -9,18 +9,36 @@ import { useCreateEvent } from '@src/hooks/useCreateEvent';
 import EventPreviewCard from '../components/EventPreviewCard';
 
 const EventDetailsStep = () => {
-	const [eventType, setEventType] = useState<string | null>(null);
+	const [localEventType, setLocalEventType] = useState<string | null>(null);
 	const [isClassifying, setIsClassifying] = useState(false);
 
 	const intl = useIntl();
 	const { control, watch, setValue } = useFormContext();
 	const { theme } = useTheme();
 	const { goToStep } = useCreateEvent();
-	const { title, description, startDate, endDate, locationName, locationDetails } = watch();
+	const {
+		title,
+		description,
+		startDate,
+		endDate,
+		locationName,
+		locationDetails,
+		eventType: formEventType,
+	} = watch();
 
 	useEffect(() => {
+		if (formEventType) {
+			setLocalEventType(formEventType);
+		}
+	}, [formEventType]);
+
+	useEffect(() => {
+		if (formEventType) {
+			return;
+		}
+
 		if (!title || !startDate) {
-			setEventType(null);
+			setLocalEventType(null);
 			setValue('eventType', null);
 			return;
 		}
@@ -31,13 +49,13 @@ const EventDetailsStep = () => {
 				setIsClassifying(true);
 				const response = await eventsService.classifyEvent(title, startDate, description);
 				if (response.success && response.eventType) {
-					setEventType(response.eventType);
+					setLocalEventType(response.eventType);
 					setValue('eventType', response.eventType);
 				}
 			} catch (error) {
 				console.error('Error classifying event:', error);
 				// Set a default event type on error
-				setEventType('social');
+				setLocalEventType('social');
 				setValue('eventType', 'social');
 			} finally {
 				setIsClassifying(false);
@@ -45,7 +63,7 @@ const EventDetailsStep = () => {
 		}, 500);
 
 		return () => clearTimeout(timeoutId);
-	}, [title, description, startDate, setValue]);
+	}, [title, description, startDate, setValue, formEventType]);
 
 	return (
 		<>
@@ -72,7 +90,7 @@ const EventDetailsStep = () => {
 					</Text>
 					<EventPreviewCard
 						title={title}
-						eventType={eventType}
+						eventType={localEventType}
 						startDate={startDate}
 						endDate={endDate}
 						locationName={locationName}
@@ -82,6 +100,7 @@ const EventDetailsStep = () => {
 						onEditTitle={() => goToStep(0)}
 						onEditDate={() => goToStep(1)}
 						onEditLocation={() => goToStep(2)}
+						onEditEventType={() => goToStep(0)}
 					/>
 				</Stack>
 			</Stack>

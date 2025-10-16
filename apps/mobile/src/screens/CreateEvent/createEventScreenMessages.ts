@@ -23,6 +23,47 @@ const eventTitleStepMessages = defineMessages({
 		id: `${scope}.eventTitleStep.inputPlaceholder`,
 		defaultMessage: "Your event's vibes",
 	},
+	categoryLabel: {
+		id: `${scope}.eventTitleStep.categoryLabel`,
+		defaultMessage: 'What kind of hangout?',
+	},
+	// Category labels
+	categoryParty: {
+		id: `${scope}.eventTitleStep.categoryParty`,
+		defaultMessage: '🎉 Party',
+	},
+	categoryFood: {
+		id: `${scope}.eventTitleStep.categoryFood`,
+		defaultMessage: '🍕 Food',
+	},
+	categoryDrinks: {
+		id: `${scope}.eventTitleStep.categoryDrinks`,
+		defaultMessage: '🍻 Drinks',
+	},
+	categoryOutdoor: {
+		id: `${scope}.eventTitleStep.categoryOutdoor`,
+		defaultMessage: '🏖️ Outdoor',
+	},
+	categoryMusic: {
+		id: `${scope}.eventTitleStep.categoryMusic`,
+		defaultMessage: '🎵 Music',
+	},
+	categoryChill: {
+		id: `${scope}.eventTitleStep.categoryChill`,
+		defaultMessage: '☕ Chill',
+	},
+	categoryGaming: {
+		id: `${scope}.eventTitleStep.categoryGaming`,
+		defaultMessage: '🎮 Gaming',
+	},
+	categoryTravel: {
+		id: `${scope}.eventTitleStep.categoryTravel`,
+		defaultMessage: '✈️ Travel',
+	},
+	eventTypeDisclaimer: {
+		id: '${scope}.eventTitleStep.eventTypeDisclaimer',
+		defaultMessage: "Not sure? We'll figure it out later",
+	},
 });
 
 // Event Date Step Messages
