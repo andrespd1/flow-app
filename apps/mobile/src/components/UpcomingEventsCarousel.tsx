@@ -30,7 +30,11 @@ const messages = defineMessages({
 	},
 });
 
-const UpcomingEventsCarousel = () => {
+interface UpcomingEventsCarouselProps {
+	onRefresh?: (refreshFn: () => Promise<void>) => void;
+}
+
+const UpcomingEventsCarousel = ({ onRefresh }: UpcomingEventsCarouselProps) => {
 	// State
 	const [events, setEvents] = useState<UpcomingEvent[]>([]);
 	const [loading, setLoading] = useState(true);
@@ -40,26 +44,33 @@ const UpcomingEventsCarousel = () => {
 	// Hooks
 	const { theme } = useTheme();
 
-	// Effects
-	useEffect(() => {
-		const fetchData = async () => {
-			try {
-				setLoading(true);
-				const response = await eventsService.getUpcomingEvents(undefined, 10);
-				if (response.success && response.events) {
-					setEvents(response.events);
-					setNextCursor(response.pagination?.nextCursor);
-				}
-			} catch (error) {
-				console.error('Error fetching upcoming events:', error);
-			} finally {
-				setLoading(false);
+	// Functions
+	const fetchUpcomingEvents = useCallback(async () => {
+		try {
+			setLoading(true);
+			const response = await eventsService.getUpcomingEvents(undefined, 10);
+			if (response.success && response.events) {
+				setEvents(response.events);
+				setNextCursor(response.pagination?.nextCursor);
 			}
-		};
-		fetchData();
+		} catch (error) {
+			console.error('Error fetching upcoming events:', error);
+		} finally {
+			setLoading(false);
+		}
 	}, []);
 
-	// Functions
+	// Effects
+	useEffect(() => {
+		fetchUpcomingEvents();
+	}, [fetchUpcomingEvents]);
+
+	useEffect(() => {
+		if (onRefresh) {
+			onRefresh(fetchUpcomingEvents);
+		}
+	}, [onRefresh, fetchUpcomingEvents]);
+
 	const loadMoreEvents = useCallback(async () => {
 		if (loadingMore || !nextCursor) return;
 

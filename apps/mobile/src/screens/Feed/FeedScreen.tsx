@@ -3,7 +3,7 @@ import FeedItem from '@src/components/FeedItem';
 import UpcomingEventsCarousel from '@src/components/UpcomingEventsCarousel';
 import SkeletonFeedItem from '@src/skeletons/SkeletonFeedItem';
 import { useTheme } from '@src/theme';
-import { useState } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { FlatList } from 'react-native';
 
 const mockedEvents = [
@@ -43,6 +43,25 @@ const FeedScreen = () => {
 	const { theme } = useTheme();
 	const [data, setData] = useState(mockedEvents);
 	const [isLoading, setIsLoading] = useState(true);
+	const [refreshing, setRefreshing] = useState(false);
+	const carouselRefreshRef = useRef<(() => Promise<void>) | null>(null);
+
+	const handleRefresh = useCallback(async () => {
+		setRefreshing(true);
+		try {
+			if (carouselRefreshRef.current) {
+				await carouselRefreshRef.current();
+			}
+		} catch (error) {
+			console.error('Error refreshing feed:', error);
+		} finally {
+			setRefreshing(false);
+		}
+	}, []);
+
+	const handleCarouselRefresh = useCallback((refreshFn: () => Promise<void>) => {
+		carouselRefreshRef.current = refreshFn;
+	}, []);
 
 	// Enhanced empty feed state
 	const renderEmptyFeedState = () => (
@@ -65,12 +84,14 @@ const FeedScreen = () => {
 	return (
 		<Container layout={{ flex: 1 }}>
 			<FlatList
-				ListHeaderComponent={<UpcomingEventsCarousel />}
+				ListHeaderComponent={<UpcomingEventsCarousel onRefresh={handleCarouselRefresh} />}
 				ListEmptyComponent={isLoading ? <SkeletonFeedItem /> : renderEmptyFeedState}
 				data={data}
 				renderItem={(item) => <FeedItem data={item} />}
 				showsVerticalScrollIndicator={false}
-				contentContainerStyle={{ flex: !data?.length ? 1 : undefined }}
+				contentContainerStyle={{ flex: data?.length ? undefined : 1 }}
+				refreshing={refreshing}
+				onRefresh={handleRefresh}
 			/>
 		</Container>
 	);
