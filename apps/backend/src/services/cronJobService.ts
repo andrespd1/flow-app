@@ -14,9 +14,9 @@ export class CronJobService {
 	async initializeCronJobs() {
 		logger.info('Initializing cron jobs');
 
-		// Photo prompt generation job - runs every 2 minutes
+		// Photo prompt generation job - runs every minute
 		const promptGenerationJob = cron.schedule(
-			'*/2 * * * *',
+			'* * * * *',
 			async () => {
 				await this.runPhotoPromptGenerationJob();
 			},
@@ -123,43 +123,33 @@ export class CronJobService {
 		const eventsNeedingPrompts = [];
 
 		for (const event of candidateEvents) {
-			// Convert event start time to the appropriate timezone
-			let eventStartTime: DateTime;
+			// Convert event start time to the appropriate timezone, then to UTC for comparison
+			let eventStartTimeUTC: DateTime;
 
 			if (event.timezone) {
-				// Use the event's timezone
-				eventStartTime = DateTime.fromJSDate(event.startDate, {
+				// Interpret the startDate in the event's timezone, then convert to UTC
+				eventStartTimeUTC = DateTime.fromJSDate(event.startDate, {
 					zone: event.timezone,
-				});
+				}).toUTC();
 			} else {
 				// Fallback: treat as UTC if no timezone specified
-				eventStartTime = DateTime.fromJSDate(event.startDate, { zone: 'UTC' });
+				eventStartTimeUTC = DateTime.fromJSDate(event.startDate, { zone: 'UTC' });
 				logger.debug('Event has no timezone specified, treating as UTC', {
 					eventId: event.id,
 					startDate: event.startDate.toISOString(),
 				});
 			}
 
-			// Check if we're in the window: 3-7 minutes before event start
-			// This means we should generate prompts if current time is between:
-			// - 7 minutes before event start (earliest)
-			// - 3 minutes before event start (latest)
-			const earliestGenerationTime = eventStartTime.minus({ minutes: 7 });
-			const latestGenerationTime = eventStartTime.minus({ minutes: 3 });
+			// Check if the current time (UTC) has reached or passed the event start time (in UTC)
+			const oneMinuteAfterStart = eventStartTimeUTC.plus({ minutes: 1 });
 
-			// Convert to UTC for comparison
-			const earliestUTC = earliestGenerationTime.toUTC();
-			const latestUTC = latestGenerationTime.toUTC();
-
-			if (utcNow >= earliestUTC && utcNow <= latestUTC) {
-				logger.info('Event qualifies for prompt generation', {
+			if (utcNow >= eventStartTimeUTC && utcNow <= oneMinuteAfterStart) {
+				logger.info('Event qualifies for prompt generation and activation', {
 					eventId: event.id,
 					title: event.title,
 					timezone: event.timezone,
-					eventStartTime: eventStartTime.toISO(),
+					eventStartTimeUTC: eventStartTimeUTC.toISO(),
 					utcNow: utcNow.toISO(),
-					earliestGeneration: earliestUTC.toISO(),
-					latestGeneration: latestUTC.toISO(),
 				});
 
 				eventsNeedingPrompts.push({
@@ -182,39 +172,48 @@ export class CronJobService {
 		});
 
 		try {
-			// Step 1: Generate photo prompts
-			const generateResult = await photoPromptsService.generatePhotoPrompts(event.id);
+			// Use a transaction to ensure atomicity:
+			// Event cannot be ACTIVE without prompts, and prompts cannot exist without event being ACTIVE
+			await prisma.$transaction(async (tx) => {
+				// Step 1: Update event status to ACTIVE and mark prompts as generated
+				await tx.event.update({
+					where: { id: event.id },
+					data: {
+						status: 'ACTIVE',
+						promptsGenerated: true,
+					},
+				});
 
-			if (!generateResult.success) {
-				throw new Error(`Failed to generate prompts: ${generateResult.error}`);
-			}
+				logger.info(`Updated event status to ACTIVE: ${event.id}`);
 
-			logger.info(
-				`Generated ${generateResult.perspectives?.length ?? 0} perspectives for event: ${event.id}`,
-			);
+				// Step 2: Generate photo prompts
+				const generateResult = await photoPromptsService.generatePhotoPrompts(event.id);
 
-			// Step 2: Distribute prompts to participants
-			const distributeResult = await photoPromptsService.distributePromptsToParticipants(
-				generateResult.perspectives!,
-				event.id,
-			);
+				if (!generateResult.success) {
+					throw new Error(`Failed to generate prompts: ${generateResult.error}`);
+				}
 
-			if (!distributeResult.success) {
-				throw new Error(`Failed to distribute prompts: ${distributeResult.error}`);
-			}
+				logger.info(
+					`Generated ${generateResult.perspectives?.length ?? 0} perspectives for event: ${event.id}`,
+				);
 
-			logger.info(`Distributed prompts to participants for event: ${event.id}`, {
-				createdPromptsCount: distributeResult.createdPromptsCount,
-				createdNotificationsCount: distributeResult.createdNotificationsCount,
+				// Step 3: Distribute prompts to participants
+				const distributeResult = await photoPromptsService.distributePromptsToParticipants(
+					generateResult.perspectives!,
+					event.id,
+				);
+
+				if (!distributeResult.success) {
+					throw new Error(`Failed to distribute prompts: ${distributeResult.error}`);
+				}
+
+				logger.info(`Distributed prompts to participants for event: ${event.id}`, {
+					createdPromptsCount: distributeResult.createdPromptsCount,
+					createdNotificationsCount: distributeResult.createdNotificationsCount,
+				});
 			});
 
-			// Step 3: Mark event as having prompts generated
-			await prisma.event.update({
-				where: { id: event.id },
-				data: { promptsGenerated: true },
-			});
-
-			logger.info(`Marked event as prompts generated: ${event.id}`);
+			logger.info(`Successfully activated event and generated prompts: ${event.id}`);
 		} catch (error: any) {
 			logger.error('Error in processEventPrompts', {
 				eventId: event.id,
