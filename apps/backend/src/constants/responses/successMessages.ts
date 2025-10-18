@@ -7,4 +7,5 @@ export const SUCCESS_MESSAGES = {
 	PROFILE_UPDATED: 'Profile updated successfully',
 	ACCOUNT_DELETED: 'Account deleted successfully',
 	TERMS_ACCEPTED: 'Terms and conditions accepted successfully',
+	EVENT_COMPLETED: 'Event completed successfully',
 } as const;

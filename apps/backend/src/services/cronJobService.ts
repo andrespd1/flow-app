@@ -38,6 +38,18 @@ export class CronJobService {
 			},
 		);
 
+		// Event completion job - runs every minute
+		const eventCompletionJob = cron.schedule(
+			'* * * * *',
+			async () => {
+				await this.runEventCompletionJob();
+			},
+			{
+				scheduled: true,
+				timezone: 'UTC',
+			},
+		);
+
 		// Token cleanup job - runs daily at 2:00 AM UTC
 		const tokenCleanupJob = cron.schedule(
 			'0 2 * * *',
@@ -52,10 +64,12 @@ export class CronJobService {
 
 		this.jobs.set('photo-prompt-generation', promptGenerationJob);
 		this.jobs.set('notification-sender', notificationSenderJob);
+		this.jobs.set('event-completion', eventCompletionJob);
 		this.jobs.set('token-cleanup', tokenCleanupJob);
 
 		logger.info('Photo prompt generation cron job initialized');
 		logger.info('Notification sender cron job initialized');
+		logger.info('Event completion cron job initialized');
 		logger.info('Token cleanup cron job initialized (daily at 2:00 AM UTC)');
 	}
 
@@ -220,6 +234,113 @@ export class CronJobService {
 				error: error.message,
 			});
 			throw error; // Re-throw to be caught by the caller
+		}
+	}
+
+	private async findEventsToComplete() {
+		const utcNow = DateTime.utc();
+
+		// Get all ACTIVE events that haven't been deleted
+		const candidateEvents = await prisma.event.findMany({
+			where: {
+				status: 'ACTIVE',
+				deletedAtUtc: null,
+			},
+			select: {
+				id: true,
+				title: true,
+				endDate: true,
+				timezone: true,
+			},
+		});
+
+		const eventsToComplete = [];
+
+		for (const event of candidateEvents) {
+			// Convert event end time to UTC for comparison
+			let eventEndTimeUTC: DateTime;
+
+			if (event.timezone) {
+				// Interpret the endDate in the event's timezone, then convert to UTC
+				eventEndTimeUTC = DateTime.fromJSDate(event.endDate, {
+					zone: event.timezone,
+				}).toUTC();
+			} else {
+				// Fallback: treat as UTC if no timezone specified
+				eventEndTimeUTC = DateTime.fromJSDate(event.endDate, { zone: 'UTC' });
+				logger.debug('Event has no timezone specified, treating as UTC', {
+					eventId: event.id,
+					endDate: event.endDate.toISOString(),
+				});
+			}
+
+			// Check if the current time (UTC) has passed the event end time (in UTC)
+			if (utcNow > eventEndTimeUTC) {
+				logger.info('Event qualifies for completion', {
+					eventId: event.id,
+					title: event.title,
+					timezone: event.timezone,
+					eventEndTimeUTC: eventEndTimeUTC.toISO(),
+					utcNow: utcNow.toISO(),
+				});
+
+				eventsToComplete.push({
+					id: event.id,
+					title: event.title,
+					endDate: event.endDate,
+					timezone: event.timezone,
+				});
+			}
+		}
+
+		return eventsToComplete;
+	}
+
+	private async runEventCompletionJob() {
+		logger.debug('Starting event completion job');
+
+		try {
+			const eventsToComplete = await this.findEventsToComplete();
+
+			if (eventsToComplete.length === 0) {
+				logger.debug('No events found needing completion');
+				return;
+			}
+
+			logger.info(`Found ${eventsToComplete.length} events needing completion`);
+
+			let completedCount = 0;
+			let errorCount = 0;
+
+			for (const event of eventsToComplete) {
+				try {
+					await prisma.event.update({
+						where: { id: event.id },
+						data: {
+							status: 'COMPLETED',
+						},
+					});
+
+					completedCount++;
+					logger.info(`Successfully completed event: ${event.id} - ${event.title}`);
+				} catch (error: any) {
+					errorCount++;
+					logger.error('Error completing event', {
+						eventId: event.id,
+						error: error.message,
+					});
+				}
+			}
+
+			logger.info('Event completion job completed', {
+				totalEvents: eventsToComplete.length,
+				completedCount,
+				errorCount,
+			});
+		} catch (error: any) {
+			logger.error('Error in event completion job', {
+				error: error.message,
+			});
 		}
 	}
 
@@ -404,6 +525,11 @@ export class CronJobService {
 	async triggerTokenCleanup() {
 		logger.info('Manually triggering token cleanup job');
 		await this.runTokenCleanupJob();
+	}
+
+	async triggerEventCompletion() {
+		logger.info('Manually triggering event completion job');
+		await this.runEventCompletionJob();
 	}
 }
 
