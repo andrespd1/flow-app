@@ -143,17 +143,17 @@ const UpcomingEventsCarousel = ({ onRefresh }: UpcomingEventsCarouselProps) => {
 	// Data processing
 	const eventDateMap = useMemo(() => {
 		const mapping = new Map<string, EventDateInfo>();
-		events.forEach((event) => {
+		for (const event of events) {
 			const date = new Date(event.startDate);
 			mapping.set(event.id, {
 				day: date.getDate(),
 				month: date.toLocaleString('default', { month: 'short' }).toLocaleUpperCase(),
-				time: `${date.getUTCHours().toString().padStart(2, '0')}:${date
+				time: `${date.getHours().toString().padStart(2, '0')}:${date
 					.getUTCMinutes()
 					.toString()
 					.padStart(2, '0')}`,
 			});
-		});
+		}
 		return mapping;
 	}, [events]);
 
