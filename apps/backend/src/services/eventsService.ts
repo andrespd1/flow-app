@@ -505,7 +505,7 @@ export class EventsService {
 			const eventMap = new Map();
 
 			// Add invited events
-			invitations.forEach((invitation) => {
+			for (const invitation of invitations) {
 				eventMap.set(invitation.event.id, {
 					id: invitation.event.id,
 					title: invitation.event.title,
@@ -516,10 +516,10 @@ export class EventsService {
 					attendeesCount: invitation.event._count.invitations + 1, // +1 for the creator/host
 					isAccepted: invitation.status === InvitationStatus.ACCEPTED,
 				});
-			});
+			}
 
 			// Add created events (only if not already in map from invitation)
-			createdEvents.forEach((event) => {
+			for (const event of createdEvents) {
 				if (!eventMap.has(event.id)) {
 					eventMap.set(event.id, {
 						id: event.id,
@@ -532,7 +532,7 @@ export class EventsService {
 						isAccepted: true, // Creator is always "accepted"
 					});
 				}
-			});
+			}
 
 			// Convert to array and sort by startDate
 			const allEvents = Array.from(eventMap.values()).sort((a, b) => {
@@ -559,7 +559,7 @@ export class EventsService {
 			// Generate next cursor
 			let nextCursor: string | undefined;
 			if (hasNext && events.length > 0) {
-				const lastEvent = events[events.length - 1];
+				const lastEvent = events.at(-1);
 				nextCursor = encodeCursor(lastEvent.id);
 			}
 
@@ -1213,7 +1213,15 @@ export class EventsService {
 			const isCreator = event.creatorId === userId;
 			let invitationId: string | null = null;
 
-			if (!isCreator) {
+			if (isCreator) {
+				// For creators, invitationId remains null
+				logger.info('Creator removing their own participation', {
+					eventId,
+					userId,
+					isCreator: true,
+					eventTitle: event.title,
+				});
+			} else {
 				// For participants, find their invitation
 				const invitation = await prisma.invitation.findFirst({
 					where: {
@@ -1241,14 +1249,6 @@ export class EventsService {
 					eventId,
 					userId,
 					invitationId,
-					eventTitle: event.title,
-				});
-			} else {
-				// For creators, invitationId remains null
-				logger.info('Creator removing their own participation', {
-					eventId,
-					userId,
-					isCreator: true,
 					eventTitle: event.title,
 				});
 			}
@@ -1526,8 +1526,8 @@ export class EventsService {
 		existingEventData: any,
 		areBothDatesUpdated: boolean,
 	) {
-		if (isNaN(newStartDate.getTime())) {
-			throw new Error(VALIDATION_ERRORS.INVALID_START_DATE_FORMAT);
+		if (Number.isNaN(newStartDate.getTime())) {
+			throw new TypeError(VALIDATION_ERRORS.INVALID_START_DATE_FORMAT);
 		}
 		if (newStartDate < getUtcNow()) {
 			throw new Error(EVENT_ERRORS.START_DATE_FUTURE);
@@ -1539,8 +1539,8 @@ export class EventsService {
 	}
 
 	private validateEndDateToUpdateEvent(newEndDate: Date, existingEventData: any, startDate: Date) {
-		if (isNaN(newEndDate.getTime())) {
-			throw new Error(VALIDATION_ERRORS.INVALID_END_DATE_FORMAT);
+		if (Number.isNaN(newEndDate.getTime())) {
+			throw new TypeError(VALIDATION_ERRORS.INVALID_END_DATE_FORMAT);
 		}
 		if (newEndDate <= startDate) {
 			throw new Error(EVENT_ERRORS.END_DATE_AFTER_START);
