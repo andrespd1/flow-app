@@ -34,3 +34,8 @@ export enum OTPChannel {
 	CALL = 'call',
 	WHATSAPP = 'whatsapp',
 }
+
+export enum Locale {
+	EN = 'en',
+	ES = 'es',
+}
