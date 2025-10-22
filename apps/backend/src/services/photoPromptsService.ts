@@ -1,48 +1,35 @@
-import { openai } from '@config/openai';
 import logger from '@config/logger';
-import yaml from 'js-yaml';
 import { DateTime } from 'luxon';
-import { objectCamelToSnakeCase, shuffleArray } from '@utilities';
+import { createInTimezone, getUtcNow, shuffleArray } from '@utilities';
 import { prisma } from '@config/db-client';
-import {
-	EVENT_ERRORS,
-	OPERATION_ERRORS,
-	PROMPT_ERRORS,
-} from '@constants/messages';
+import { EVENT_ERRORS, OPERATION_ERRORS, PROMPT_ERRORS } from '@constants/messages';
 import type {
-	GeneratePromptsResponse,
-	DistributePromptsResponse,
+	GenerateAndDistributePromptsResponse,
 	GetEventPhotoPromptsResponse,
 } from '@flow/shared/responses';
-import type { Perspective } from '@flow/shared/entities';
 import type {
+	PhotoPromptDistributionResponse,
+	PhotoPromptGenerationResponse,
+	PhotoPrompt as GeneratedPhotoPrompt,
 	EventParticipant,
-	PromptDistribution,
 } from '@app-types/promptDistribution';
+import { openaiService } from './openaiService';
+import { Locale } from '@flow/shared/enums';
+import { Prisma } from '@prisma/client';
 
 export class PhotoPromptsService {
-	private static readonly PROMPT_ID =
-		'pmpt_685f7de943cc81968b732795ca0a144c00e0e74c873fb764';
-
-	async generatePhotoPrompts(
-		eventId: string,
-	): Promise<GeneratePromptsResponse> {
+	/**
+	 * Main orchestration method: Generates and distributes photo prompts using two-step OpenAI process
+	 * Implements state machine with retry logic and cost optimization
+	 */
+	async generateAndDistributePhotoPrompts(eventId: string): Promise<GenerateAndDistributePromptsResponse> {
 		try {
-			// Check if prompts already exist for this event
-			const existingPrompts = await prisma.photoPrompt.findFirst({
+			// Step 0: Get or create state record
+			let state = await prisma.eventPromptGeneration.findUnique({
 				where: { eventId },
-				select: { id: true },
 			});
 
-			if (existingPrompts) {
-				logger.warn('Prompts already exist for event', { eventId });
-				return {
-					success: false,
-					error: PROMPT_ERRORS.ALREADY_GENERATED,
-				};
-			}
-
-			// Fetch event with all required data
+			// Fetch event data (needed for all steps)
 			const event = await prisma.event.findUnique({
 				where: { id: eventId },
 				include: {
@@ -69,101 +56,175 @@ export class PhotoPromptsService {
 				};
 			}
 
-			// Calculate duration in hours
-			const startDate = new Date(event.startDate);
-			const endDate = event.endDate
-				? new Date(event.endDate)
-				: new Date(startDate.getTime() + 3 * 60 * 60 * 1000); // Default 3 hours if no end date
-			const durationHours = Math.round(
-				(endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60),
-			);
+			// Determine locale
+			const locale = this.getUserLocale(event);
 
-			// Get participant count (accepted invitations + creator/host)
-			const participantCount = event.invitations.length + 1;
-
-			// Build variables object
-			const variables = {
-				title: event.title,
-				eventType: event.eventType,
-				location: event.locationName ?? 'Unknown location',
-				startDate: event.startDate.toISOString(),
-				endDate: endDate.toISOString(),
-				duration: durationHours.toString(),
-				description: event.description ?? '',
-				language: event.creator.language ?? 'en-US',
-				country: event.country ?? 'Unknown',
-				participantCount: participantCount.toString(),
-			};
-
-			logger.info('Generating photo prompts with OpenAI', {
-				promptId: PhotoPromptsService.PROMPT_ID,
-				eventId,
-				title: variables.title,
-				eventType: variables.eventType,
-				participantCount: variables.participantCount,
-			});
-
-			// Convert camelCase variables to snake_case for OpenAI prompt
-			const snakeCaseVariables = objectCamelToSnakeCase(variables);
-
-			const response = await openai.responses.create({
-				prompt: {
-					id: PhotoPromptsService.PROMPT_ID,
-					variables: snakeCaseVariables,
+			// Create state record if doesn't exist
+			state ??= await prisma.eventPromptGeneration.create({
+				data: {
+					eventId,
+					status: 'DISTRIBUTION_PENDING',
+					locale,
+					attemptCount: 0,
 				},
 			});
 
-			const responseContent = response?.output_text;
-
-			if (!responseContent) {
-				throw new Error('No response from OpenAI');
+			// Check if already completed
+			if (state.status === 'SUCCESS') {
+				logger.warn('Prompts already generated for this event', {
+					eventId,
+				});
+				return {
+					success: false,
+					error: PROMPT_ERRORS.ALREADY_GENERATED,
+				};
 			}
 
-			logger.info('Received response from OpenAI', {
-				responseLength: responseContent.length,
-			});
+			// Calculate duration in hours
+			const startDate = createInTimezone(event.startDate.toISOString(), event.timezone);
+			const endDate = createInTimezone(event.endDate.toISOString(), event.timezone);
+			const durationHours = Math.round((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60));
 
-			// Parse YAML response
-			const parsedData = yaml.load(responseContent) as {
-				perspectives: Perspective[];
-			};
+			// Get participant count
+			const participantCount = event.invitations.length + 1;
 
-			if (
-				!parsedData?.perspectives ||
-				!Array.isArray(parsedData.perspectives)
-			) {
-				throw new Error('Invalid YAML structure from OpenAI response');
+			// Step 1: Distribution (skip if already completed)
+			let distributionData: PhotoPromptDistributionResponse;
+			if (state.status === 'DISTRIBUTION_PENDING') {
+				logger.info('Executing distribution step', { eventId });
+
+				distributionData = await this.executeDistributionStep(eventId, {
+					title: event.title,
+					eventType: event.eventType,
+					participantCount,
+					startDate: event.startDate,
+					endDate: event.endDate,
+					duration: durationHours,
+					description: event.description,
+				});
+
+				// Save distribution response
+				state = await prisma.eventPromptGeneration.update({
+					where: { eventId },
+					data: {
+						status: 'DISTRIBUTION_COMPLETE',
+						distributionResponse: distributionData as any,
+						attemptCount: { increment: 1 },
+						lastAttemptAtUtc: getUtcNow(),
+					},
+				});
+
+				logger.info('Distribution step completed and cached', {
+					eventId,
+					totalPrompts: distributionData.totalPrompts,
+				});
+			} else {
+				logger.info('Distribution already completed, reusing cached response', {
+					eventId,
+				});
+				distributionData = state.distributionResponse as any as PhotoPromptDistributionResponse;
 			}
 
-			logger.info('Successfully parsed YAML response', {
-				perspectivesCount: parsedData.perspectives.length,
-				totalPrompts: parsedData.perspectives.reduce(
-					(acc, p) => acc + p.prompts.length,
-					0,
-				),
+			// Step 2: Generation (skip if already completed)
+			let generationData: PhotoPromptGenerationResponse;
+			if (state.status === 'DISTRIBUTION_COMPLETE') {
+				logger.info('Executing generation step', { eventId });
+
+				const assignmentsJson = JSON.stringify(distributionData.assignments);
+
+				generationData = await this.executeGenerationStep(
+					eventId,
+					{
+						title: event.title,
+						eventType: event.eventType,
+						duration: durationHours,
+						participantCount,
+						locationName: event.locationName,
+						assignmentsJson,
+						description: event.description,
+					},
+					locale,
+				);
+
+				// Save generation response
+				await prisma.eventPromptGeneration.update({
+					where: { eventId },
+					data: {
+						status: 'GENERATION_COMPLETE',
+						generationResponse: generationData as any,
+						attemptCount: { increment: 1 },
+						lastAttemptAtUtc: getUtcNow(),
+					},
+				});
+
+				logger.info('Generation step completed and cached', {
+					eventId,
+					promptsCount: generationData.prompts.length,
+				});
+			} else {
+				logger.info('Generation already completed, reusing cached response', {
+					eventId,
+				});
+				generationData = state.generationResponse as any as PhotoPromptGenerationResponse;
+			}
+
+			// Step 3: Save to database (within transaction)
+			const { createdPrompts, createdNotifications } = await prisma.$transaction(async (tx) => {
+				// Get user placeholder mapping
+				const userMapping = await this.getUserPlaceholderMapping(eventId);
+
+				// Save prompts and notifications
+				const result = await this.savePromptsAndNotifications(
+					generationData.prompts,
+					eventId,
+					event.title,
+					event.timezone,
+					userMapping,
+					tx,
+				);
+
+				// Mark state as SUCCESS
+				await tx.eventPromptGeneration.update({
+					where: { eventId },
+					data: {
+						status: 'SUCCESS',
+					},
+				});
+
+				return result;
 			});
 
-			// Replace user placeholders with actual participant names
-			const userMapping = await this.getUserPlaceholderMapping(eventId);
-			const perspectivesWithReplacedNames = this.replaceUserPlaceholders(
-				parsedData.perspectives,
-				userMapping,
-			);
-
-			logger.info('Replaced user placeholders in prompts', {
+			logger.info('All prompts and notifications saved successfully', {
 				eventId,
-				perspectivesCount: perspectivesWithReplacedNames.length,
-				userMappingSize: userMapping.size,
+				createdPrompts,
+				createdNotifications,
 			});
 
 			return {
 				success: true,
-				perspectives: perspectivesWithReplacedNames,
+				createdPromptsCount: createdPrompts,
+				createdNotificationsCount: createdNotifications,
 			};
 		} catch (error: any) {
-			logger.error('Error generating photo prompts', {
+			// Save error state
+			await prisma.eventPromptGeneration
+				.update({
+					where: { eventId },
+					data: {
+						status: 'FAILED',
+						lastError: error.message,
+						lastAttemptAtUtc: getUtcNow(),
+					},
+				})
+				.catch((err: any) => {
+					logger.error('Failed to save error state', {
+						eventId,
+						error: err.message,
+					});
+				});
+
+			logger.error('Error generating and distributing photo prompts', {
 				error: error.message,
-				promptId: PhotoPromptsService.PROMPT_ID,
 				eventId,
 			});
 
@@ -174,96 +235,220 @@ export class PhotoPromptsService {
 		}
 	}
 
-	async distributePromptsToParticipants(
-		perspectives: Perspective[],
+	/**
+	 * Execute Step 1: Distribution
+	 */
+	private async executeDistributionStep(
 		eventId: string,
-	): Promise<DistributePromptsResponse> {
+		variables: {
+			title: string;
+			eventType: string;
+			participantCount: number;
+			startDate: Date;
+			endDate: Date;
+			duration: number;
+			description?: string | null;
+		},
+	): Promise<PhotoPromptDistributionResponse> {
 		try {
-			logger.info('Starting prompt distribution', {
-				eventId,
-				perspectivesCount: perspectives.length,
-				totalPrompts: perspectives.reduce(
-					(acc, p) => acc + p.prompts.length,
-					0,
-				),
+			const result = await openaiService.photoPromptDistribution({
+				title: variables.title,
+				eventType: variables.eventType,
+				participantCount: variables.participantCount,
+				startDate: variables.startDate,
+				endDate: variables.endDate,
+				duration: variables.duration,
+				description: variables.description ?? undefined,
 			});
 
-			const participants = await this.getEventParticipants(eventId);
-			if (participants.length === 0) {
-				return {
-					success: false,
-					createdPromptsCount: 0,
-					createdNotificationsCount: 0,
-					error: PROMPT_ERRORS.NO_PARTICIPANTS,
-				};
+			// Validate response
+			if (!result.assignments || result.assignments.length === 0) {
+				throw new Error('Invalid distribution response - no assignments');
 			}
 
-			const distributions = this.distributePerspectivesToParticipants(
-				perspectives,
-				participants,
-			);
-
-			const event = await prisma.event.findUnique({
-				where: { id: eventId },
-				select: {
-					title: true,
-					startDate: true,
-					endDate: true,
-					timezone: true,
-				},
-			});
-
-			if (!event) {
-				logger.warn('Prompt distribution attempted for non-existent event', {
-					eventId,
-				});
-				return {
-					success: false,
-					createdPromptsCount: 0,
-					createdNotificationsCount: 0,
-					error: EVENT_ERRORS.NOT_FOUND,
-				};
-			}
-
-			const { createdPrompts, createdNotifications } =
-				await this.savePromptsAndCreateNotifications(
-					distributions,
-					eventId,
-					event.title,
-					event.timezone,
-				);
-
-			logger.info('Prompt distribution completed successfully', {
-				eventId,
-				participantsCount: participants.length,
-				createdPromptsCount: createdPrompts,
-				createdNotificationsCount: createdNotifications,
-			});
-
-			return {
-				success: true,
-				createdPromptsCount: createdPrompts,
-				createdNotificationsCount: createdNotifications,
-			};
+			return result;
 		} catch (error: any) {
-			logger.error('Error distributing prompts', {
-				error: error.message,
+			logger.error('Error in distribution step', {
 				eventId,
-				perspectivesCount: perspectives.length,
+				error: error.message,
 			});
-
-			return {
-				success: false,
-				createdPromptsCount: 0,
-				createdNotificationsCount: 0,
-				error: error.message ?? 'Failed to distribute prompts',
-			};
+			throw error;
 		}
 	}
 
-	private async getEventParticipants(
+	/**
+	 * Execute Step 2: Generation
+	 */
+	private async executeGenerationStep(
 		eventId: string,
-	): Promise<EventParticipant[]> {
+		variables: {
+			title: string;
+			eventType: string;
+			duration: number;
+			participantCount: number;
+			locationName: string;
+			assignmentsJson: string;
+			description?: string | null;
+		},
+		locale: Locale,
+	): Promise<PhotoPromptGenerationResponse> {
+		try {
+			const result = await openaiService.photoPromptGeneration(locale, {
+				title: variables.title,
+				eventType: variables.eventType,
+				duration: variables.duration,
+				participantCount: variables.participantCount,
+				locationName: variables.locationName,
+				assignmentsJson: variables.assignmentsJson,
+				description: variables.description ?? undefined,
+			});
+
+			// Validate response
+			if (!result.prompts || result.prompts.length === 0) {
+				throw new Error('Invalid generation response - no prompts');
+			}
+
+			return result;
+		} catch (error: any) {
+			logger.error('Error in generation step', {
+				eventId,
+				error: error.message,
+			});
+			throw error;
+		}
+	}
+
+	/**
+	 * Determine user locale based on creator's language preference
+	 */
+	private getUserLocale(event: any): Locale {
+		const creatorLanguage = event.creator?.language?.toLowerCase();
+
+		if (creatorLanguage === 'es' || creatorLanguage === 'spanish') {
+			return Locale.ES;
+		}
+
+		return Locale.EN; // Default to English
+	}
+
+	/**
+	 * Resolve user IDs from placeholder strings
+	 */
+	private resolveUserIdsFromPlaceholders(
+		placeholders: string[],
+		userMapping: Map<string, { id: string; name: string }>,
+	): string[] {
+		const userIds: string[] = [];
+
+		for (const placeholder of placeholders) {
+			const user = userMapping.get(placeholder);
+			if (user) {
+				userIds.push(user.id);
+			} else {
+				logger.warn('Unresolved placeholder', { placeholder });
+			}
+		}
+
+		return userIds;
+	}
+
+	/**
+	 * Save prompts and notifications to database
+	 */
+	private async savePromptsAndNotifications(
+		prompts: GeneratedPhotoPrompt[],
+		eventId: string,
+		eventTitle: string,
+		timezone: string,
+		userMapping: Map<string, { id: string; name: string }>,
+		tx: Prisma.TransactionClient,
+	): Promise<{ createdPrompts: number; createdNotifications: number }> {
+		let createdPromptsCount = 0;
+		let createdNotificationsCount = 0;
+
+		for (const promptData of prompts) {
+			// Resolve user IDs from placeholders
+			const userIds = this.resolveUserIdsFromPlaceholders(promptData.assignedTo, userMapping);
+
+			if (userIds.length === 0) {
+				logger.warn('No users resolved for prompt', {
+					perspective: promptData.perspective,
+					placeholders: promptData.assignedTo,
+				});
+				continue;
+			}
+
+			// Replace placeholders in prompt text
+			const finalPromptText = this.replacePlaceholders(promptData.prompt, userMapping);
+
+			// Determine if shared (multiple users assigned)
+			const isShared = userIds.length > 1;
+
+			// Save prompt for each assigned user
+			for (const userId of userIds) {
+				try {
+					const scheduledAt = new Date(promptData.timestamp);
+
+					// Convert to UTC for notification scheduling
+					const scheduledForUtc = DateTime.fromJSDate(scheduledAt, { zone: timezone }).toUTC().toJSDate();
+
+					// Determine sharedWith (all other users except current)
+					const sharedWith = isShared ? userIds.filter((id) => id !== userId) : [];
+
+					const savedPrompt = await tx.photoPrompt.create({
+						data: {
+							eventId,
+							userId,
+							perspective: promptData.perspective,
+							description: finalPromptText,
+							scheduledAt,
+							timezone,
+							isShared,
+							sharedWith,
+							isDualCamera: true,
+						},
+					});
+
+					createdPromptsCount++;
+
+					await tx.notification.create({
+						data: {
+							userId,
+							eventId,
+							type: 'PHOTO_PROMPT',
+							title: `📸 Photo Prompt for ${eventTitle}`,
+							body: `Time for a photo: ${finalPromptText}`,
+							scheduledForUtc,
+							data: {
+								promptId: savedPrompt.id,
+								perspective: promptData.perspective,
+							},
+						},
+					});
+
+					createdNotificationsCount++;
+				} catch (error: any) {
+					logger.error('Error saving prompt or creating notification', {
+						error: error.message,
+						eventId,
+						userId,
+						perspective: promptData.perspective,
+						promptText: promptData.prompt.substring(0, 50),
+					});
+				}
+			}
+		}
+
+		return {
+			createdPrompts: createdPromptsCount,
+			createdNotifications: createdNotificationsCount,
+		};
+	}
+
+	/**
+	 * Get event participants and create placeholder mapping
+	 */
+	private async getEventParticipants(eventId: string): Promise<EventParticipant[]> {
 		try {
 			const event = await prisma.event.findUnique({
 				where: { id: eventId },
@@ -297,13 +482,15 @@ export class PhotoPromptsService {
 
 			const participants: EventParticipant[] = [];
 
+			// Add creator
 			participants.push({
 				id: event.creator.id,
 				name: event.creator.name,
 				isCreator: true,
 			});
 
-			event.invitations.forEach((invitation) => {
+			// Add invited users (excluding creator if they somehow got invited)
+			for (const invitation of event.invitations) {
 				if (invitation.invitedUser.id !== event.creator.id) {
 					participants.push({
 						id: invitation.invitedUser.id,
@@ -311,7 +498,7 @@ export class PhotoPromptsService {
 						isCreator: false,
 					});
 				}
-			});
+			}
 
 			logger.info('Retrieved event participants', {
 				eventId,
@@ -329,172 +516,31 @@ export class PhotoPromptsService {
 		}
 	}
 
-	private distributePerspectivesToParticipants(
-		perspectives: Perspective[],
-		participants: EventParticipant[],
-	): PromptDistribution[] {
-		const distributions: PromptDistribution[] = [];
-
-		const hostPerspective = perspectives.find(
-			(p) => p.name.toUpperCase() === 'HOST',
-		);
-		const creator = participants.find((p) => p.isCreator);
-		const otherParticipants = participants.filter((p) => !p.isCreator);
-		const otherPerspectives = perspectives.filter(
-			(p) => p.name.toUpperCase() !== 'HOST',
-		);
-
-		if (hostPerspective && creator) {
-			distributions.push({
-				userId: creator.id,
-				perspective: hostPerspective.name,
-				prompts: hostPerspective.prompts,
-			});
-
-			logger.info('Assigned HOST perspective to creator', {
-				creatorId: creator.id,
-				creatorName: creator.name,
-				promptsCount: hostPerspective.prompts.length,
-			});
-		}
-
-		if (otherParticipants.length > 0 && otherPerspectives.length > 0) {
-			const shuffledParticipants = shuffleArray(otherParticipants);
-
-			otherPerspectives.forEach((perspective, perspectiveIndex) => {
-				const participantIndex = perspectiveIndex % shuffledParticipants.length;
-				const participant = shuffledParticipants[participantIndex];
-
-				distributions.push({
-					userId: participant.id,
-					perspective: perspective.name,
-					prompts: perspective.prompts,
-				});
-
-				logger.info('Assigned perspective to participant', {
-					participantId: participant.id,
-					participantName: participant.name,
-					perspective: perspective.name,
-					promptsCount: perspective.prompts.length,
-				});
-			});
-		}
-
-		if (
-			otherParticipants.length === 0 &&
-			otherPerspectives.length > 0 &&
-			creator
-		) {
-			otherPerspectives.forEach((perspective) => {
-				distributions.push({
-					userId: creator.id,
-					perspective: perspective.name,
-					prompts: perspective.prompts,
-				});
-
-				logger.info(
-					'Assigned additional perspective to creator (no other participants)',
-					{
-						creatorId: creator.id,
-						perspective: perspective.name,
-						promptsCount: perspective.prompts.length,
-					},
-				);
-			});
-		}
-
-		logger.info('Perspective distribution completed', {
-			totalDistributions: distributions.length,
-			participantsCount: participants.length,
-			perspectivesCount: perspectives.length,
-		});
-
-		return distributions;
-	}
-
-	private async savePromptsAndCreateNotifications(
-		distributions: PromptDistribution[],
-		eventId: string,
-		eventTitle: string,
-		timezone: string,
-	): Promise<{ createdPrompts: number; createdNotifications: number }> {
-		let createdPromptsCount = 0;
-		let createdNotificationsCount = 0;
-
-		for (const distribution of distributions) {
-			for (const prompt of distribution.prompts) {
-				const scheduledAt = new Date(prompt.timestamp);
-
-				// Convert scheduledAt to UTC for notification
-				const scheduledForUtc =
-					timezone === 'UTC'
-						? scheduledAt
-						: DateTime.fromJSDate(scheduledAt, { zone: timezone })
-								.toUTC()
-								.toJSDate();
-
-				try {
-					const savedPrompt = await prisma.photoPrompt.create({
-						data: {
-							eventId,
-							userId: distribution.userId,
-							perspective: distribution.perspective,
-							description: prompt.prompt,
-							scheduledAt,
-							timezone,
-							isShared: false,
-							sharedWith: [],
-						},
-					});
-
-					createdPromptsCount++;
-
-					await prisma.notification.create({
-						data: {
-							userId: distribution.userId,
-							eventId: eventId,
-							type: 'PHOTO_PROMPT',
-							title: `📸 Photo Prompt for ${eventTitle}`,
-							body: `Time for a photo: ${prompt.prompt}`,
-							scheduledForUtc: scheduledForUtc,
-							data: {
-								promptId: savedPrompt.id,
-								perspective: distribution.perspective,
-							},
-						},
-					});
-
-					createdNotificationsCount++;
-				} catch (error: any) {
-					logger.error('Error saving prompt or creating notification', {
-						error: error.message,
-						eventId,
-						userId: distribution.userId,
-						perspective: distribution.perspective,
-						promptText: prompt.prompt.substring(0, 50),
-					});
-				}
-			}
-		}
-
-		return {
-			createdPrompts: createdPromptsCount,
-			createdNotifications: createdNotificationsCount,
-		};
-	}
-
+	/**
+	 * Create mapping from placeholders to user data
+	 */
 	private async getUserPlaceholderMapping(
 		eventId: string,
-	): Promise<Map<string, string>> {
+	): Promise<Map<string, { id: string; name: string }>> {
 		const participants = await this.getEventParticipants(eventId);
-		const mapping = new Map<string, string>();
+		const mapping = new Map<string, { id: string; name: string }>();
 
-		// Shuffle participants to ensure random assignment
+		// Shuffle participants for random assignment
 		const shuffledParticipants = shuffleArray([...participants]);
 
-		shuffledParticipants.forEach((participant, index) => {
-			mapping.set(`user_${index + 1}`, participant.name);
-		});
+		// Map host
+		const creator = shuffledParticipants.find((p) => p.isCreator);
+		if (creator) {
+			mapping.set('host', { id: creator.id, name: creator.name });
+		}
+
+		// Map user_N placeholders
+		for (const [index, participant] of shuffledParticipants.entries()) {
+			mapping.set(`user_${index + 1}`, {
+				id: participant.id,
+				name: participant.name,
+			});
+		}
 
 		logger.info('Created user placeholder mapping', {
 			eventId,
@@ -505,42 +551,29 @@ export class PhotoPromptsService {
 		return mapping;
 	}
 
-	private replaceUserPlaceholders(
-		perspectives: Perspective[],
-		userMapping: Map<string, string>,
-	): Perspective[] {
-		return perspectives.map((perspective) => ({
-			...perspective,
-			prompts: perspective.prompts.map((prompt) => ({
-				...prompt,
-				prompt: this.replacePlaceholders(prompt.prompt, userMapping),
-			})),
-		}));
-	}
-
-	private replacePlaceholders(
-		text: string,
-		userMapping: Map<string, string>,
-	): string {
+	/**
+	 * Replace user placeholders in text with actual names
+	 */
+	private replacePlaceholders(text: string, userMapping: Map<string, { id: string; name: string }>): string {
 		let result = text;
 
-		// Replace all user_ placeholders with actual names
-		userMapping.forEach((name, placeholder) => {
+		// Replace all user_ placeholders and host with actual names
+		for (const [placeholder, user] of userMapping.entries()) {
 			const regex = new RegExp(`\\b${placeholder}\\b`, 'g');
-			result = result.replace(regex, name);
-		});
+			result = result.replace(regex, user.name);
+		}
 
 		return result;
 	}
 
-	async getEventPhotoPromptsForUser(
-		eventId: string,
-		userId: string,
-	): Promise<GetEventPhotoPromptsResponse> {
+	/**
+	 * Get photo prompts for a specific user and event
+	 */
+	async getEventPhotoPromptsForUser(eventId: string, userId: string): Promise<GetEventPhotoPromptsResponse> {
 		try {
 			logger.info('Getting photo prompts for user', { eventId, userId });
 
-			// Verify user has access to this event (either creator or invited)
+			// Verify user has access to this event
 			const event = await prisma.event.findUnique({
 				where: { id: eventId },
 				select: {
@@ -567,21 +600,17 @@ export class PhotoPromptsService {
 				};
 			}
 
-			// Check if user has access (is creator or has accepted invitation)
-			const hasAccess =
-				event.creatorId === userId || event.invitations.length > 0;
+			// Check if user has access
+			const hasAccess = event.creatorId === userId || event.invitations.length > 0;
 			if (!hasAccess) {
-				logger.warn(
-					'User attempted to access photo prompts without permission',
-					{ eventId, userId },
-				);
+				logger.warn('User attempted to access photo prompts without permission', { eventId, userId });
 				return {
 					success: false,
 					error: PROMPT_ERRORS.NOT_AUTHORIZED_TO_VIEW,
 				};
 			}
 
-			// Get all photo prompts for this user and event (excluding deleted ones)
+			// Get all photo prompts for this user and event
 			const photoPrompts = await prisma.photoPrompt.findMany({
 				where: {
 					eventId,

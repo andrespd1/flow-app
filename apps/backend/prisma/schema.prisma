@@ -71,13 +71,14 @@ model Event {
   updatedAtUtc     DateTime        @updatedAt @map("updated_at_utc")
 
   // Relations
-  creator       User               @relation("EventCreator", fields: [creatorId], references: [id], onDelete: Cascade)
-  invitations   Invitation[]
-  photoPrompts  PhotoPrompt[]
-  eventPhotos   EventPhoto[]
-  notifications Notification[]
-  weatherCache  WeatherCache[]
-  userRemovals  UserEventRemoval[]
+  creator          User                   @relation("EventCreator", fields: [creatorId], references: [id], onDelete: Cascade)
+  invitations      Invitation[]
+  photoPrompts     PhotoPrompt[]
+  eventPhotos      EventPhoto[]
+  notifications    Notification[]
+  weatherCache     WeatherCache[]
+  userRemovals     UserEventRemoval[]
+  promptGeneration EventPromptGeneration?
 
   @@map("events")
 }
@@ -248,6 +249,26 @@ model NotificationSetting {
   @@map("notification_settings")
 }
 
+model EventPromptGeneration {
+  id                   String                 @id @default(cuid())
+  eventId              String                 @unique @map("event_id")
+  status               PromptGenerationStatus
+  locale               String // 'en' | 'es'
+  distributionResponse Json?                  @map("distribution_response")
+  generationResponse   Json?                  @map("generation_response")
+  attemptCount         Int                    @default(0) @map("attempt_count")
+  lastAttemptAtUtc     DateTime?              @map("last_attempt_at")
+  lastError            String?                @map("last_error")
+  createdAtUtc         DateTime               @default(now()) @map("created_at")
+  updatedAtUtc         DateTime               @updatedAt @map("updated_at")
+
+  // Relations
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+  @@map("event_prompt_generations")
+}
+
 // Enums
 enum EventVisibility {
   PRIVATE
@@ -288,4 +309,14 @@ enum TokenPlatform {
   ANDROID
 
   @@map("token_platform")
+}
+
+enum PromptGenerationStatus {
+  DISTRIBUTION_PENDING
+  DISTRIBUTION_COMPLETE
+  GENERATION_COMPLETE
+  SUCCESS
+  FAILED
+
+  @@map("prompt_generation_status")
 }

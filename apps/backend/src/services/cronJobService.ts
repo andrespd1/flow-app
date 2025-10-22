@@ -200,30 +200,16 @@ export class CronJobService {
 
 				logger.info(`Updated event status to ACTIVE: ${event.id}`);
 
-				// Step 2: Generate photo prompts
-				const generateResult = await photoPromptsService.generatePhotoPrompts(event.id);
+				// Step 2: Generate and distribute prompts
+				const result = await photoPromptsService.generateAndDistributePhotoPrompts(event.id);
 
-				if (!generateResult.success) {
-					throw new Error(`Failed to generate prompts: ${generateResult.error}`);
+				if (!result.success) {
+					throw new Error(`Failed to generate and distribute prompts: ${result.error}`);
 				}
 
-				logger.info(
-					`Generated ${generateResult.perspectives?.length ?? 0} perspectives for event: ${event.id}`,
-				);
-
-				// Step 3: Distribute prompts to participants
-				const distributeResult = await photoPromptsService.distributePromptsToParticipants(
-					generateResult.perspectives!,
-					event.id,
-				);
-
-				if (!distributeResult.success) {
-					throw new Error(`Failed to distribute prompts: ${distributeResult.error}`);
-				}
-
-				logger.info(`Distributed prompts to participants for event: ${event.id}`, {
-					createdPromptsCount: distributeResult.createdPromptsCount,
-					createdNotificationsCount: distributeResult.createdNotificationsCount,
+				logger.info(`Generated and distributed prompts for event: ${event.id}`, {
+					createdPromptsCount: result.createdPromptsCount,
+					createdNotificationsCount: result.createdNotificationsCount,
 				});
 			});
 
@@ -397,19 +383,19 @@ export class CronJobService {
 
 	stopAllJobs() {
 		logger.info('Stopping all cron jobs');
-		this.jobs.forEach((job, name) => {
+		for (const [name, job] of this.jobs.entries()) {
 			job.stop();
 			logger.info(`Stopped cron job: ${name}`);
-		});
+		}
 		this.jobs.clear();
 	}
 
 	getJobStatus() {
 		const status: Record<string, boolean> = {};
-		this.jobs.forEach((job, name) => {
+		for (const [name] of this.jobs.entries()) {
 			// Check if job is active by checking if it's in the jobs map
 			status[name] = this.jobs.has(name);
-		});
+		}
 		return status;
 	}
 

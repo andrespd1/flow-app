@@ -12,8 +12,13 @@ const router = Router();
  * @swagger
  * /api/photo-prompts/{eventId}/generate:
  *   post:
- *     summary: Generate photo prompts for an event
- *     description: Generate AI-powered photo prompts for all attendees of an event based on event details and user perspectives
+ *     summary: Generate and distribute photo prompts for an event
+ *     description: |
+ *       Generate AI-powered photo prompts for all attendees of an event using a two-step OpenAI process:
+ *       1. Distribution Step - Determines optimal prompt distribution and timing based on event details
+ *       2. Generation Step - Creates locale-specific prompts (English/Spanish) based on user preferences
+ *
+ *       Uses state machine with checkpoint caching to optimize retry costs.
  *     tags: [Photo Prompts]
  *     security:
  *       - bearerAuth: []
@@ -27,7 +32,7 @@ const router = Router();
  *         example: evt_123456
  *     responses:
  *       200:
- *         description: Photo prompts generated successfully
+ *         description: Photo prompts generated and distributed successfully
  *         content:
  *           application/json:
  *             schema:
@@ -36,41 +41,16 @@ const router = Router();
  *                 success:
  *                   type: boolean
  *                   example: true
- *                 prompts:
- *                   type: array
- *                   items:
- *                     type: object
- *                     properties:
- *                       id:
- *                         type: string
- *                         example: prompt_123456
- *                       userId:
- *                         type: string
- *                         example: usr_123456
- *                       perspective:
- *                         type: string
- *                         example: HOST
- *                       promptText:
- *                         type: string
- *                         example: "Capture the moment when everyone is laughing during the toast"
- *                       scheduledAt:
- *                         type: string
- *                         format: date-time
- *                         example: 2024-07-15T19:00:00.000Z
- *                       isDualCamera:
- *                         type: boolean
- *                         example: true
- *                 notifications:
- *                   type: object
- *                   properties:
- *                     created:
- *                       type: integer
- *                       example: 15
- *                     sent:
- *                       type: integer
- *                       example: 12
+ *                 createdPromptsCount:
+ *                   type: integer
+ *                   description: Number of photo prompts created
+ *                   example: 15
+ *                 createdNotificationsCount:
+ *                   type: integer
+ *                   description: Number of notifications created for prompts
+ *                   example: 15
  *       400:
- *         description: Invalid event ID or event not found
+ *         description: Invalid request or business logic error
  *         content:
  *           application/json:
  *             schema:
@@ -87,6 +67,25 @@ const router = Router();
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/Error'
+ *       404:
+ *         description: Event not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       409:
+ *         description: Prompts already generated for this event
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 error:
+ *                   type: string
+ *                   example: "Photo prompts have already been generated for this event"
  */
 router.post(
 	'/:eventId/generate',

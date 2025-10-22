@@ -13,13 +13,3 @@ export interface PhotoPrompt {
 	deletedAtUtc: string | null;
 	createdAtUtc: string;
 }
-
-export interface PromptResponse {
-	timestamp: string;
-	prompt: string;
-}
-
-export interface Perspective {
-	name: string;
-	prompts: PromptResponse[];
-}

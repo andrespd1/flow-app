@@ -31,47 +31,37 @@ export class PhotoPromptsController {
 				return;
 			}
 
-			logger.info('Calling photo prompts service', {
+			logger.info('Generating and distributing photo prompts', {
 				userId: req.user?.userId,
 				eventId,
 			});
 
-			const result = await photoPromptsService.generatePhotoPrompts(eventId);
+			const result = await photoPromptsService.generateAndDistributePhotoPrompts(eventId);
 
 			if (result.success) {
-				logger.info('Photo prompts generated successfully', {
+				logger.info('Photo prompts generated and distributed successfully', {
 					userId: req.user?.userId,
 					eventId,
-					perspectivesCount: result.perspectives?.length,
+					createdPromptsCount: result.createdPromptsCount,
+					createdNotificationsCount: result.createdNotificationsCount,
 				});
-				const response =
-					await photoPromptsService.distributePromptsToParticipants(
-						result?.perspectives ?? [],
-						eventId,
-					);
-				if (response.success) {
-					logger.info('Photo prompts distributed successfully', {
-						userId: req.user?.userId,
-						eventId,
-						createdPromptsCount: response.createdPromptsCount,
-						createdNotificationsCount: response.createdNotificationsCount,
-					});
-					res.status(200).json(response);
-				} else {
-					logger.error('Photo prompts distribution failed', {
-						userId: req.user?.userId,
-						eventId,
-						error: response.error,
-					});
-					res.status(400).json(response);
-				}
+				res.status(200).json(result);
 			} else {
-				logger.error('Photo prompts generation failed', {
+				logger.error('Photo prompts generation and distribution failed', {
 					userId: req.user?.userId,
 					eventId,
 					error: result.error,
 				});
-				res.status(400).json(result);
+
+				// Determine appropriate status code
+				let statusCode = 400;
+				if (result.error?.includes('not found')) {
+					statusCode = 404;
+				} else if (result.error?.includes('already generated')) {
+					statusCode = 409;
+				}
+
+				res.status(statusCode).json(result);
 			}
 		} catch (error: any) {
 			logger.error('Unexpected error in photo prompts controller', {
