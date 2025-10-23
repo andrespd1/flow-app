@@ -13,7 +13,6 @@ import type {
 } from '@flow/shared/responses';
 import type { WeatherData } from '@flow/shared/entities';
 import { weatherService } from './weatherService';
-import { reverseGeocode } from '@config/openweathermap';
 import { openaiService } from './openaiService';
 import { calculatePagination, getUtcNow, convertToUtc, isNullOrUndefined, encodeCursor } from '@utilities';
 import { eventPhotosService } from './eventPhotosService';
@@ -27,9 +26,7 @@ export class EventsService {
 				description,
 				startDate,
 				endDate,
-				locationName,
-				locationLat,
-				locationLng,
+				locationPlace,
 				locationDetails,
 				visibility = EventVisibility.PRIVATE,
 				timezone,
@@ -92,18 +89,11 @@ export class EventsService {
 				};
 			}
 
-			// Validate required fields
-			if (!locationName?.trim()) {
+			// Validate locationPlace object
+			if (!locationPlace?.id || !locationPlace.displayName) {
 				return {
 					success: false,
-					error: EVENT_ERRORS.LOCATION_NAME_REQUIRED,
-				};
-			}
-
-			if (!locationLat || !locationLng) {
-				return {
-					success: false,
-					error: EVENT_ERRORS.LOCATION_COORDINATES_REQUIRED,
+					error: EVENT_ERRORS.LOCATION_PLACE_REQUIRED,
 				};
 			}
 
@@ -132,11 +122,40 @@ export class EventsService {
 			const classifiedEventType =
 				eventType ?? (await openaiService.classifyEvent(title.trim(), startDateObj, description?.trim()));
 
-			// Resolve country from coordinates if available
-			let country: string | null = null;
-			if (locationLat && locationLng) {
-				country = await reverseGeocode(locationLat, locationLng);
-			}
+			// Upsert LocationPlace (insert if new, update if exists)
+			await prisma.locationPlace.upsert({
+				where: { id: locationPlace.id },
+				update: {
+					displayName: locationPlace.displayName,
+					formattedAddress: locationPlace.formattedAddress || null,
+					shortFormattedAddress: locationPlace.shortFormattedAddress || null,
+					latitude: locationPlace.latitude,
+					longitude: locationPlace.longitude,
+					city: locationPlace.city || null,
+					state: locationPlace.state || null,
+					country: locationPlace.country || '',
+					countryCode: locationPlace.countryCode || '',
+					neighborhood: locationPlace.neighborhood || null,
+					placeTypes: locationPlace.placeTypes || [],
+					primaryType: locationPlace.primaryType || null,
+					updatedAtUtc: getUtcNow(),
+				},
+				create: {
+					id: locationPlace.id,
+					displayName: locationPlace.displayName,
+					formattedAddress: locationPlace.formattedAddress || null,
+					shortFormattedAddress: locationPlace.shortFormattedAddress || null,
+					latitude: locationPlace.latitude,
+					longitude: locationPlace.longitude,
+					city: locationPlace.city || null,
+					state: locationPlace.state || null,
+					country: locationPlace.country || '',
+					countryCode: locationPlace.countryCode || '',
+					neighborhood: locationPlace.neighborhood || null,
+					placeTypes: locationPlace.placeTypes || [],
+					primaryType: locationPlace.primaryType || null,
+				},
+			});
 
 			const event = await prisma.event.create({
 				data: {
@@ -144,11 +163,8 @@ export class EventsService {
 					description: description?.trim() ?? null,
 					startDate: startDateObj,
 					endDate: endDateObj,
-					locationName: locationName.trim(),
-					locationLat: locationLat,
-					locationLng: locationLng,
-					locationDetails: locationDetails,
-					country: country!,
+					locationPlaceId: locationPlace.id,
+					locationDetails: locationDetails?.trim() ?? null,
 					eventType: classifiedEventType,
 					visibility,
 					status: EventStatus.UPCOMING,
@@ -156,12 +172,16 @@ export class EventsService {
 					promptsGenerated: false,
 					creatorId: userId,
 				},
+				include: {
+					locationPlace: true,
+				},
 			});
 
 			logger.info('Event created successfully', {
 				eventId: event.id,
 				userId,
 				title: event.title,
+				locationPlaceId: event.locationPlaceId,
 			});
 
 			return {
@@ -172,11 +192,25 @@ export class EventsService {
 					description: event.description,
 					startDate: event.startDate.toISOString(),
 					endDate: event.endDate?.toISOString() ?? null,
-					locationName: event.locationName,
-					locationLat: Number(event.locationLat),
-					locationLng: Number(event.locationLng),
+					locationPlaceId: event.locationPlaceId,
+					locationPlace: {
+						id: event.locationPlace.id,
+						displayName: event.locationPlace.displayName,
+						formattedAddress: event.locationPlace.formattedAddress,
+						shortFormattedAddress: event.locationPlace.shortFormattedAddress,
+						latitude: Number(event.locationPlace.latitude),
+						longitude: Number(event.locationPlace.longitude),
+						city: event.locationPlace.city,
+						state: event.locationPlace.state,
+						country: event.locationPlace.country,
+						countryCode: event.locationPlace.countryCode,
+						neighborhood: event.locationPlace.neighborhood,
+						placeTypes: event.locationPlace.placeTypes,
+						primaryType: event.locationPlace.primaryType,
+						fetchedAtUtc: event.locationPlace.fetchedAtUtc.toISOString(),
+						updatedAtUtc: event.locationPlace.updatedAtUtc.toISOString(),
+					},
 					locationDetails: event.locationDetails,
-					country: event.country,
 					eventType: event.eventType,
 					visibility: event.visibility as EventVisibility,
 					status: event.status as EventStatus,
@@ -212,6 +246,7 @@ export class EventsService {
 					},
 				},
 				include: {
+					locationPlace: true,
 					creator: {
 						select: {
 							id: true,
@@ -274,12 +309,13 @@ export class EventsService {
 			const daysLeft = Math.ceil(timeDifference / (1000 * 60 * 60 * 24));
 
 			// Fetch weather if event has location and is within 30 days
-			if (daysLeft <= 0 && daysLeft <= 30 && event.locationLat && event.locationLng) {
+			if (daysLeft <= 0 && daysLeft <= 30 && event.locationPlace) {
 				// Only fetch weather if event is within 30 days (weather forecast limit)
 				weather = await weatherService.getWeatherForEvent(
 					eventId,
-					Number(event.locationLat),
-					Number(event.locationLng),
+					event.locationPlaceId,
+					Number(event.locationPlace.latitude),
+					Number(event.locationPlace.longitude),
 					daysLeft,
 					convertToUtc(DateTime.fromJSDate(event.startDate), event.timezone),
 				);
@@ -299,9 +335,11 @@ export class EventsService {
 					description: event.description,
 					startDate: event.startDate.toISOString(),
 					endDate: event.endDate?.toISOString(),
-					locationName: event.locationName,
-					locationLat: Number(event.locationLat),
-					locationLng: Number(event.locationLng),
+					locationPlace: {
+						displayName: event.locationPlace.displayName,
+						latitude: Number(event.locationPlace.latitude),
+						longitude: Number(event.locationPlace.longitude),
+					},
 					locationDetails: event.locationDetails,
 					status: event.status as EventStatus,
 					timezone: event.timezone,
@@ -373,7 +411,11 @@ export class EventsService {
 					title: true,
 					startDate: true,
 					timezone: true,
-					locationName: true,
+					locationPlace: {
+						select: {
+							displayName: true,
+						},
+					},
 					status: true,
 					_count: {
 						select: {
@@ -401,7 +443,9 @@ export class EventsService {
 					title: event.title,
 					startDate: event.startDate.toISOString(),
 					timezone: event.timezone,
-					locationName: event.locationName,
+					locationPlace: {
+						displayName: event.locationPlace.displayName,
+					},
 					status: event.status as EventStatus,
 					photosCount: event._count.eventPhotos,
 					attendeesCount: event._count.invitations + 1, // +1 for the creator/host
@@ -445,7 +489,11 @@ export class EventsService {
 								title: true,
 								startDate: true,
 								timezone: true,
-								locationName: true,
+								locationPlace: {
+									select: {
+										displayName: true,
+									},
+								},
 								eventType: true,
 								creatorId: true,
 								_count: {
@@ -478,7 +526,11 @@ export class EventsService {
 						title: true,
 						startDate: true,
 						timezone: true,
-						locationName: true,
+						locationPlace: {
+							select: {
+								displayName: true,
+							},
+						},
 						eventType: true,
 						creatorId: true,
 						_count: {
@@ -511,7 +563,7 @@ export class EventsService {
 					title: invitation.event.title,
 					startDate: invitation.event.startDate,
 					timezone: invitation.event.timezone,
-					locationName: invitation.event.locationName,
+					locationPlace: invitation.event.locationPlace,
 					eventType: invitation.event.eventType,
 					attendeesCount: invitation.event._count.invitations + 1, // +1 for the creator/host
 					isAccepted: invitation.status === InvitationStatus.ACCEPTED,
@@ -526,7 +578,7 @@ export class EventsService {
 						title: event.title,
 						startDate: event.startDate,
 						timezone: event.timezone,
-						locationName: event.locationName,
+						locationPlace: event.locationPlace,
 						eventType: event.eventType,
 						attendeesCount: event._count.invitations + 1, // +1 for the creator/host
 						isAccepted: true, // Creator is always "accepted"
@@ -570,7 +622,7 @@ export class EventsService {
 					title: event.title,
 					startDate: event.startDate.toISOString(),
 					timezone: event.timezone,
-					locationName: event.locationName,
+					locationPlace: event.locationPlace,
 					eventType: event.eventType,
 					attendeesCount: event.attendeesCount,
 					isAccepted: event.isAccepted,
@@ -690,27 +742,61 @@ export class EventsService {
 			}
 
 			// Location update
-			if (dataToUpdate?.locationName || dataToUpdate?.locationLat || dataToUpdate?.locationLng) {
-				this.validateLocationToUpdate(
-					dataToUpdate?.locationName,
-					dataToUpdate?.locationLat,
-					dataToUpdate?.locationLng,
-					existingEvent,
-				);
-				validFieldsToUpdate.locationName = dataToUpdate?.locationName?.trim();
-				validFieldsToUpdate.locationLat = dataToUpdate?.locationLat;
-				validFieldsToUpdate.locationLng = dataToUpdate?.locationLng;
-				validFieldsToUpdate.country = await reverseGeocode(
-					validFieldsToUpdate.locationLat,
-					validFieldsToUpdate.locationLng,
-				);
-				if (shouldNotify) notificationFields.push('location');
+			if (dataToUpdate?.locationPlace) {
+				// Validate locationPlace object
+				if (!dataToUpdate.locationPlace.id || !dataToUpdate.locationPlace.displayName) {
+					return {
+						success: false,
+						error: EVENT_ERRORS.LOCATION_PLACE_REQUIRED,
+					};
+				}
+
+				// Check if location has actually changed
+				if (dataToUpdate.locationPlace.id !== existingEvent.locationPlaceId) {
+					// Upsert LocationPlace (insert if new, update if exists)
+					await prisma.locationPlace.upsert({
+						where: { id: dataToUpdate.locationPlace.id },
+						update: {
+							displayName: dataToUpdate.locationPlace.displayName,
+							formattedAddress: dataToUpdate.locationPlace.formattedAddress || null,
+							shortFormattedAddress: dataToUpdate.locationPlace.shortFormattedAddress || null,
+							latitude: dataToUpdate.locationPlace.latitude,
+							longitude: dataToUpdate.locationPlace.longitude,
+							city: dataToUpdate.locationPlace.city || null,
+							state: dataToUpdate.locationPlace.state || null,
+							country: dataToUpdate.locationPlace.country || '',
+							countryCode: dataToUpdate.locationPlace.countryCode || '',
+							neighborhood: dataToUpdate.locationPlace.neighborhood || null,
+							placeTypes: dataToUpdate.locationPlace.placeTypes || [],
+							primaryType: dataToUpdate.locationPlace.primaryType || null,
+							updatedAtUtc: getUtcNow(),
+						},
+						create: {
+							id: dataToUpdate.locationPlace.id,
+							displayName: dataToUpdate.locationPlace.displayName,
+							formattedAddress: dataToUpdate.locationPlace.formattedAddress || null,
+							shortFormattedAddress: dataToUpdate.locationPlace.shortFormattedAddress || null,
+							latitude: dataToUpdate.locationPlace.latitude,
+							longitude: dataToUpdate.locationPlace.longitude,
+							city: dataToUpdate.locationPlace.city || null,
+							state: dataToUpdate.locationPlace.state || null,
+							country: dataToUpdate.locationPlace.country || '',
+							countryCode: dataToUpdate.locationPlace.countryCode || '',
+							neighborhood: dataToUpdate.locationPlace.neighborhood || null,
+							placeTypes: dataToUpdate.locationPlace.placeTypes || [],
+							primaryType: dataToUpdate.locationPlace.primaryType || null,
+						},
+					});
+
+					validFieldsToUpdate.locationPlaceId = dataToUpdate.locationPlace.id;
+					if (shouldNotify) notificationFields.push('location');
+				}
 			}
 
 			if (!isNullOrUndefined(dataToUpdate?.locationDetails)) {
 				const newLocationDetails = dataToUpdate?.locationDetails?.trim();
-				if (newLocationDetails) {
-					validFieldsToUpdate.locationDetails = dataToUpdate?.locationDetails;
+				if (newLocationDetails !== existingEvent.locationDetails) {
+					validFieldsToUpdate.locationDetails = newLocationDetails || null;
 					if (shouldNotify && !notificationFields.includes('location')) notificationFields.push('location');
 				}
 			}
@@ -745,6 +831,9 @@ export class EventsService {
 			const updatedEvent = await prisma.event.update({
 				where: { id: eventId },
 				data: validFieldsToUpdate,
+				include: {
+					locationPlace: true,
+				},
 			});
 
 			// Send notification if important fields changed and event is UPCOMING/ACTIVE
@@ -767,11 +856,25 @@ export class EventsService {
 					description: updatedEvent.description,
 					startDate: updatedEvent.startDate.toISOString(),
 					endDate: updatedEvent.endDate?.toISOString() ?? null,
-					locationName: updatedEvent.locationName,
-					locationLat: Number(updatedEvent.locationLat),
-					locationLng: Number(updatedEvent.locationLng),
+					locationPlaceId: updatedEvent.locationPlaceId,
+					locationPlace: {
+						id: updatedEvent.locationPlace.id,
+						displayName: updatedEvent.locationPlace.displayName,
+						formattedAddress: updatedEvent.locationPlace.formattedAddress,
+						shortFormattedAddress: updatedEvent.locationPlace.shortFormattedAddress,
+						latitude: Number(updatedEvent.locationPlace.latitude),
+						longitude: Number(updatedEvent.locationPlace.longitude),
+						city: updatedEvent.locationPlace.city,
+						state: updatedEvent.locationPlace.state,
+						country: updatedEvent.locationPlace.country,
+						countryCode: updatedEvent.locationPlace.countryCode,
+						neighborhood: updatedEvent.locationPlace.neighborhood,
+						placeTypes: updatedEvent.locationPlace.placeTypes,
+						primaryType: updatedEvent.locationPlace.primaryType,
+						fetchedAtUtc: updatedEvent.locationPlace.fetchedAtUtc.toISOString(),
+						updatedAtUtc: updatedEvent.locationPlace.updatedAtUtc.toISOString(),
+					},
 					locationDetails: updatedEvent.locationDetails,
-					country: updatedEvent.country,
 					eventType: updatedEvent.eventType,
 					visibility: updatedEvent.visibility as EventVisibility,
 					status: updatedEvent.status as EventStatus,
@@ -1544,32 +1647,6 @@ export class EventsService {
 		}
 		if (newEndDate <= startDate) {
 			throw new Error(EVENT_ERRORS.END_DATE_AFTER_START);
-		}
-	}
-
-	private validateLocationToUpdate(
-		newLocationName: string | undefined,
-		newLocationLat: number | undefined,
-		newLocationLng: number | undefined,
-		existingEventData: any,
-	) {
-		if (isNullOrUndefined(newLocationName)) {
-			throw new Error(VALIDATION_ERRORS.LOCATION_COORDINATES_CAN_NOT_BE_UPDATED);
-		}
-
-		if (isNullOrUndefined(newLocationLat) || isNullOrUndefined(newLocationLng)) {
-			throw new Error(VALIDATION_ERRORS.BOTH_COORDINATES_REQUIRED_TO_UPDATE);
-		}
-
-		if (newLocationName?.trim() === '') {
-			throw new Error(VALIDATION_ERRORS.LOCATION_NAME_NOT_EMPTY);
-		}
-
-		if (
-			newLocationLat === existingEventData?.locationLat &&
-			newLocationLng === existingEventData?.locationLng
-		) {
-			throw new Error(VALIDATION_ERRORS.LOCATION_CAN_NOT_BE_UPDATED);
 		}
 	}
 }

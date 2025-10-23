@@ -1,4 +1,4 @@
-import { Invitation, User, Event } from 'src/entities';
+import { Invitation, User, Event, LocationPlace } from 'src/entities';
 import { BaseResponse, Pagination } from './base.responses';
 
 export interface RespondToInvitationResponse extends BaseResponse {
@@ -10,10 +10,9 @@ export interface GetInvitationsResponse extends BaseResponse {
 	invitations?: Array<
 		Pick<Invitation, 'id' | 'status' | 'createdAtUtc' | 'respondedAtUtc'> & {
 			inviter: Pick<User, 'name' | 'profilePhotoUrl'>;
-			event: Pick<
-				Event,
-				'id' | 'title' | 'startDate' | 'timezone' | 'locationName'
-			>;
+			event: Pick<Event, 'id' | 'title' | 'startDate' | 'timezone'> & {
+				locationPlace: Pick<LocationPlace, 'displayName'>;
+			};
 		}
 	>;
 	pagination?: Pagination;

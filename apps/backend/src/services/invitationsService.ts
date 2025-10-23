@@ -29,7 +29,11 @@ export class InvitationsService {
 					title: true,
 					startDate: true,
 					timezone: true,
-					locationName: true,
+					locationPlace: {
+						select: {
+							displayName: true,
+						},
+					},
 					creatorId: true,
 					status: true,
 					deletedAtUtc: true,
@@ -227,7 +231,9 @@ export class InvitationsService {
 							type: NotificationType.INVITATIONS,
 							title: `You're invited to ${event.title}`,
 							body: `${
-								event.locationName ? `Join us at ${event.locationName} on` : 'Join us on'
+								event.locationPlace?.displayName
+									? `Join us at ${event.locationPlace.displayName} on`
+									: 'Join us on'
 							} ${event.startDate.toLocaleDateString()}`,
 							data: {
 								eventId,
@@ -367,7 +373,9 @@ export class InvitationsService {
 								type: NotificationType.INVITATIONS,
 								title: `You're invited to ${event.title}`,
 								body: `${
-									event.locationName ? `Join us at ${event.locationName} on` : 'Join us on'
+									event.locationPlace?.displayName
+										? `Join us at ${event.locationPlace.displayName} on`
+										: 'Join us on'
 								} ${event.startDate.toLocaleDateString()}`,
 								data: {
 									eventId,
@@ -392,7 +400,7 @@ export class InvitationsService {
 						});
 					} else {
 						// For unregistered users, send SMS
-						const locationName = event.locationName ?? '';
+						const locationName = event.locationPlace?.displayName ?? '';
 						const smsMessage = `🎉 You're invited to "${
 							event.title
 						}"! ${locationName} 📅 ${event.startDate.toLocaleDateString()}`;
@@ -524,7 +532,11 @@ export class InvitationsService {
 							title: true,
 							startDate: true,
 							timezone: true,
-							locationName: true,
+							locationPlace: {
+								select: {
+									displayName: true,
+								},
+							},
 						},
 					},
 				},
@@ -549,7 +561,9 @@ export class InvitationsService {
 						title: invitation.event.title,
 						startDate: invitation.event.startDate.toISOString(),
 						timezone: invitation.event.timezone,
-						locationName: invitation.event.locationName,
+						locationPlace: {
+							displayName: invitation.event.locationPlace.displayName,
+						},
 					},
 				})),
 				pagination,
@@ -722,7 +736,11 @@ export class InvitationsService {
 							title: true,
 							startDate: true,
 							timezone: true,
-							locationName: true,
+							locationPlace: {
+								select: {
+									displayName: true,
+								},
+							},
 							creatorId: true,
 							status: true,
 							deletedAtUtc: true,
@@ -884,7 +902,9 @@ export class InvitationsService {
 						type: NotificationType.INVITATIONS,
 						title: `Reminder: You're invited to ${event.title}`,
 						body: `${
-							event.locationName ? `Join us at ${event.locationName} on` : 'Join us on'
+							event.locationPlace?.displayName
+								? `Join us at ${event.locationPlace.displayName} on`
+								: 'Join us on'
 						} ${event.startDate.toLocaleDateString()}`,
 						data: {
 							eventId: event.id,
@@ -902,7 +922,7 @@ export class InvitationsService {
 				});
 			} else {
 				// For unregistered users, send SMS
-				const locationName = event.locationName ?? '';
+				const locationName = event.locationPlace?.displayName ?? '';
 				const smsMessage = `🔔 Reminder: You're invited to "${
 					event.title
 				}"! ${locationName} 📅 ${event.startDate.toLocaleDateString()}`;

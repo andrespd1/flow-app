@@ -1,11 +1,10 @@
-import { Event } from 'src/entities';
+import { Event, LocationPlace } from 'src/entities';
 
 export interface CreateEventRequestBody
-	extends Pick<
-			Event,
-			'title' | 'startDate' | 'endDate' | 'locationName' | 'locationLat' | 'locationLng' | 'timezone'
-		>,
-		Partial<Pick<Event, 'description' | 'locationDetails' | 'visibility' | 'eventType'>> {}
+	extends Pick<Event, 'title' | 'startDate' | 'endDate' | 'timezone'>,
+		Partial<Pick<Event, 'description' | 'locationDetails' | 'visibility' | 'eventType'>> {
+	locationPlace: LocationPlace;
+}
 
 export interface UpdateEventRequestBody
 	extends Partial<
@@ -16,14 +15,13 @@ export interface UpdateEventRequestBody
 			| 'startDate'
 			| 'endDate'
 			| 'timezone'
-			| 'locationName'
-			| 'locationLat'
-			| 'locationLng'
 			| 'locationDetails'
 			| 'visibility'
 			| 'status'
 		>
-	> {}
+	> {
+	locationPlace?: LocationPlace;
+}
 
 export interface GetUserCalendarRequestQuery {
 	month: number; // 1-12

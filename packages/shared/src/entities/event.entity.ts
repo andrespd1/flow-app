@@ -1,4 +1,6 @@
 import { EventVisibility, EventStatus } from '../enums';
+import type { LocationPlace } from './location-place.entity';
+
 // Weather data interface
 export interface WeatherData {
 	temperature: number;
@@ -17,11 +19,9 @@ export interface Event {
 	startDate: string;
 	endDate: string;
 	timezone: string; // IANA timezone identifier
-	locationName: string;
-	locationLat: number;
-	locationLng: number;
+	locationPlaceId: string;
+	locationPlace: LocationPlace;
 	locationDetails: string | null;
-	country: string | null;
 	eventType: string | null;
 	visibility: EventVisibility;
 	status: EventStatus;
@@ -32,10 +32,8 @@ export interface Event {
 	updatedAtUtc: string;
 }
 
-export type UpcomingEvent = Pick<
-	Event,
-	'id' | 'title' | 'startDate' | 'timezone' | 'locationName' | 'eventType'
-> & {
+export type UpcomingEvent = Pick<Event, 'id' | 'title' | 'startDate' | 'timezone' | 'eventType'> & {
+	locationPlace: Pick<LocationPlace, 'displayName'>;
 	attendeesCount: number;
 	isAccepted: boolean;
 };

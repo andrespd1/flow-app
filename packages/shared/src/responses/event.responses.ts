@@ -2,7 +2,7 @@ import { BaseResponse, Pagination, CursorPagination } from './base.responses';
 import { Event, UpcomingEvent, WeatherData } from '../entities/event.entity';
 import { InvitationStatus } from '../enums';
 import { User } from 'src/entities/user.entity';
-import { EventPhoto, PhotoPrompt } from 'src/entities';
+import { EventPhoto, PhotoPrompt, LocationPlace } from 'src/entities';
 
 export interface EventResponse extends BaseResponse {
 	event?: Event;
@@ -10,7 +10,8 @@ export interface EventResponse extends BaseResponse {
 
 export interface GetHostedEventsResponse extends BaseResponse {
 	events?: Array<
-		Pick<Event, 'id' | 'title' | 'startDate' | 'timezone' | 'locationName' | 'status'> & {
+		Pick<Event, 'id' | 'title' | 'startDate' | 'timezone' | 'status'> & {
+			locationPlace: Pick<LocationPlace, 'displayName'>;
 			photosCount: number;
 			attendeesCount: number;
 		}
@@ -21,18 +22,9 @@ export interface GetHostedEventsResponse extends BaseResponse {
 export interface GetEventDetailsResponse extends BaseResponse {
 	details?: Pick<
 		Event,
-		| 'id'
-		| 'title'
-		| 'description'
-		| 'startDate'
-		| 'endDate'
-		| 'timezone'
-		| 'locationName'
-		| 'locationLat'
-		| 'locationLng'
-		| 'locationDetails'
-		| 'status'
+		'id' | 'title' | 'description' | 'startDate' | 'endDate' | 'timezone' | 'locationDetails' | 'status'
 	> & {
+		locationPlace: Pick<LocationPlace, 'displayName' | 'latitude' | 'longitude'>;
 		creator: Pick<User, 'id' | 'name' | 'profilePhotoUrl'>;
 		weather: WeatherData | null;
 	};

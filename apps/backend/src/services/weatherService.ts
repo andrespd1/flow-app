@@ -19,6 +19,7 @@ function isWeatherData(data: unknown): data is WeatherData {
 export class WeatherService {
 	async getWeatherForEvent(
 		eventId: string,
+		locationPlaceId: string,
 		lat: number,
 		lng: number,
 		daysToForecast: number,
@@ -34,8 +35,7 @@ export class WeatherService {
 			const cachedWeather = await prisma.weatherCache.findFirst({
 				where: {
 					eventId,
-					lat,
-					lng,
+					locationPlaceId: locationPlaceId,
 					eventDateUtc: eventDateUtc,
 					fetchedAtUtc: {
 						gte: today, // Fetched today
@@ -73,8 +73,7 @@ export class WeatherService {
 			await prisma.weatherCache.create({
 				data: {
 					eventId,
-					lat,
-					lng,
+					locationPlaceId: locationPlaceId,
 					eventDateUtc,
 					data: JSON.parse(JSON.stringify(weatherData)),
 				},

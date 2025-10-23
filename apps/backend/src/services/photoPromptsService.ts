@@ -33,6 +33,7 @@ export class PhotoPromptsService {
 			const event = await prisma.event.findUnique({
 				where: { id: eventId },
 				include: {
+					locationPlace: true,
 					creator: {
 						select: {
 							language: true,
@@ -139,7 +140,7 @@ export class PhotoPromptsService {
 						eventType: event.eventType,
 						duration: durationHours,
 						participantCount,
-						locationName: event.locationName,
+						locationName: event.locationPlace.displayName,
 						assignmentsJson,
 						description: event.description,
 					},

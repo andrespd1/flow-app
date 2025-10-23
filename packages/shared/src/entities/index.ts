@@ -10,3 +10,4 @@ export * from './notification-setting.entity';
 export * from './push-token.entity';
 export * from './weather-cache.entity';
 export * from './user-event-removal.entity';
+export * from './location-place.entity';
