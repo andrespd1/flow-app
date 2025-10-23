@@ -18,9 +18,15 @@ export interface LocationAutocompleteResponse extends BaseResponse {
 export interface PlaceDetailsResponse extends BaseResponse {
 	id?: string;
 	displayName?: string;
-	formattedAddress?: string;
-	location?: {
-		latitude: number;
-		longitude: number;
-	};
+	formattedAddress?: string | null;
+	shortFormattedAddress?: string | null;
+	latitude?: number;
+	longitude?: number;
+	city?: string | null;
+	state?: string | null;
+	country?: string;
+	countryCode?: string;
+	neighborhood?: string | null;
+	placeTypes?: string[];
+	primaryType?: string | null;
 }

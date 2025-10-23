@@ -116,50 +116,52 @@ export class LocationService {
 			const placeSuggestions: any[] = [];
 			const querySuggestions: any[] = [];
 
-			googleResponse.suggestions?.forEach((suggestion: any) => {
-				if (suggestion.placePrediction) {
-					const place = suggestion.placePrediction;
-					const mainText = place.structuredFormat?.mainText?.text || place.text?.text || '';
-					const secondaryText = place.structuredFormat?.secondaryText?.text || null;
+			if (googleResponse.suggestions) {
+				for (const suggestion of googleResponse.suggestions) {
+					if (suggestion.placePrediction) {
+						const place = suggestion.placePrediction;
+						const mainText = place.structuredFormat?.mainText?.text || place.text?.text || '';
+						const secondaryText = place.structuredFormat?.secondaryText?.text || null;
 
-					// Extract matches from mainText if available
-					const matches =
-						place.structuredFormat?.mainText?.matches?.map((match: any) => ({
-							startOffset: 0, // Google doesn't provide startOffset, assume 0
-							endOffset: match.endOffset || 0,
-						})) ||
-						place.text?.matches?.map((match: any) => ({
-							startOffset: 0,
-							endOffset: match.endOffset || 0,
-						})) ||
-						null;
+						// Extract matches from mainText if available
+						const matches =
+							place.structuredFormat?.mainText?.matches?.map((match: any) => ({
+								startOffset: 0, // Google doesn't provide startOffset, assume 0
+								endOffset: match.endOffset || 0,
+							})) ||
+							place.text?.matches?.map((match: any) => ({
+								startOffset: 0,
+								endOffset: match.endOffset || 0,
+							})) ||
+							null;
 
-					placeSuggestions.push({
-						placeId: place.placeId,
-						name: mainText,
-						details: secondaryText,
-						matches,
-						type: 'place',
-					});
+						placeSuggestions.push({
+							placeId: place.placeId,
+							name: mainText,
+							details: secondaryText,
+							matches,
+							type: 'place',
+						});
+					}
+
+					if (suggestion.queryPrediction) {
+						const query = suggestion.queryPrediction;
+						const matches =
+							query.text?.matches?.map((match: any) => ({
+								startOffset: 0,
+								endOffset: match.endOffset || 0,
+							})) || null;
+
+						querySuggestions.push({
+							placeId: null,
+							name: query.text?.text || '',
+							details: null,
+							matches,
+							type: 'query',
+						});
+					}
 				}
-
-				if (suggestion.queryPrediction) {
-					const query = suggestion.queryPrediction;
-					const matches =
-						query.text?.matches?.map((match: any) => ({
-							startOffset: 0,
-							endOffset: match.endOffset || 0,
-						})) || null;
-
-					querySuggestions.push({
-						placeId: null,
-						name: query.text?.text || '',
-						details: null,
-						matches,
-						type: 'query',
-					});
-				}
-			});
+			}
 
 			// Sort: placeSuggestions first, then querySuggestions
 			const suggestions = [...placeSuggestions, ...querySuggestions];
@@ -213,7 +215,8 @@ export class LocationService {
 				headers: {
 					'Content-Type': 'application/json',
 					'X-Goog-Api-Key': this.apiKey,
-					'X-Goog-FieldMask': 'id,displayName,formattedAddress,location',
+					'X-Goog-FieldMask':
+						'id,displayName,formattedAddress,shortFormattedAddress,location,addressComponents,types,primaryType',
 				},
 			});
 
@@ -250,21 +253,64 @@ export class LocationService {
 				};
 			}
 
+			// Extract address components
+			let city: string | null = null;
+			let state: string | null = null;
+			let country: string | null = null;
+			let countryCode: string | null = null;
+			let neighborhood: string | null = null;
+
+			if (googleResponse.addressComponents) {
+				for (const component of googleResponse.addressComponents) {
+					const types = component.types || [];
+
+					// Extract city (locality or administrative_area_level_2)
+					if (types.includes('locality') || (!city && types.includes('administrative_area_level_2'))) {
+						city = component.longText || component.shortText;
+					}
+
+					// Extract state (administrative_area_level_1)
+					if (types.includes('administrative_area_level_1')) {
+						state = component.longText || component.shortText;
+					}
+
+					// Extract country
+					if (types.includes('country')) {
+						country = component.longText;
+						countryCode = component.shortText;
+					}
+
+					// Extract neighborhood
+					if (types.includes('neighborhood') || types.includes('sublocality')) {
+						neighborhood = component.longText || component.shortText;
+					}
+				}
+			}
+
 			// Transform Google's response to our format
 			const placeDetails: PlaceDetailsResponse = {
 				success: true,
 				id: googleResponse.id,
 				displayName: googleResponse.displayName.text,
-				formattedAddress: googleResponse.formattedAddress,
-				location: {
-					latitude: googleResponse.location.latitude,
-					longitude: googleResponse.location.longitude,
-				},
+				formattedAddress: googleResponse.formattedAddress || null,
+				shortFormattedAddress: googleResponse.shortFormattedAddress || null,
+				latitude: googleResponse.location.latitude,
+				longitude: googleResponse.location.longitude,
+				city: city || null,
+				state: state || null,
+				country: country || '',
+				countryCode: countryCode || '',
+				neighborhood: neighborhood || null,
+				placeTypes: googleResponse.types || [],
+				primaryType: googleResponse.primaryType || null,
 			};
 
 			logger.info('Place details retrieved successfully', {
 				placeId: placeId.substring(0, 20),
 				hasFormattedAddress: !!placeDetails.formattedAddress,
+				city: placeDetails.city,
+				country: placeDetails.country,
+				typesCount: placeDetails.placeTypes?.length || 0,
 			});
 
 			return placeDetails;

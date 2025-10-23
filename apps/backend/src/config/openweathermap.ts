@@ -60,15 +60,6 @@ export interface OpenWeatherResponse {
 	pop?: number; // Probability of precipitation (from forecast endpoint)
 }
 
-export interface ReverseGeocodingResponse {
-	name: string;
-	local_names?: Record<string, string>;
-	lat: number;
-	lon: number;
-	country: string;
-	state?: string;
-}
-
 export async function fetchWeatherData(
 	lat: number,
 	lng: number,
@@ -137,57 +128,6 @@ export async function fetchWeatherData(
 		return weatherData;
 	} catch (error: any) {
 		logger.error('Error fetching weather data', {
-			error: error.message,
-			lat,
-			lng,
-		});
-		return null;
-	}
-}
-
-export async function reverseGeocode(
-	lat: number,
-	lng: number,
-): Promise<string | null> {
-	if (!OPENWEATHER_API_KEY) {
-		logger.warn('Reverse geocoding skipped - no API key configured');
-		return null;
-	}
-
-	try {
-		const url = `${OPENWEATHER_GEO_URL}/reverse?lat=${lat}&lon=${lng}&limit=1&appid=${OPENWEATHER_API_KEY}`;
-
-		logger.info('Fetching country from coordinates', { lat, lng });
-
-		const response = await fetch(url);
-
-		if (!response.ok) {
-			logger.error('OpenWeatherMap Geocoding API error', {
-				status: response.status,
-				statusText: response.statusText,
-			});
-			return null;
-		}
-
-		const data: ReverseGeocodingResponse[] =
-			(await response.json()) as ReverseGeocodingResponse[];
-
-		if (!data || data.length === 0) {
-			logger.warn('No geocoding results found', { lat, lng });
-			return null;
-		}
-
-		const country = data[0].country;
-
-		logger.info('Country resolved successfully', {
-			lat,
-			lng,
-			country,
-		});
-
-		return country;
-	} catch (error: any) {
-		logger.error('Error in reverse geocoding', {
 			error: error.message,
 			lat,
 			lng,

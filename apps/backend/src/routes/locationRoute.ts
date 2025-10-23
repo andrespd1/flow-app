@@ -188,27 +188,60 @@ router.post('/autocomplete', authenticateToken, LocationController.getAutocomple
  *                   example: "Central Park"
  *                 formattedAddress:
  *                   type: string
- *                   description: The full formatted address of the place (optional)
+ *                   nullable: true
+ *                   description: The full formatted address of the place
  *                   example: "New York, NY 10024, USA"
- *                 location:
- *                   type: object
- *                   required:
- *                     - latitude
- *                     - longitude
- *                   description: Geographic coordinates of the place
- *                   properties:
- *                     latitude:
- *                       type: number
- *                       description: Latitude in degrees
- *                       example: 40.785091
- *                       minimum: -90
- *                       maximum: 90
- *                     longitude:
- *                       type: number
- *                       description: Longitude in degrees
- *                       example: -73.968285
- *                       minimum: -180
- *                       maximum: 180
+ *                 shortFormattedAddress:
+ *                   type: string
+ *                   nullable: true
+ *                   description: The short formatted address of the place
+ *                   example: "New York, NY"
+ *                 latitude:
+ *                   type: number
+ *                   description: Latitude in degrees
+ *                   example: 40.785091
+ *                   minimum: -90
+ *                   maximum: 90
+ *                 longitude:
+ *                   type: number
+ *                   description: Longitude in degrees
+ *                   example: -73.968285
+ *                   minimum: -180
+ *                   maximum: 180
+ *                 city:
+ *                   type: string
+ *                   nullable: true
+ *                   description: City or locality name
+ *                   example: "New York"
+ *                 state:
+ *                   type: string
+ *                   nullable: true
+ *                   description: State or administrative area
+ *                   example: "New York"
+ *                 country:
+ *                   type: string
+ *                   description: Country name
+ *                   example: "United States"
+ *                 countryCode:
+ *                   type: string
+ *                   description: ISO 3166-1 alpha-2 country code
+ *                   example: "US"
+ *                 neighborhood:
+ *                   type: string
+ *                   nullable: true
+ *                   description: Neighborhood or sublocality
+ *                   example: "Upper West Side"
+ *                 placeTypes:
+ *                   type: array
+ *                   items:
+ *                     type: string
+ *                   description: Array of place type identifiers from Google Places
+ *                   example: ["park", "tourist_attraction", "point_of_interest"]
+ *                 primaryType:
+ *                   type: string
+ *                   nullable: true
+ *                   description: Primary type of the place
+ *                   example: "park"
  *       400:
  *         description: Invalid request parameters
  *         content:
