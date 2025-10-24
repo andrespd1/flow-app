@@ -40,7 +40,7 @@ export class AuthService {
 			}
 
 			logger.info('Sending OTP request', {
-				phoneNumber: phoneNumber.replace(/\d(?=\d{4})/g, '*'),
+				phoneNumber: phoneNumber.replaceAll(/\d(?=\d{4})/g, '*'),
 				channel,
 			});
 
@@ -59,7 +59,7 @@ export class AuthService {
 				});
 
 				logger.info('OTP sent and logged to database', {
-					phoneNumber: phoneNumber.replace(/\d(?=\d{4})/g, '*'),
+					phoneNumber: phoneNumber.replaceAll(/\d(?=\d{4})/g, '*'),
 					sid: result.sid,
 				});
 
@@ -76,7 +76,7 @@ export class AuthService {
 		} catch (error: any) {
 			logger.error('Error in sendOTP service', {
 				error: error.message,
-				phoneNumber: phoneNumber.replace(/\d(?=\d{4})/g, '*'),
+				phoneNumber: phoneNumber.replaceAll(/\d(?=\d{4})/g, '*'),
 			});
 
 			return {
@@ -98,7 +98,7 @@ export class AuthService {
 			}
 
 			logger.info('Verifying OTP', {
-				phoneNumber: phoneNumber.replace(/\d(?=\d{4})/g, '*'),
+				phoneNumber: phoneNumber.replaceAll(/\d(?=\d{4})/g, '*'),
 			});
 
 			const result = await validateOTP({
@@ -139,7 +139,7 @@ export class AuthService {
 				});
 				logger.info('New user created', {
 					userId: user.id,
-					phoneNumber: phoneNumber.replace(/\d(?=\d{4})/g, '*'),
+					phoneNumber: phoneNumber.replaceAll(/\d(?=\d{4})/g, '*'),
 				});
 			}
 			if (!user.name && user.name.trim() === '') {
@@ -172,7 +172,7 @@ export class AuthService {
 		} catch (error: any) {
 			logger.error('Error in verifyOTP service', {
 				error: error.message,
-				phoneNumber: phoneNumber.replace(/\d(?=\d{4})/g, '*'),
+				phoneNumber: phoneNumber.replaceAll(/\d(?=\d{4})/g, '*'),
 			});
 
 			return {
@@ -286,7 +286,7 @@ export class AuthService {
 
 			logger.info('User profile completed', {
 				userId: user.id,
-				phoneNumber: user.phoneNumber.replace(/\d(?=\d{4})/g, '*'),
+				phoneNumber: user.phoneNumber.replaceAll(/\d(?=\d{4})/g, '*'),
 			});
 
 			return {
@@ -426,8 +426,8 @@ export class AuthService {
 
 			logger.info('Verifying OTP for phone update', {
 				userId,
-				oldPhoneNumber: existingUser.phoneNumber.replace(/\d(?=\d{4})/g, '*'),
-				newPhoneNumber: newPhoneNumber.replace(/\d(?=\d{4})/g, '*'),
+				oldPhoneNumber: existingUser.phoneNumber.replaceAll(/\d(?=\d{4})/g, '*'),
+				newPhoneNumber: newPhoneNumber.replaceAll(/\d(?=\d{4})/g, '*'),
 			});
 
 			// Verify OTP for the new phone number
@@ -475,8 +475,8 @@ export class AuthService {
 
 			logger.info('Phone number updated successfully', {
 				userId,
-				oldPhoneNumber: existingUser.phoneNumber.replace(/\d(?=\d{4})/g, '*'),
-				newPhoneNumber: newPhoneNumber.replace(/\d(?=\d{4})/g, '*'),
+				oldPhoneNumber: existingUser.phoneNumber.replaceAll(/\d(?=\d{4})/g, '*'),
+				newPhoneNumber: newPhoneNumber.replaceAll(/\d(?=\d{4})/g, '*'),
 			});
 
 			return {
@@ -493,7 +493,7 @@ export class AuthService {
 			logger.error('Error in updatePhone service', {
 				error: error.message,
 				userId,
-				newPhoneNumber: newPhoneNumber.replace(/\d(?=\d{4})/g, '*'),
+				newPhoneNumber: newPhoneNumber.replaceAll(/\d(?=\d{4})/g, '*'),
 			});
 
 			return {
