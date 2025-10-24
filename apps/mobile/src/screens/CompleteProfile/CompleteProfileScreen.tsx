@@ -99,8 +99,7 @@ const CompleteProfileScreen = () => {
 			console.log('Profile completion result:', result);
 
 			if (result.success) {
-				// TODO: Navigate to next screen
-				// navigation.navigate('NextScreen');
+				navigation.navigate('TermsConditions');
 				console.log('Profile completed successfully:', result.user);
 			} else {
 				showSnackbar('Error completing profile', { type: 'error' });

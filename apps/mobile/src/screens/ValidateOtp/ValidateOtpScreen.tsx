@@ -41,12 +41,12 @@ const ValidateOtpScreen = () => {
 			const response = await authService.verifyOTP(phoneNumber.raw, otpCode);
 			if (response.success && response.token) {
 				await SecureStore.setItemAsync(JWT_TOKEN_KEY, response.token);
-				if (response.isProfileComplete) {
-					navigation.navigate('CompleteProfile');
-				} else if (!response.termsAcceptedAtUtc) {
+				if (response.isProfileComplete && response.termsAcceptedAtUtc) {
+					navigation.navigate('Feed');
+				} else if (response.isProfileComplete) {
 					navigation.navigate('TermsConditions');
 				} else {
-					navigation.navigate('Feed');
+					navigation.navigate('CompleteProfile');
 				}
 			} else {
 				setError(response.error || 'Verification failed');

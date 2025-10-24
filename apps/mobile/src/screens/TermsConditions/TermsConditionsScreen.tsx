@@ -8,9 +8,13 @@ import BottomSheet from '@src/components/BottomSheet';
 import { Text } from '@src/components/base/Text';
 import { Button, Stack } from '@src/components';
 import { FormattedMessage, useIntl } from 'react-intl';
+import { StackNavigationProp } from '@react-navigation/stack';
+import { RootStackParamList } from '@src/navigation/AppNavigator';
+
+type TermsConditionsScreenNavigationProp = StackNavigationProp<RootStackParamList>;
 
 const TermsConditionsScreen = () => {
-	const navigation = useNavigation();
+	const navigation = useNavigation<TermsConditionsScreenNavigationProp>();
 	const intl = useIntl();
 	const [isLoading, setIsLoading] = useState(false);
 	const [showExitModal, setShowExitModal] = useState(false);
@@ -21,8 +25,7 @@ const TermsConditionsScreen = () => {
 			const response = await authService.acceptTerms('v1.2.0');
 
 			if (response.success) {
-				// Navigate to next screen in onboarding flow
-				// You may need to adjust this navigation based on your app flow
+				navigation.navigate('Feed');
 			} else {
 				Alert.alert('Error', response.error || 'Failed to accept terms. Please try again.');
 			}
