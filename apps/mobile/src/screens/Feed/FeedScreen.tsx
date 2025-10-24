@@ -15,7 +15,9 @@ const mockedEvents = [
 			profilePictureUrl:
 				'https://storage.googleapis.com/flow-users-profile-pictures/profiles/cmekq8glu000bv1tg9oyigprv/profile.jpg_1755739958492_thumbnail.jpg',
 		},
-		locationName: 'Chapinero, Bogotá D.C.',
+		locationPlace: {
+			displayName: 'Chapinero, Bogotá D.C.',
+		},
 		pictures: [
 			{
 				front: 'https://storage.googleapis.com/flow-users-profile-pictures/assets/front.jpeg',

@@ -21,7 +21,7 @@ const EventDetailsStep = () => {
 		description,
 		startDate,
 		endDate,
-		locationName,
+		locationPlace,
 		locationDetails,
 		eventType: formEventType,
 	} = watch();
@@ -93,7 +93,7 @@ const EventDetailsStep = () => {
 						eventType={localEventType}
 						startDate={startDate}
 						endDate={endDate}
-						locationName={locationName}
+						locationPlace={locationPlace}
 						locationDetails={locationDetails}
 						isClassifying={isClassifying}
 						showEditButtons={true}

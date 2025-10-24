@@ -46,10 +46,10 @@ export const formatEventDateRange = (startDate: string | null, endDate: string |
 };
 
 // Format event location
-export const formatEventLocation = (locationName: string, locationDetails: string | undefined): string => {
+export const formatEventLocation = (displayName: string, locationDetails: string | null | undefined): string => {
 	if (locationDetails) {
-		return `${locationName}, ${locationDetails}`;
+		return `${displayName}, ${locationDetails}`;
 	}
 
-	return locationName;
+	return displayName;
 };

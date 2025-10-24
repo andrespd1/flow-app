@@ -4,13 +4,14 @@ import { useTheme } from '@src/theme';
 import { FormattedMessage } from 'react-intl';
 import messages from '../createEventScreenMessages';
 import EventPreviewCard from './EventPreviewCard';
+import { LocationPlace } from '@flow/shared';
 
 interface EventCreatedSuccessViewProps {
 	title: string;
 	eventType: string | null;
 	startDate: string | null;
 	endDate: string | null;
-	locationName: string;
+	locationPlace: LocationPlace | null;
 	locationDetails?: string;
 }
 
@@ -19,7 +20,7 @@ const EventCreatedSuccessView = ({
 	eventType,
 	startDate,
 	endDate,
-	locationName,
+	locationPlace,
 	locationDetails,
 }: EventCreatedSuccessViewProps) => {
 	const { theme } = useTheme();
@@ -46,7 +47,7 @@ const EventCreatedSuccessView = ({
 					eventType={eventType}
 					startDate={startDate}
 					endDate={endDate}
-					locationName={locationName}
+					locationPlace={locationPlace}
 					locationDetails={locationDetails}
 				/>
 			</Stack>

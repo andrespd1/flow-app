@@ -193,7 +193,7 @@ const UpcomingEventsCarousel = ({ onRefresh }: UpcomingEventsCarouselProps) => {
 								{eventDateMap.get(item.id)?.day}
 							</Text>
 							<Text size="xs2" weight="bold" numberOfLines={1} style={{ flex: 1 }}>
-								{`${eventDateMap.get(item.id)?.month} • ${item.locationName}`}
+								{`${eventDateMap.get(item.id)?.month} • ${item.locationPlace.displayName}`}
 							</Text>
 						</Stack>
 					</Stack>

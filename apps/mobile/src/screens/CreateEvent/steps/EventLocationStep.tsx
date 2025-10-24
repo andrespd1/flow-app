@@ -33,58 +33,66 @@ const EventLocationStep = () => {
 
 	// Form hooks
 	const { control, setValue, watch, register } = useFormContext();
-	const { latitude, longitude, locationName } = watch();
+	const { locationPlace } = watch();
 
-	// Register latitude and longitude fields (one-time)
 	useEffect(() => {
-		register('latitude');
-		register('longitude');
+		register('locationPlace');
 	}, [register]);
 
 	// Validation function for location
 	const validateLocation = useCallback(
-		(value: string) => {
-			const lat = watch('latitude');
-			const lng = watch('longitude');
-			if (!value || !lat || !lng) {
+		(value: any) => {
+			if (!value?.id || !value?.displayName) {
 				return intl.formatMessage(messages.eventLocationStep.locationRequired);
 			}
 			return undefined;
 		},
-		[watch, intl],
+		[intl],
 	);
 
 	// Calculate map region based on selected place or user location
 	const mapRegion = {
-		latitude: latitude ?? location?.coords.latitude ?? 0,
-		longitude: longitude ?? location?.coords.longitude ?? 0,
+		latitude: locationPlace?.latitude ?? location?.coords.latitude ?? 0,
+		longitude: locationPlace?.longitude ?? location?.coords.longitude ?? 0,
 		latitudeDelta: 0.01,
 		longitudeDelta: 0.01,
 	};
 
 	const handleLocationSelect = async (
 		location: LocationSuggestion,
-		onLocationNameChange: (name: string | undefined) => void,
+		onLocationPlaceChange: (place: any) => void,
 	) => {
 		// Only fetch details if we have a placeId
 		if (!location.placeId) {
-			setValue('latitude', null, { shouldValidate: true });
-			setValue('longitude', null, { shouldValidate: true });
-			onLocationNameChange('');
+			onLocationPlaceChange(null);
 			return;
 		}
 
 		const placeDetails = await getPlaceDetails(location.placeId);
 
-		if (placeDetails.success && placeDetails.location) {
-			setValue('latitude', placeDetails.location.latitude, { shouldValidate: true });
-			setValue('longitude', placeDetails.location.longitude, { shouldValidate: true });
-			onLocationNameChange(placeDetails.displayName);
+		if (placeDetails.success && placeDetails.id) {
+			// Store the full LocationPlace object
+			const locationPlace = {
+				id: placeDetails.id,
+				displayName: placeDetails.displayName,
+				formattedAddress: placeDetails.formattedAddress,
+				shortFormattedAddress: placeDetails.shortFormattedAddress,
+				latitude: placeDetails.latitude,
+				longitude: placeDetails.longitude,
+				city: placeDetails.city,
+				state: placeDetails.state,
+				country: placeDetails.country,
+				countryCode: placeDetails.countryCode,
+				neighborhood: placeDetails.neighborhood,
+				placeTypes: placeDetails.placeTypes,
+				primaryType: placeDetails.primaryType,
+				fetchedAtUtc: new Date().toISOString(),
+				updatedAtUtc: new Date().toISOString(),
+			};
+			onLocationPlaceChange(locationPlace);
 		} else {
 			// If API call fails, clear the location data
-			setValue('latitude', null, { shouldValidate: true });
-			setValue('longitude', null, { shouldValidate: true });
-			onLocationNameChange('');
+			onLocationPlaceChange(null);
 		}
 	};
 
@@ -214,7 +222,7 @@ const EventLocationStep = () => {
 				<Stack gap={'3xl'}>
 					<Controller
 						control={control}
-						name="locationName"
+						name="locationPlace"
 						rules={{ validate: validateLocation }}
 						render={({ field, fieldState: { error } }) => (
 							<Search<LocationSuggestion>
@@ -237,14 +245,12 @@ const EventLocationStep = () => {
 					<Stack gap={'lg'}>
 						<Controller
 							control={control}
-							name="locationName"
+							name="locationPlace"
 							render={({ field }) => (
 								<LocationPill
-									locationName={field.value}
+									locationName={field.value?.displayName}
 									onClear={() => {
-										setValue('latitude', null, { shouldValidate: true });
-										setValue('longitude', null, { shouldValidate: true });
-										field.onChange('');
+										field.onChange(null);
 									}}
 								/>
 							)}
@@ -268,13 +274,13 @@ const EventLocationStep = () => {
 								initialRegion={mapRegion}
 								region={mapRegion}
 							>
-								{latitude && longitude && (
+								{locationPlace?.latitude && locationPlace.longitude && (
 									<Marker
 										coordinate={{
-											latitude: latitude,
-											longitude: longitude,
+											latitude: locationPlace.latitude,
+											longitude: locationPlace.longitude,
 										}}
-										title={locationName}
+										title={locationPlace.displayName}
 										pinColor={theme.colors.primary}
 									/>
 								)}

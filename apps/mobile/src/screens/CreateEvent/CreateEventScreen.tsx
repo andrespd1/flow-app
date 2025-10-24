@@ -37,7 +37,7 @@ const FORM_STEPS = [
 		index: 2,
 		stepName: 'location',
 		component: <EventLocationStep />,
-		formFields: ['latitude', 'longitude', 'locationName', 'locationDetails'],
+		formFields: ['locationPlace', 'locationDetails'],
 		primaryActionLabel: messages.eventLocationStep.primaryAction,
 	},
 	{
@@ -71,15 +71,13 @@ const CreateEventScreen = () => {
 			description: '',
 			startDate: null,
 			endDate: null,
-			latitude: null,
-			longitude: null,
-			locationName: '',
+			locationPlace: null,
 			locationDetails: '',
 			eventType: null,
 		},
 	});
 
-	const { title, eventType, locationName, startDate, endDate, locationDetails } = form.watch();
+	const { title, eventType, locationPlace, startDate, endDate, locationDetails } = form.watch();
 
 	// Memoized values
 	const previousStep = useMemo(() => {
@@ -115,15 +113,19 @@ const CreateEventScreen = () => {
 						return;
 					}
 
+					// Validate required location field
+					if (!formValues.locationPlace) {
+						Alert.alert(intl.formatMessage(messages.createEventErrorTitle), 'Please select a location');
+						return;
+					}
+
 					// Build request body
 					const eventData = {
 						title: formValues.title,
 						description: formValues.description || undefined,
 						startDate: formValues.startDate.toISOString(),
 						endDate: formValues.endDate.toISOString(),
-						locationName: formValues.locationName,
-						locationLat: formValues.latitude,
-						locationLng: formValues.longitude,
+						locationPlace: formValues.locationPlace,
 						locationDetails: formValues.locationDetails || undefined,
 						timezone: timezone,
 						eventType: formValues.eventType ?? undefined,
@@ -229,7 +231,16 @@ const CreateEventScreen = () => {
 				</View>
 			)}
 
-			{!isEventCreated ? (
+			{isEventCreated ? (
+				<EventCreatedSuccessView
+					title={title}
+					eventType={eventType}
+					startDate={startDate}
+					endDate={endDate}
+					locationPlace={locationPlace}
+					locationDetails={locationDetails}
+				/>
+			) : (
 				<CreateEventProvider
 					currentStepIndex={currentStep.index}
 					onStepChange={(stepIndex) => {
@@ -241,15 +252,6 @@ const CreateEventScreen = () => {
 				>
 					<FormProvider {...form}>{currentStep?.component}</FormProvider>
 				</CreateEventProvider>
-			) : (
-				<EventCreatedSuccessView
-					title={title}
-					eventType={eventType}
-					startDate={startDate}
-					endDate={endDate}
-					locationName={locationName}
-					locationDetails={locationDetails}
-				/>
 			)}
 
 			<CreateEventActions

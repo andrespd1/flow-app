@@ -14,7 +14,9 @@ interface FeedItemUser {
 interface FeedItemData {
 	title: string;
 	finalizedAtUtc: string;
-	locationName: string;
+	locationPlace: {
+		displayName: string;
+	};
 	participantsCount: number;
 	pictures: Array<ImageItem>;
 	user: FeedItemUser;
@@ -118,7 +120,7 @@ const FeedItem = ({ data: { item } }: FeedItemProps) => {
 				>
 					<Icon name="location-outline" size="xs" color={theme.colors.feedItem.footerElements} />
 					<Text size="base" numberOfLines={1} style={styles.locationText}>
-						{item.locationName}
+						{item.locationPlace.displayName}
 					</Text>
 				</Stack>
 

@@ -3,13 +3,14 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Icon, LoadingDots, Stack, Text } from '@src/components';
 import { useTheme } from '@src/theme';
 import { formatEventDateRange, formatEventLocation } from '../createEventScreenUtils';
+import { LocationPlace } from '@flow/shared';
 
 interface EventPreviewCardProps {
 	title: string;
 	eventType: string | null;
 	startDate: string | null;
 	endDate: string | null;
-	locationName: string;
+	locationPlace: LocationPlace | null;
 	locationDetails?: string;
 	isClassifying?: boolean;
 	showEditButtons?: boolean;
@@ -41,7 +42,7 @@ const EventPreviewCard = ({
 	eventType,
 	startDate,
 	endDate,
-	locationName,
+	locationPlace,
 	locationDetails,
 	isClassifying = false,
 	showEditButtons = false,
@@ -116,7 +117,7 @@ const EventPreviewCard = ({
 				<Stack direction="horizontal" gap="xs" align="center">
 					<Icon size="sm" name="pin-outline" />
 					<Text size="md" weight="bold" numberOfLines={1} style={{ flexShrink: 1 }}>
-						{formatEventLocation(locationName, locationDetails)}
+						{formatEventLocation(locationPlace?.displayName || '', locationDetails)}
 					</Text>
 					<EditButton
 						onPress={onEditLocation}
