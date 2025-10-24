@@ -142,7 +142,7 @@ export class AuthService {
 					phoneNumber: phoneNumber.replace(/\d(?=\d{4})/g, '*'),
 				});
 			}
-			if (user.name && user.name.trim() !== '') {
+			if (!user.name && user.name.trim() === '') {
 				isProfileComplete = false;
 			}
 
