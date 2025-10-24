@@ -14,7 +14,7 @@
 		"packages/*"
 	],
 	"scripts": {
-		"dev": "npm run build:shared && concurrently \"npm run dev:shared\" \"npm run dev:backend\" \"npm run dev:mobile\"",
+		"dev": "npm run build:shared && concurrently \"npm run dev:backend\" \"npm run dev:mobile\"",
 		"dev:backend": "cd apps/backend && npm run dev",
 		"debug:backend": "cd apps/backend && npm run debug",
 		"dev:mobile": "cd apps/mobile && npm start",
@@ -32,7 +32,9 @@
 		"lint": "npm run lint --workspaces",
 		"lint:fix": "npm run lint:fix --workspaces",
 		"start:backend": "cd apps/backend && npm start",
-		"deploy": "npm run build && npm run start:backend"
+		"deploy": "npm run build && npm run start:backend",
+		"prisma-generate": "cd apps/backend && npx prisma generate",
+		"prisma-push": "cd apps/backend && npx prisma db push"
 	},
 	"devDependencies": {
 		"concurrently": "^8.2.2",
