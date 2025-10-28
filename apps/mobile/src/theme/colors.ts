@@ -281,4 +281,9 @@ export const THEME_COLORS = {
 		emptyText: BASE_COLORS.neutral300,
 		clearButtonIcon: BASE_COLORS.neutral200,
 	},
+
+	UserAvatarGroup: {
+		border: BASE_COLORS.neutral700,
+		background: BASE_COLORS.neutral700,
+	},
 } as const;
