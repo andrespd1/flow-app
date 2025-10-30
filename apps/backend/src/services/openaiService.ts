@@ -49,10 +49,15 @@ export class OpenAIService {
 	async photoPromptDistribution(variables: {
 		title: string;
 		eventType: string;
-		participantCount: number;
+		participantCount: string;
 		startDate: Date;
 		endDate: Date;
-		duration: number;
+		duration: string;
+		timePeriod: string;
+		weekday: string;
+		city: string;
+		venueType: string;
+		weatherImpact: string;
 		description?: string;
 	}): Promise<PhotoPromptDistributionResponse> {
 		const PHOTO_PROMPT_DISTRIBUTION_PROMPT_ID = 'pmpt_68f6d9ca1db48196a24c0900c8e8967506b40eb4e8b4c9fe';
@@ -67,6 +72,11 @@ export class OpenAIService {
 						startDate: variables.startDate.toISOString(),
 						endDate: variables.endDate.toISOString(),
 						duration: variables.duration,
+						timePeriod: variables.timePeriod,
+						weekday: variables.weekday,
+						city: variables.city,
+						venueType: variables.venueType,
+						weatherImpact: variables.weatherImpact,
 						description: variables.description?.trim() ?? '',
 					}),
 				},
@@ -82,8 +92,8 @@ export class OpenAIService {
 
 			logger.info('Photo prompt distribution generated', {
 				title: variables.title.substring(0, 50),
-				totalPrompts: distributionData.totalPrompts,
-				promptsPerUser: distributionData.promptsPerUser,
+				totalMissions: distributionData.totalMissions,
+				missionsPerUser: distributionData.missionsPerUser,
 				assignmentsCount: distributionData.assignments.length,
 			});
 
@@ -105,10 +115,14 @@ export class OpenAIService {
 		variables: {
 			title: string;
 			eventType: string;
-			duration: number;
-			participantCount: number;
+			duration: string;
+			participantCount: string;
 			locationName: string;
 			assignmentsJson: string;
+			timePeriod: string;
+			weekday: string;
+			venueType: string;
+			weatherCondition: string;
 			description?: string;
 		},
 	): Promise<PhotoPromptGenerationResponse> {
@@ -139,7 +153,7 @@ export class OpenAIService {
 			logger.info('Photo prompts generated', {
 				locale,
 				title: variables.title.substring(0, 50),
-				promptCount: promptsData.prompts.length,
+				promptCount: promptsData.missions.length,
 			});
 
 			return promptsData;

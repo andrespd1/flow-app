@@ -12,10 +12,12 @@ import type {
 	PhotoPromptGenerationResponse,
 	PhotoPrompt as GeneratedPhotoPrompt,
 	EventParticipant,
+	PromptAssignment,
 } from '@app-types/promptDistribution';
 import { openaiService } from './openaiService';
 import { Locale } from '@flow/shared/enums';
 import { Prisma } from '@prisma/client';
+import type { WeatherData } from '@flow/shared/entities';
 
 export class PhotoPromptsService {
 	/**
@@ -43,6 +45,12 @@ export class PhotoPromptsService {
 						where: {
 							status: 'ACCEPTED',
 						},
+					},
+					weatherCache: {
+						orderBy: {
+							fetchedAtUtc: 'desc',
+						},
+						take: 1,
 					},
 				},
 			});
@@ -89,20 +97,52 @@ export class PhotoPromptsService {
 			// Get participant count
 			const participantCount = event.invitations.length + 1;
 
+			// Calculate time context from startDate
+			const timePeriod = this.getTimePeriodFromDate(event.startDate, event.timezone);
+			const weekday = this.getDayOfWeek(event.startDate, event.timezone);
+
+			// Extract location context
+			const city = event.locationPlace.city ?? 'Unknown';
+			const venueType = event.locationPlace.primaryType ?? '';
+
+			// Calculate weather impact
+			const weatherImpact = this.calculateWeatherImpact(event.eventType, event.locationPlace.primaryType);
+
+			logger.info('Calculated distribution context', {
+				eventId,
+				timePeriod,
+				weekday,
+				city,
+				venueType,
+				weatherImpact,
+			});
+
 			// Step 1: Distribution (skip if already completed)
 			let distributionData: PhotoPromptDistributionResponse;
-			if (state.status === 'DISTRIBUTION_PENDING') {
+			if (
+				state.status === 'DISTRIBUTION_PENDING' ||
+				(state.status === 'FAILED' && !state.distributionResponse)
+			) {
 				logger.info('Executing distribution step', { eventId });
 
-				distributionData = await this.executeDistributionStep(eventId, {
-					title: event.title,
-					eventType: event.eventType,
-					participantCount,
-					startDate: event.startDate,
-					endDate: event.endDate,
-					duration: durationHours,
-					description: event.description,
-				});
+				distributionData = await this.executeDistributionStep(
+					eventId,
+					{
+						title: event.title,
+						eventType: event.eventType,
+						participantCount: participantCount.toString(),
+						startDate: event.startDate,
+						endDate: event.endDate,
+						duration: durationHours.toString(),
+						timePeriod,
+						weekday,
+						city,
+						venueType,
+						weatherImpact,
+						description: event.description,
+					},
+					event.timezone,
+				);
 
 				// Save distribution response
 				state = await prisma.eventPromptGeneration.update({
@@ -117,7 +157,7 @@ export class PhotoPromptsService {
 
 				logger.info('Distribution step completed and cached', {
 					eventId,
-					totalPrompts: distributionData.totalPrompts,
+					totalMissions: distributionData.totalMissions,
 				});
 			} else {
 				logger.info('Distribution already completed, reusing cached response', {
@@ -128,20 +168,48 @@ export class PhotoPromptsService {
 
 			// Step 2: Generation (skip if already completed)
 			let generationData: PhotoPromptGenerationResponse;
-			if (state.status === 'DISTRIBUTION_COMPLETE') {
+			if (
+				state.status === 'DISTRIBUTION_COMPLETE' ||
+				(state.status === 'FAILED' && !state.generationResponse)
+			) {
 				logger.info('Executing generation step', { eventId });
 
 				const assignmentsJson = JSON.stringify(distributionData.assignments);
+				const detailedLocation = this.buildEnhancedLocationString(event.locationPlace);
+
+				// Calculate weather condition for generation
+				const weatherCondition = this.formatWeatherCondition(event.weatherCache, weatherImpact);
+
+				logger.info('Using enhanced location data for prompt generation', {
+					eventId,
+					originalDisplayName: event.locationPlace.displayName,
+					enhancedLocation: detailedLocation,
+					placeType: event.locationPlace.primaryType,
+					city: event.locationPlace.city,
+					country: event.locationPlace.country,
+				});
+
+				logger.info('Calculated generation context', {
+					eventId,
+					timePeriod,
+					weekday,
+					venueType,
+					weatherCondition: weatherCondition.substring(0, 50),
+				});
 
 				generationData = await this.executeGenerationStep(
 					eventId,
 					{
 						title: event.title,
 						eventType: event.eventType,
-						duration: durationHours,
-						participantCount,
-						locationName: event.locationPlace.displayName,
+						duration: durationHours.toString(),
+						participantCount: participantCount.toString(),
+						locationName: detailedLocation,
 						assignmentsJson,
+						timePeriod,
+						weekday,
+						venueType,
+						weatherCondition,
 						description: event.description,
 					},
 					locale,
@@ -160,7 +228,7 @@ export class PhotoPromptsService {
 
 				logger.info('Generation step completed and cached', {
 					eventId,
-					promptsCount: generationData.prompts.length,
+					promptsCount: generationData?.missions.length,
 				});
 			} else {
 				logger.info('Generation already completed, reusing cached response', {
@@ -176,7 +244,8 @@ export class PhotoPromptsService {
 
 				// Save prompts and notifications
 				const result = await this.savePromptsAndNotifications(
-					generationData.prompts,
+					generationData.missions,
+					distributionData.assignments,
 					eventId,
 					event.title,
 					event.timezone,
@@ -237,6 +306,92 @@ export class PhotoPromptsService {
 	}
 
 	/**
+	 * Get time period from date (morning, afternoon, evening, night)
+	 */
+	private getTimePeriodFromDate(startDate: Date, timezone: string): string {
+		const dt = DateTime.fromJSDate(startDate, { zone: timezone });
+		const hour = dt.hour;
+
+		if (hour >= 5 && hour < 12) {
+			return 'morning';
+		} else if (hour >= 12 && hour < 17) {
+			return 'afternoon';
+		} else if (hour >= 17 && hour < 21) {
+			return 'evening';
+		} else {
+			return 'night';
+		}
+	}
+
+	/**
+	 * Get day of week from date (monday, tuesday, etc.)
+	 */
+	private getDayOfWeek(startDate: Date, timezone: string): string {
+		const dt = DateTime.fromJSDate(startDate, { zone: timezone });
+		return (dt.weekdayLong ?? 'monday').toLowerCase();
+	}
+
+	/**
+	 * Calculate weather impact level based on event type and venue type
+	 */
+	private calculateWeatherImpact(eventType: string, venueType: string | null): string {
+		const outdoorEventTypes = ['outdoor', 'sports', 'travel', 'beach'];
+		const outdoorVenueTypes = ['rooftop', 'terrace', 'garden', 'rooftop_bar', 'park'];
+
+		// HIGH impact: outdoor event types
+		if (outdoorEventTypes.includes(eventType.toLowerCase())) {
+			return 'HIGH';
+		}
+
+		// MEDIUM impact: outdoor venue types
+		if (venueType) {
+			const normalizedVenueType = venueType.toLowerCase().replaceAll('_', '');
+			const normalizedOutdoorVenues = outdoorVenueTypes.map((v) => v.replaceAll('_', ''));
+
+			if (normalizedOutdoorVenues.some((v) => normalizedVenueType.includes(v))) {
+				return 'MEDIUM';
+			}
+		}
+
+		// LOW impact: indoor events
+		return 'LOW';
+	}
+
+	/**
+	 * Format weather data as natural language description
+	 * Returns "Weather is not relevant" if no data or impact is LOW
+	 */
+	private formatWeatherCondition(weatherCache: any[] | undefined, weatherImpact: string): string {
+		if (weatherImpact === 'LOW' || !weatherCache || weatherCache.length === 0) {
+			return 'Weather is not relevant';
+		}
+
+		const cache = weatherCache[0];
+		const weather = cache.data as WeatherData;
+
+		if (!weather || !weather.condition) {
+			return 'Weather is not relevant';
+		}
+
+		// Format: "Partly Cloudy, 75°F (feels like 78°F), ranging 70-82°F"
+		const parts: string[] = [weather.condition];
+
+		if (weather.temperature) {
+			parts.push(`${Math.round(weather.temperature)}°F`);
+		}
+
+		if (weather.feelsLike && weather.feelsLike !== weather.temperature) {
+			parts[parts.length - 1] += ` (feels like ${Math.round(weather.feelsLike)}°F)`;
+		}
+
+		if (weather.minTemerature && weather.maxTemperature) {
+			parts.push(`ranging ${Math.round(weather.minTemerature)}-${Math.round(weather.maxTemperature)}°F`);
+		}
+
+		return parts.join(', ');
+	}
+
+	/**
 	 * Execute Step 1: Distribution
 	 */
 	private async executeDistributionStep(
@@ -244,12 +399,18 @@ export class PhotoPromptsService {
 		variables: {
 			title: string;
 			eventType: string;
-			participantCount: number;
+			participantCount: string;
 			startDate: Date;
 			endDate: Date;
-			duration: number;
+			duration: string;
+			timePeriod: string;
+			weekday: string;
+			city: string;
+			venueType: string;
+			weatherImpact: string;
 			description?: string | null;
 		},
+		timezone: string,
 	): Promise<PhotoPromptDistributionResponse> {
 		try {
 			const result = await openaiService.photoPromptDistribution({
@@ -259,6 +420,11 @@ export class PhotoPromptsService {
 				startDate: variables.startDate,
 				endDate: variables.endDate,
 				duration: variables.duration,
+				timePeriod: variables.timePeriod,
+				weekday: variables.weekday,
+				city: variables.city,
+				venueType: variables.venueType,
+				weatherImpact: variables.weatherImpact,
 				description: variables.description ?? undefined,
 			});
 
@@ -266,6 +432,14 @@ export class PhotoPromptsService {
 			if (!result.assignments || result.assignments.length === 0) {
 				throw new Error('Invalid distribution response - no assignments');
 			}
+
+			logger.info('Distribution step completed', {
+				eventId,
+				timezone,
+				timePeriod: variables.timePeriod,
+				weekday: variables.weekday,
+				weatherImpact: variables.weatherImpact,
+			});
 
 			return result;
 		} catch (error: any) {
@@ -285,10 +459,14 @@ export class PhotoPromptsService {
 		variables: {
 			title: string;
 			eventType: string;
-			duration: number;
-			participantCount: number;
+			duration: string;
+			participantCount: string;
 			locationName: string;
 			assignmentsJson: string;
+			timePeriod: string;
+			weekday: string;
+			venueType: string;
+			weatherCondition: string;
 			description?: string | null;
 		},
 		locale: Locale,
@@ -301,12 +479,16 @@ export class PhotoPromptsService {
 				participantCount: variables.participantCount,
 				locationName: variables.locationName,
 				assignmentsJson: variables.assignmentsJson,
+				timePeriod: variables.timePeriod,
+				weekday: variables.weekday,
+				venueType: variables.venueType,
+				weatherCondition: variables.weatherCondition,
 				description: variables.description ?? undefined,
 			});
 
 			// Validate response
-			if (!result.prompts || result.prompts.length === 0) {
-				throw new Error('Invalid generation response - no prompts');
+			if (!result.missions || result.missions.length === 0) {
+				throw new Error('Invalid generation response - no missions');
 			}
 
 			return result;
@@ -333,6 +515,62 @@ export class PhotoPromptsService {
 	}
 
 	/**
+	 * Build enhanced location string from LocationPlace data for improved AI context
+	 * Combines displayName, neighborhood, city, country, and place type into a rich description
+	 *
+	 * @example
+	 * Input: { displayName: "Central Park", city: "New York", country: "United States", primaryType: "park" }
+	 * Output: "Central Park, New York, United States (park)"
+	 */
+	private buildEnhancedLocationString(locationPlace: any): string {
+		const parts: string[] = [];
+
+		// Always include the display name
+		if (locationPlace.displayName) {
+			parts.push(locationPlace.displayName);
+		}
+
+		// Add neighborhood if available and not already in display name
+		if (
+			locationPlace.neighborhood &&
+			!locationPlace.displayName?.toLowerCase().includes(locationPlace.neighborhood.toLowerCase())
+		) {
+			parts.push(locationPlace.neighborhood);
+		}
+
+		// Add city if available and not already in display name
+		if (
+			locationPlace.city &&
+			!locationPlace.displayName?.toLowerCase().includes(locationPlace.city.toLowerCase())
+		) {
+			parts.push(locationPlace.city);
+		}
+
+		// Add country for geographical context
+		if (locationPlace.country) {
+			parts.push(locationPlace.country);
+		}
+
+		// Add primary place type in parentheses for context (e.g., park, restaurant, museum)
+		if (locationPlace.primaryType) {
+			const readableType = locationPlace.primaryType.replaceAll(/_/, ' ');
+			parts.push(`(${readableType})`);
+		}
+
+		const enhancedString = parts.join(', ');
+
+		logger.debug('Built enhanced location string', {
+			displayName: locationPlace.displayName,
+			enhancedString,
+			city: locationPlace.city,
+			country: locationPlace.country,
+			primaryType: locationPlace.primaryType,
+		});
+
+		return enhancedString || locationPlace.displayName || 'Unknown location';
+	}
+
+	/**
 	 * Resolve user IDs from placeholder strings
 	 */
 	private resolveUserIdsFromPlaceholders(
@@ -354,10 +592,30 @@ export class PhotoPromptsService {
 	}
 
 	/**
+	 * Find the matching assignment for a mission based on timestamp and assignedTo
+	 */
+	private findMatchingAssignment(
+		mission: GeneratedPhotoPrompt,
+		assignments: PromptAssignment[],
+	): PromptAssignment | undefined {
+		// Create sorted copies to avoid mutating original arrays
+		const missionAssigned = [...mission.assignedTo].sort((a, b) => a.localeCompare(b));
+
+		return assignments.find((assignment) => {
+			const assignmentUsers = [...assignment.assignedTo].sort((a, b) => a.localeCompare(b));
+			return (
+				assignment.timestamp === mission.timestamp &&
+				JSON.stringify(assignmentUsers) === JSON.stringify(missionAssigned)
+			);
+		});
+	}
+
+	/**
 	 * Save prompts and notifications to database
 	 */
 	private async savePromptsAndNotifications(
 		prompts: GeneratedPhotoPrompt[],
+		assignments: PromptAssignment[],
 		eventId: string,
 		eventTitle: string,
 		timezone: string,
@@ -368,19 +626,30 @@ export class PhotoPromptsService {
 		let createdNotificationsCount = 0;
 
 		for (const promptData of prompts) {
+			// Find the matching assignment to get perspective and other metadata
+			const matchingAssignment = this.findMatchingAssignment(promptData, assignments);
+
+			if (!matchingAssignment) {
+				logger.warn('No matching assignment found for mission', {
+					timestamp: promptData.timestamp,
+					assignedTo: promptData.assignedTo,
+				});
+				continue;
+			}
+
 			// Resolve user IDs from placeholders
 			const userIds = this.resolveUserIdsFromPlaceholders(promptData.assignedTo, userMapping);
 
 			if (userIds.length === 0) {
 				logger.warn('No users resolved for prompt', {
-					perspective: promptData.perspective,
+					perspective: matchingAssignment.perspective,
 					placeholders: promptData.assignedTo,
 				});
 				continue;
 			}
 
 			// Replace placeholders in prompt text
-			const finalPromptText = this.replacePlaceholders(promptData.prompt, userMapping);
+			const finalPromptText = this.replacePlaceholders(promptData.mission, userMapping);
 
 			// Determine if shared (multiple users assigned)
 			const isShared = userIds.length > 1;
@@ -400,7 +669,7 @@ export class PhotoPromptsService {
 						data: {
 							eventId,
 							userId,
-							perspective: promptData.perspective,
+							perspective: matchingAssignment.perspective,
 							description: finalPromptText,
 							scheduledAt,
 							timezone,
@@ -422,7 +691,7 @@ export class PhotoPromptsService {
 							scheduledForUtc,
 							data: {
 								promptId: savedPrompt.id,
-								perspective: promptData.perspective,
+								perspective: matchingAssignment.perspective,
 							},
 						},
 					});
@@ -433,8 +702,8 @@ export class PhotoPromptsService {
 						error: error.message,
 						eventId,
 						userId,
-						perspective: promptData.perspective,
-						promptText: promptData.prompt.substring(0, 50),
+						perspective: matchingAssignment.perspective,
+						promptText: promptData.mission.substring(0, 50),
 					});
 				}
 			}

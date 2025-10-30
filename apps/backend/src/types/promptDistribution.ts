@@ -10,36 +10,47 @@ export interface EventPhaseTimestamp {
 	end: string;
 }
 
-export interface EventPhases {
+export interface EventFlow {
 	arrival: EventPhaseTimestamp;
-	building: EventPhaseTimestamp;
+	warming_up: EventPhaseTimestamp;
+	momentum: EventPhaseTimestamp;
 	peak: EventPhaseTimestamp;
-	winddown: EventPhaseTimestamp;
+	memorable: EventPhaseTimestamp;
+	closing: EventPhaseTimestamp;
 }
 
 export interface PromptAssignment {
-	perspective: string;
+	perspective: 'INSTIGATOR' | 'OBSERVER' | 'CONNECTOR' | 'CHALLENGER' | 'DOCUMENTARIAN' | 'TIMEKEEPER';
 	assignedTo: string[];
 	timestamp: string;
-	timingContext: string;
+	missionType:
+		| 'predictor'
+		| 'comparer'
+		| 'social'
+		| 'documentary'
+		| 'moment'
+		| 'superlative'
+		| 'behind'
+		| 'dynamic';
+	energyLevel: 'low' | 'medium' | 'high';
+	shared: boolean;
 }
 
 export interface PhotoPromptDistributionResponse {
-	totalPrompts: number;
-	promptsPerUser: number;
+	totalMissions: number;
+	missionsPerUser: number;
 	duration: number;
-	eventPhase: EventPhases;
+	eventFlow: EventFlow;
 	assignments: PromptAssignment[];
 }
 
 // Types for PhotoPromptGeneration OpenAI response
 export interface PhotoPrompt {
-	perspective: string;
 	assignedTo: string[];
 	timestamp: string;
-	prompt: string;
+	mission: string;
 }
 
 export interface PhotoPromptGenerationResponse {
-	prompts: PhotoPrompt[];
+	missions: PhotoPrompt[];
 }
