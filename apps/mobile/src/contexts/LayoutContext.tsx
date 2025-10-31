@@ -17,23 +17,23 @@ interface LayoutProviderProps {
 	previousRoute: keyof RootStackParamList | null;
 }
 
-const HIDE_LAYOUT_FROM: Array<keyof RootStackParamList | null> = [
+const HIDE_LAYOUT_FROM = new Set<keyof RootStackParamList | null>([
 	'Welcome',
 	'Auth',
 	'ValidateOtp',
 	'CompleteProfile',
 	'TermsConditions',
-];
+]);
 
-const HIDE_ONLY_NAVBAR_FROM: Array<keyof RootStackParamList | null> = ['CreateEvent'];
-const HIDE_ONLY_SCREEN_OPTIONS_FROM: Array<keyof RootStackParamList | null> = [];
-const NO_GO_BACK_FROM: Array<keyof RootStackParamList | null> = [
+const HIDE_ONLY_NAVBAR_FROM = new Set<keyof RootStackParamList | null>(['CreateEvent']);
+const HIDE_ONLY_SCREEN_OPTIONS_FROM = new Set<keyof RootStackParamList | null>([]);
+const NO_GO_BACK_FROM = new Set<keyof RootStackParamList | null>([
 	'Welcome',
 	'Auth',
 	'ValidateOtp',
 	'CompleteProfile',
 	'TermsConditions',
-];
+]);
 
 // Create the context
 export const LayoutContext = createContext<LayoutContextType | null>(null);
@@ -42,16 +42,15 @@ const LayoutProvider = ({ children, currentRoute, previousRoute }: LayoutProvide
 	const insets = useSafeAreaInsets();
 	const { theme } = useTheme();
 
-
 	const hideFromFlags = useMemo(() => {
 		return {
-			both: HIDE_LAYOUT_FROM.includes(currentRoute),
-			navbar: HIDE_ONLY_NAVBAR_FROM.includes(currentRoute),
-			screenOptions: HIDE_ONLY_SCREEN_OPTIONS_FROM.includes(currentRoute),
+			both: HIDE_LAYOUT_FROM.has(currentRoute),
+			navbar: HIDE_ONLY_NAVBAR_FROM.has(currentRoute),
+			screenOptions: HIDE_ONLY_SCREEN_OPTIONS_FROM.has(currentRoute),
 		};
 	}, [currentRoute]);
 
-	const shouldGoBack = useMemo(() => !NO_GO_BACK_FROM.includes(previousRoute), [previousRoute, currentRoute]);
+	const shouldGoBack = useMemo(() => !NO_GO_BACK_FROM.has(previousRoute), [previousRoute, currentRoute]);
 
 	const [onGoBack, setOnGoBack] = useState<OnGoBackProps | null>(null);
 
