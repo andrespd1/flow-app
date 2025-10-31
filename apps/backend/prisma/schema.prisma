@@ -211,7 +211,7 @@ model WeatherCache {
   id              String   @id @default(cuid())
   eventId         String   @map("event_id")
   locationPlaceId String   @map("location_place_id")
-  eventDateUtc    DateTime @map("event_date_ut") // The date we're forecasting for
+  eventDateUtc    DateTime @map("event_date_utc") // The date we're forecasting for
   fetchedAtUtc    DateTime @default(now()) @map("fetched_at_utc")
   data            Json // Weather data from OpenWeatherMap
 
