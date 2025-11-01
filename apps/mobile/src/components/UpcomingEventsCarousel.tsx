@@ -7,6 +7,9 @@ import { useCallback, useMemo, useEffect, useState } from 'react';
 import { defineMessages, FormattedMessage } from 'react-intl';
 import { eventsService } from '@src/services/eventsService';
 import SkeletonUpcomingEventsCarousel from '@src/skeletons/SkeletonUpcomingEventsCarousel';
+import { useNavigation } from '@react-navigation/native';
+import { StackNavigationProp } from '@react-navigation/stack';
+import { RootStackParamList } from '@src/navigation/AppNavigator';
 
 const CARD_DIMENSIONS = {
 	width: 180,
@@ -34,6 +37,8 @@ interface UpcomingEventsCarouselProps {
 	onRefresh?: (refreshFn: () => Promise<void>) => void;
 }
 
+type NavigationProp = StackNavigationProp<RootStackParamList>;
+
 const UpcomingEventsCarousel = ({ onRefresh }: UpcomingEventsCarouselProps) => {
 	// State
 	const [events, setEvents] = useState<UpcomingEvent[]>([]);
@@ -43,6 +48,7 @@ const UpcomingEventsCarousel = ({ onRefresh }: UpcomingEventsCarouselProps) => {
 
 	// Hooks
 	const { theme } = useTheme();
+	const navigation = useNavigation<NavigationProp>();
 
 	// Functions
 	const fetchUpcomingEvents = useCallback(async () => {
@@ -169,7 +175,12 @@ const UpcomingEventsCarousel = ({ onRefresh }: UpcomingEventsCarouselProps) => {
 	// Render functions
 	const renderItem: ListRenderItem<UpcomingEvent> = useCallback(
 		({ item }) => (
-			<Pressable key={item.id} onPress={() => {}}>
+			<Pressable
+				key={item.id}
+				onPress={() => {
+					if (item.id) navigation.navigate('EventDetails', { eventId: item.id });
+				}}
+			>
 				<LinearGradient colors={getGradientColor(item.eventType)} style={styles.cardGradient}>
 					{/* Header */}
 					<Stack direction="horizontal" justify="space-between" align="center" style={styles.fullWidth}>
@@ -185,7 +196,7 @@ const UpcomingEventsCarousel = ({ onRefresh }: UpcomingEventsCarouselProps) => {
 					</Stack>
 					{/* Body */}
 					<Stack style={styles.fullWidth} gap={'xxs'} flex>
-						<Text weight="semibold" size="xl">
+						<Text weight="semibold" size="xl" numberOfLines={1}>
 							{item.title}
 						</Text>
 						<Stack direction="horizontal" gap={'xxs'} align="center">

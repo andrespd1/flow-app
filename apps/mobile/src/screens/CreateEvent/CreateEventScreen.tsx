@@ -2,7 +2,7 @@ import { View, Keyboard, Alert } from 'react-native';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { FormattedMessage, useIntl } from 'react-intl';
-import { useNavigation } from '@react-navigation/native';
+import { NavigationProp, useNavigation } from '@react-navigation/native';
 import * as Localization from 'expo-localization';
 
 import { BottomSheet, Button, Container, PaginationDots, Stack } from '@src/components';
@@ -16,6 +16,8 @@ import EventLocationStep from './steps/EventLocationStep';
 import EventDetailsStep from './steps/EventDetailsStep';
 import EventCreatedSuccessView from './components/EventCreatedSuccessView';
 import CreateEventActions from './components/CreateEventActions';
+import { RootStackParamList } from '@src/navigation/AppNavigator';
+import { Event } from '@flow/shared';
 
 // Constants
 const FORM_STEPS = [
@@ -49,9 +51,10 @@ const FORM_STEPS = [
 	},
 ];
 
+type NavigationRootProp = NavigationProp<RootStackParamList>;
 const CreateEventScreen = () => {
 	// Navigation hooks
-	const navigation = useNavigation();
+	const navigation = useNavigation<NavigationRootProp>();
 
 	// Context hooks
 	const { setOnGoBack } = useLayout();
@@ -63,6 +66,7 @@ const CreateEventScreen = () => {
 	const [isOpenExitModal, setIsOpenExitModal] = useState(false);
 	const [isCreatingEvent, setIsCreatingEvent] = useState(false);
 	const [isEventCreated, setIsEventCreated] = useState(false);
+	const [eventCreated, setEventCreated] = useState<Event | undefined>(undefined);
 
 	// Form hooks
 	const form = useForm({
@@ -136,6 +140,7 @@ const CreateEventScreen = () => {
 
 					if (response.success) {
 						setIsEventCreated(true);
+						setEventCreated(response.event);
 					} else {
 						// Show error
 						Alert.alert(
@@ -260,7 +265,13 @@ const CreateEventScreen = () => {
 				currentStep={currentStep}
 				previousStep={previousStep}
 				onPrimaryAction={isEventCreated ? () => {} : handleCreateForm}
-				onSecondaryAction={isEventCreated ? () => {} : () => handleStepBack(previousStep)}
+				onSecondaryAction={
+					isEventCreated
+						? () => {
+								if (eventCreated?.id) navigation.navigate('EventDetails', { eventId: eventCreated?.id });
+						  }
+						: () => handleStepBack(previousStep)
+				}
 			/>
 		</Container>
 	);
