@@ -286,4 +286,16 @@ export const THEME_COLORS = {
 		border: BASE_COLORS.neutral700,
 		background: BASE_COLORS.neutral700,
 	},
+
+	galleryTab: {
+		tertiary: BASE_COLORS.neutral300,
+		secondary: BASE_COLORS.neutral200,
+		timerText: BASE_COLORS.secondary500,
+		itemBackground: BASE_COLORS.neutral900,
+		itemBorder: BASE_COLORS.neutral200,
+	},
+
+	skeletonEventDetails: {
+		missionCardBackground: BASE_COLORS.neutral900,
+	},
 } as const;
