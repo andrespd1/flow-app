@@ -3,7 +3,7 @@ import SegmentedControl, { SegmentedControlItem } from '@src/components/Segmente
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, ScrollView, RefreshControl } from 'react-native';
 import GalleryTab from './tabs/GalleryTab';
-import { RouteProp, useRoute } from '@react-navigation/native';
+import { NavigationProp, RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { RootStackParamList } from '@src/navigation/AppNavigator';
 import { GetEventDetailsResponse } from '@flow/shared/responses';
 import { eventsService } from '@src/services/eventsService';
@@ -11,8 +11,10 @@ import { EventDetailsProvider } from './EventDetailsContext';
 import SkeletonEventDetails from '@src/skeletons/SkeletonEventDetails';
 import { useIntl } from 'react-intl';
 import messages from './eventDetailsMessage';
+import { useLayout } from '@src/hooks';
 
 type ScreenRouteProp = RouteProp<RootStackParamList, 'EventDetails'>;
+type ScreenNavigationProp = NavigationProp<RootStackParamList, 'EventDetails'>;
 
 const EventDetailsScreen = () => {
 	const intl = useIntl();
@@ -23,7 +25,9 @@ const EventDetailsScreen = () => {
 	const [error, setError] = useState<string | null>(null);
 	const [refreshToken, setRefreshToken] = useState<number>(0);
 
+	const { setTitle, setOnGoBack } = useLayout();
 	const route = useRoute<ScreenRouteProp>();
+	const navigation = useNavigation<ScreenNavigationProp>();
 	const { eventId } = route.params;
 
 	const TABS_OPTIONS: SegmentedControlItem[] = useMemo(
@@ -99,6 +103,23 @@ const EventDetailsScreen = () => {
 	useEffect(() => {
 		fetchEventDetails();
 	}, [fetchEventDetails]);
+
+	useEffect(() => {
+		if (isLoading) {
+			setTitle({ isLoading: true });
+		} else if (eventDetails?.details?.title) {
+			setTitle({ customText: eventDetails.details.title });
+		}
+	}, [isLoading, eventDetails]);
+
+	useEffect(() => {
+		setOnGoBack({
+			onPress: () => {
+				setTitle(null);
+				navigation.canGoBack() && navigation.goBack();
+			},
+		});
+	}, [setOnGoBack, setTitle, navigation]);
 
 	if (isLoading) {
 		return <SkeletonEventDetails />;

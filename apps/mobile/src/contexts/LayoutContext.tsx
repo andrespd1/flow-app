@@ -6,9 +6,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RootStackParamList } from '@src/navigation/AppNavigator';
 import { useTheme } from '@src/theme';
 
+export interface TitleConfig {
+	customText?: string;
+	isLoading?: boolean;
+}
+
 // Define the context type
 export interface LayoutContextType {
 	setOnGoBack: (onGoBack: OnGoBackProps | null) => void;
+	setTitle: (title: TitleConfig | null) => void;
 }
 
 interface LayoutProviderProps {
@@ -53,10 +59,12 @@ const LayoutProvider = ({ children, currentRoute, previousRoute }: LayoutProvide
 	const shouldGoBack = useMemo(() => !NO_GO_BACK_FROM.has(previousRoute), [previousRoute, currentRoute]);
 
 	const [onGoBack, setOnGoBack] = useState<OnGoBackProps | null>(null);
+	const [titleConfig, setTitleConfig] = useState<TitleConfig | null>(null);
 
 	const contextValue: LayoutContextType = useMemo(
 		() => ({
 			setOnGoBack,
+			setTitle: setTitleConfig,
 		}),
 		[currentRoute, previousRoute],
 	);
@@ -66,7 +74,12 @@ const LayoutProvider = ({ children, currentRoute, previousRoute }: LayoutProvide
 			<View style={{ flex: 1, flexDirection: 'column', backgroundColor: theme.colors.background }}>
 				{!(hideFromFlags.both || hideFromFlags.screenOptions) && (
 					<View style={{ paddingRight: insets.right, paddingLeft: insets.left, paddingTop: insets.top }}>
-						<ScreenOptions title={currentRoute as string} shouldGoBack={shouldGoBack} onGoBack={onGoBack} />
+						<ScreenOptions
+							title={currentRoute as string}
+							titleConfig={titleConfig ?? undefined}
+							shouldGoBack={shouldGoBack}
+							onGoBack={onGoBack}
+						/>
 					</View>
 				)}
 				{children}

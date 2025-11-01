@@ -1,10 +1,11 @@
 import { Pressable, View } from 'react-native';
-import { Icon, Stack, Text } from './base';
+import { Icon, Stack, Text, SkeletonItem } from './base';
 import { useNavigation } from '@react-navigation/native';
 import { IconLibrary } from './base/Icon';
 import { useTheme } from '@src/theme';
 import { useMemo } from 'react';
 import { defineMessages, FormattedMessage } from 'react-intl';
+import { TitleConfig } from '@src/contexts/LayoutContext';
 
 interface ScreenOption {
 	label: string;
@@ -16,7 +17,7 @@ interface ScreenOption {
 }
 
 export interface OnGoBackProps {
-	icon: {
+	icon?: {
 		name: string;
 		library?: IconLibrary;
 	};
@@ -25,6 +26,7 @@ export interface OnGoBackProps {
 
 interface ScreenOptionsProps {
 	title?: string;
+	titleConfig?: TitleConfig;
 	options?: ScreenOption[];
 	hideNotifications?: boolean;
 	shouldGoBack: boolean;
@@ -45,6 +47,7 @@ const messages = defineMessages({
 
 const ScreenOptions = ({
 	title,
+	titleConfig,
 	options,
 	hideNotifications = false,
 	shouldGoBack,
@@ -61,6 +64,29 @@ const ScreenOptions = ({
 			  };
 	}, [onGoBack]);
 
+	const renderTitle = () => {
+		if (titleConfig?.isLoading) {
+			return <SkeletonItem height={20} width={200} borderRadius={4} />;
+		}
+		if (titleConfig?.customText) {
+			return (
+				<Text size="3xl" weight="bold">
+					{titleConfig.customText}
+				</Text>
+			);
+		}
+
+		if (title && title in messages) {
+			return (
+				<Text size="3xl" weight="bold">
+					<FormattedMessage {...messages[title as keyof typeof messages]} />
+				</Text>
+			);
+		}
+
+		return null;
+	};
+
 	return (
 		<Stack
 			direction="horizontal"
@@ -72,18 +98,14 @@ const ScreenOptions = ({
 					{shouldGoBack && navigation.canGoBack() && (
 						<Pressable onPress={onPressGoBack} hitSlop={8}>
 							<Icon
-								name={onGoBack?.icon.name ?? 'chevron-back'}
+								name={onGoBack?.icon?.name ?? 'chevron-back'}
 								library={onGoBack?.icon?.library}
 								size="lg"
 							/>
 						</Pressable>
 					)}
 				</View>
-				{title && title in messages && (
-					<Text size="3xl" weight="bold">
-						<FormattedMessage {...messages[title as keyof typeof messages]} />
-					</Text>
-				)}
+				{renderTitle()}
 			</Stack>
 			<Stack direction="horizontal" align="center" gap="xl" justify="end">
 				{!hideNotifications && (
