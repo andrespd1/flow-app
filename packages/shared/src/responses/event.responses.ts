@@ -24,7 +24,10 @@ export interface GetEventDetailsResponse extends BaseResponse {
 		Event,
 		'id' | 'title' | 'description' | 'startDate' | 'endDate' | 'timezone' | 'locationDetails' | 'status'
 	> & {
-		locationPlace: Pick<LocationPlace, 'displayName' | 'latitude' | 'longitude'>;
+		locationPlace: Pick<
+			LocationPlace,
+			'displayName' | 'latitude' | 'longitude' | 'city' | 'state' | 'country'
+		>;
 		creator: Pick<User, 'id' | 'name' | 'profilePhotoUrl'>;
 		weather: WeatherData | null;
 	};
