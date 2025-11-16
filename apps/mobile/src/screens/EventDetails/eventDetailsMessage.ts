@@ -89,7 +89,36 @@ const galleryTabMessages = defineMessages({
 	},
 });
 
+// Details Tab Messages
+const detailsTabMessages = defineMessages({
+	dateTime: {
+		id: `${scope}.detailsTab.dateTime`,
+		defaultMessage: 'Date & Time',
+	},
+	location: {
+		id: `${scope}.detailsTab.location`,
+		defaultMessage: 'Location',
+	},
+	weather: {
+		id: `${scope}.detailsTab.weather`,
+		defaultMessage: 'Weather',
+	},
+	hostedBy: {
+		id: `${scope}.detailsTab.hostedBy`,
+		defaultMessage: 'Hosted by',
+	},
+	highTemp: {
+		id: `${scope}.detailsTab.highTemp`,
+		defaultMessage: 'H:',
+	},
+	lowTemp: {
+		id: `${scope}.detailsTab.lowTemp`,
+		defaultMessage: 'L:',
+	},
+});
+
 export default {
 	tabs: tabsMessages,
 	galleryTab: galleryTabMessages,
+	detailsTab: detailsTabMessages,
 };

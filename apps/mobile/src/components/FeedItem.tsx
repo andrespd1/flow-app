@@ -1,7 +1,8 @@
-import { Image, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { defineMessages, FormattedMessage } from 'react-intl';
 import { Icon, Stack, Text } from './base';
 import ImageCarousel, { ImageItem } from './ImageCarousel';
+import UserAvatar from './UserAvatar';
 import { useTheme } from '@src/theme';
 import { formatRelativeTime } from '@utils/dateUtils';
 
@@ -55,12 +56,6 @@ const FeedItem = ({ data: { item } }: FeedItemProps) => {
 			backgroundColor: theme.colors.feedItem.background,
 			width: '100%',
 		},
-		userAvatar: {
-			height: 24,
-			width: 24,
-			borderRadius: 12,
-			resizeMode: 'cover' as const,
-		},
 		footerSection: {
 			maxWidth: 180,
 			borderRightWidth: 1,
@@ -85,10 +80,12 @@ const FeedItem = ({ data: { item } }: FeedItemProps) => {
 				align="center"
 			>
 				{/* User's data */}
-				<Stack gap="sm" direction="horizontal" justify="center" align="center">
-					<Image style={styles.userAvatar} source={{ uri: item.user.profilePictureUrl }} />
-					<Text weight="medium">{item.user.name}</Text>
-				</Stack>
+				<UserAvatar
+					profilePictureUrl={item.user.profilePictureUrl}
+					name={item.user.name}
+					size={24}
+					layout="horizontal"
+				/>
 				<Stack gap={0}>
 					<Text size="base" weight="medium" align="right">
 						{item.title}

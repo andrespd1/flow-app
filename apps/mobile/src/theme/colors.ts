@@ -298,4 +298,10 @@ export const THEME_COLORS = {
 	skeletonEventDetails: {
 		missionCardBackground: BASE_COLORS.neutral900,
 	},
+
+	card: {
+		background: BASE_COLORS.neutral900,
+		border: BASE_COLORS.neutral500,
+		secondary: BASE_COLORS.neutral200,
+	},
 } as const;

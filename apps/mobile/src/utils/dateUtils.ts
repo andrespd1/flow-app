@@ -292,3 +292,90 @@ export const getNextHourInDeviceTimezone = (offsetHours: number = 1): Date => {
 		return fallback;
 	}
 };
+
+/**
+ * Formats event date and time range with locale support
+ * Handles both same-day and multi-day events
+ *
+ * Same day: "Wed, Oct 8, 20:00 - 23:59"
+ * Different days: "Oct 8, 20:00 - Oct 9, 21:00"
+ *
+ * @param startDateString - ISO date string for event start
+ * @param endDateString - ISO date string for event end
+ * @param intl - react-intl IntlShape for localized formatting
+ * @returns Formatted date-time range string
+ */
+export const formatEventDateTimeRange = (
+	startDateString: string,
+	endDateString: string,
+	intl: any, // IntlShape from react-intl
+): string => {
+	try {
+		const startDate = new Date(startDateString);
+		const endDate = new Date(endDateString);
+
+		// Validate dates
+		if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
+			return 'Invalid date';
+		}
+
+		// Check if dates are on the same day
+		const sameDay =
+			startDate.getDate() === endDate.getDate() &&
+			startDate.getMonth() === endDate.getMonth() &&
+			startDate.getFullYear() === endDate.getFullYear();
+
+		// Format times
+		const startTime = formatTime(startDate);
+		const endTime = formatTime(endDate);
+
+		if (sameDay) {
+			// Format: "Wed, Oct 8, 20:00 - 23:59"
+			const weekday = intl.formatDate(startDate, { weekday: 'short' });
+			const month = intl.formatDate(startDate, { month: 'short' });
+			const day = startDate.getDate();
+
+			return `${weekday}, ${month} ${day}, ${startTime} - ${endTime}`;
+		} else {
+			// Format: "Oct 8, 20:00 - Oct 9, 21:00"
+			const startMonth = intl.formatDate(startDate, { month: 'short' });
+			const startDay = startDate.getDate();
+			const endMonth = intl.formatDate(endDate, { month: 'short' });
+			const endDay = endDate.getDate();
+
+			return `${startMonth} ${startDay}, ${startTime} - ${endMonth} ${endDay}, ${endTime}`;
+		}
+	} catch (error) {
+		console.warn('Error formatting event date-time range:', error);
+		return 'Date unavailable';
+	}
+};
+
+/**
+ * Formats date for weather display with full month name
+ * Format: "October 8, 2025"
+ *
+ * @param dateString - ISO date string
+ * @param intl - react-intl IntlShape for localized formatting
+ * @returns Formatted date string with full month name
+ */
+export const formatWeatherDate = (dateString: string, intl: any): string => {
+	try {
+		const date = new Date(dateString);
+
+		// Validate date
+		if (Number.isNaN(date.getTime())) {
+			return 'Invalid date';
+		}
+
+		// Format: "October 8, 2025"
+		return intl.formatDate(date, {
+			month: 'long',
+			day: 'numeric',
+			year: 'numeric',
+		});
+	} catch (error) {
+		console.warn('Error formatting weather date:', error);
+		return 'Date unavailable';
+	}
+};

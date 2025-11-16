@@ -12,6 +12,7 @@ import SkeletonEventDetails from '@src/skeletons/SkeletonEventDetails';
 import { useIntl } from 'react-intl';
 import messages from './eventDetailsMessage';
 import { useLayout } from '@src/hooks';
+import DetailsTab from './tabs/DetailsTab';
 
 type ScreenRouteProp = RouteProp<RootStackParamList, 'EventDetails'>;
 type ScreenNavigationProp = NavigationProp<RootStackParamList, 'EventDetails'>;
@@ -56,7 +57,7 @@ const EventDetailsScreen = () => {
 			case 'gallery':
 				return <GalleryTab />;
 			case 'details':
-				return <></>;
+				return <DetailsTab />;
 			case 'guests':
 				return <></>;
 		}
