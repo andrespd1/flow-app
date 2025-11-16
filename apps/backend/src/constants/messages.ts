@@ -20,6 +20,7 @@ export {
 	PROMPT_ERRORS,
 	OPERATION_ERRORS,
 	LOCATION_ERRORS,
+	WAITLIST_ERRORS,
 } from './errors';
 
 // Re-export response messages

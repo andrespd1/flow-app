@@ -49,7 +49,7 @@ export function validateLanguageCode(language: string): ValidationResult {
 
 	// Basic format validation for language codes (e.g., en, en-US, es-CO)
 	const languageCodeRegex = /^[a-z]{2}(-[A-Z]{2})?$/;
-	
+
 	if (!languageCodeRegex.test(trimmedLanguage)) {
 		return { isValid: false, error: VALIDATION_ERRORS.LANGUAGE_INVALID_FORMAT };
 	}
@@ -65,4 +65,21 @@ export function validateLanguageCode(language: string): ValidationResult {
 	}
 
 	return { isValid: true };
+}
+
+export function validateEmail(email: string): ValidationResult {
+	if (!email) {
+		return { isValid: false, error: VALIDATION_ERRORS.EMAIL_REQUIRED };
+	}
+
+	const trimmedEmail = email.trim().toLowerCase();
+
+	// Standard email format validation
+	const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+	if (!emailRegex.test(trimmedEmail)) {
+		return { isValid: false, error: VALIDATION_ERRORS.EMAIL_INVALID_FORMAT };
+	}
+
+	return { isValid: true, value: trimmedEmail };
 }

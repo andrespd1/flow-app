@@ -47,4 +47,6 @@ export const VALIDATION_ERRORS = {
 	INVALID_YEAR: 'Invalid year. Must be between 2020 and 2050',
 	MONTH_AND_YEAR_REQUIRED: 'Month and year are required',
 	INVALID_CURSOR_FORMAT: 'Invalid cursor format',
+	EMAIL_REQUIRED: 'Email is required',
+	EMAIL_INVALID_FORMAT: 'Invalid email format',
 } as const;

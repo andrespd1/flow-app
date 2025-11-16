@@ -8,4 +8,5 @@ export const SUCCESS_MESSAGES = {
 	ACCOUNT_DELETED: 'Account deleted successfully',
 	TERMS_ACCEPTED: 'Terms and conditions accepted successfully',
 	EVENT_COMPLETED: 'Event completed successfully',
+	WAITLIST_JOINED: 'Successfully joined the waitlist',
 } as const;

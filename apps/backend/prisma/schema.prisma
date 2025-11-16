@@ -291,6 +291,17 @@ model EventPromptGeneration {
   @@map("event_prompt_generations")
 }
 
+model Waitlist {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  source       String?   @map("source")
+  deletedAtUtc DateTime? @map("deleted_at_utc")
+  createdAtUtc DateTime  @default(now()) @map("created_at_utc")
+  updatedAtUtc DateTime  @updatedAt @map("updated_at_utc")
+
+  @@map("waitlist")
+}
+
 // Enums
 enum EventVisibility {
   PRIVATE
