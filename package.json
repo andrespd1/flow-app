@@ -26,7 +26,8 @@
 		"start:backend": "cd apps/backend && npm start",
 		"prisma:generate": "cd apps/backend && npx prisma generate",
 		"prisma:push": "cd apps/backend && npx prisma db push",
-		"backend:migrate": "cd apps/backend && npm run migrate"
+		"backend:migrate": "cd apps/backend && npm run migrate",
+		"deploy:backend": "npm run backend:migrate && npm run build"
 	},
 	"devDependencies": {
 		"concurrently": "^8.2.2",
