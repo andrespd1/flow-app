@@ -11,17 +11,15 @@ import routes from '@src/routes';
 const app = express();
 const PORT = process.env.PORT ?? 3000;
 
+app.set('trust proxy', true);
+
 setupMiddleware(app);
 
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
 // Swagger documentation
-app.use(
-	'/api-docs',
-	swaggerUi.serve,
-	swaggerUi.setup(swaggerSpec, swaggerUiOptions),
-);
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, swaggerUiOptions));
 
 // API routes
 app.use('/api', routes);

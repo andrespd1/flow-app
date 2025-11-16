@@ -17,10 +17,7 @@ const logger = winston.createLogger({
 		loggerFormatter,
 		align(),
 	),
+	transports: [new winston.transports.Console()],
 });
-
-if (process.env.CURRENT_ENV !== 'production') {
-	logger.add(new winston.transports.Console());
-}
 
 export default logger;
