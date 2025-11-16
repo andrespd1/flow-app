@@ -1,0 +1,50 @@
+{
+	"app": {
+		"name": "Flow"
+	},
+	"landing": {
+		"app": {
+			"name": "Flow"
+		},
+		"hero": {
+			"title": "Turn your events into memories everyone helped create",
+			"subtitle": "Not a photo app - it's a memory maker"
+		},
+		"solution": {
+			"badge": "✨ The Solution",
+			"title": "What if everyone contributed?",
+			"description": "Flow sends your group timed missions that create natural interactions and capture real dynamics.",
+			"imageAlt": "Friends taking a selfie together"
+		},
+		"howItWorks": {
+			"title": "How Flow works",
+			"steps": {
+				"01": {
+					"title": "Start an event",
+					"description": "Dinner, party, adventure-any moment worth capturing",
+					"imageAlt": "Flow app create event screen"
+				},
+				"02": {
+					"title": "Everyone gets missions",
+					"description": "Playful prompts that spark natural interactions and capture the moment",
+					"imageAlt": "Flow app gallery missions"
+				},
+				"03": {
+					"title": "Moments captured",
+					"description": "From every angle. By everyone present. No photographer left out.",
+					"imageAlt": "Flow app gallery grid"
+				},
+				"04": {
+					"title": "Memories that last",
+					"description": "One shared story. Infinite perspectives. Everyone leaves with the full experience.",
+					"imageAlt": "Flow app post event card"
+				}
+			}
+		},
+		"missions": {
+			"title": "Not just 'take a photo'",
+			"description": "Missions create moments worth capturing",
+			"imageAlt": "Flow app missions"
+		}
+	}
+}

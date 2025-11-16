@@ -1,0 +1,50 @@
+{
+	"app": {
+		"name": "Flow"
+	},
+	"landing": {
+		"app": {
+			"name": "Flow"
+		},
+		"hero": {
+			"title": "Convierte tus eventos en recuerdos creados por todos",
+			"subtitle": "No es una app de fotos - es un creador de recuerdos"
+		},
+		"solution": {
+			"badge": "✨ La Solución",
+			"title": "¿Y si todos contribuyeran?",
+			"description": "Flow envía a tu grupo misiones cronometradas que crean interacciones naturales y capturan dinámicas reales.",
+			"imageAlt": "Amigos tomándose una selfie juntos"
+		},
+		"howItWorks": {
+			"title": "Cómo funciona Flow",
+			"steps": {
+				"01": {
+					"title": "Inicia un evento",
+					"description": "Cena, fiesta, aventura - cualquier momento que valga la pena capturar",
+					"imageAlt": "Pantalla de crear evento de la app Flow"
+				},
+				"02": {
+					"title": "Todos reciben misiones",
+					"description": "Indicaciones divertidas que generan interacciones naturales y capturan el momento",
+					"imageAlt": "Misiones de la galería de la app Flow"
+				},
+				"03": {
+					"title": "Momentos capturados",
+					"description": "Desde todos los ángulos. Por todos los presentes. Ningún fotógrafo se queda afuera.",
+					"imageAlt": "Cuadrícula de galería de la app Flow"
+				},
+				"04": {
+					"title": "Recuerdos que perduran",
+					"description": "Una historia compartida. Perspectivas infinitas. Todos se van con la experiencia completa.",
+					"imageAlt": "Tarjeta post evento de la app Flow"
+				}
+			}
+		},
+		"missions": {
+			"title": "No es solo 'tomar una foto'",
+			"description": "Las misiones crean momentos que vale la pena capturar",
+			"imageAlt": "Misiones de la app Flow"
+		}
+	}
+}
