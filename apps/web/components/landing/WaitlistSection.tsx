@@ -7,6 +7,7 @@ import { Button, Input } from '../ui';
 import { ArrowRight } from 'lucide-react';
 import { waitlistService } from '@/services/waitlistService';
 import { ApiError } from '@/services/api';
+import { trackWaitlistSignup, trackWaitlistError } from '@/lib/analytics';
 
 export default function WaitlistSection() {
 	const t = useTranslations('landing.waitlist');
@@ -37,6 +38,7 @@ export default function WaitlistSection() {
 		const validationError = validateEmail(email);
 		if (validationError) {
 			setError(validationError);
+			trackWaitlistError('validation', 'landing_page');
 			return;
 		}
 
@@ -51,8 +53,11 @@ export default function WaitlistSection() {
 			if (response.success) {
 				setSuccess(true);
 				setEmail('');
+				// Track successful waitlist signup
+				trackWaitlistSignup(email.trim(), 'landing_page');
 			} else {
 				setError(response.error || t('errors.network'));
+				trackWaitlistError('network', 'landing_page');
 			}
 		} catch (err) {
 			if (err instanceof ApiError) {
@@ -60,6 +65,7 @@ export default function WaitlistSection() {
 			} else {
 				setError(t('errors.network'));
 			}
+			trackWaitlistError('network', 'landing_page');
 		} finally {
 			setLoading(false);
 		}
