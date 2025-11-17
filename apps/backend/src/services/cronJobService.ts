@@ -6,7 +6,7 @@ import { photoPromptsService } from './photoPromptsService';
 import { pushNotificationService } from './pushNotificationService';
 import { notificationSettingsService } from './notificationSettingsService';
 import { cleanupExpiredBlacklistedTokens, getBlacklistedTokenStats } from '@utilities';
-import { NotificationType } from '@flow/shared/enums';
+import { EventStatus, NotificationType } from '@flow/shared/enums';
 
 export class CronJobService {
 	private readonly jobs: Map<string, cron.ScheduledTask> = new Map();
@@ -123,7 +123,7 @@ export class CronJobService {
 			where: {
 				promptsGenerated: false,
 				deletedAtUtc: null,
-				status: 'UPCOMING',
+				status: EventStatus.UPCOMING,
 			},
 			select: {
 				id: true,
@@ -154,10 +154,7 @@ export class CronJobService {
 				});
 			}
 
-			// Check if the current time (UTC) has reached or passed the event start time (in UTC)
-			const oneMinuteAfterStart = eventStartTimeUTC.plus({ minutes: 1 });
-
-			if (utcNow >= eventStartTimeUTC && utcNow <= oneMinuteAfterStart) {
+			if (utcNow >= eventStartTimeUTC) {
 				logger.info('Event qualifies for prompt generation and activation', {
 					eventId: event.id,
 					title: event.title,

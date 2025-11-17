@@ -553,7 +553,7 @@ export class PhotoPromptsService {
 
 		// Add primary place type in parentheses for context (e.g., park, restaurant, museum)
 		if (locationPlace.primaryType) {
-			const readableType = locationPlace.primaryType.replaceAll(/_/, ' ');
+			const readableType = locationPlace.primaryType.replaceAll(/_/g, ' ');
 			parts.push(`(${readableType})`);
 		}
 
