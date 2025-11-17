@@ -45,6 +45,20 @@
 			"title": "Not just 'take a photo'",
 			"description": "Missions create moments worth capturing",
 			"imageAlt": "Flow app missions"
+		},
+		"waitlist": {
+			"title": "Every event tells a story.",
+			"subtitle": "Be the first to experience it.",
+			"description": "Join the beta and start capturing moments that matter.",
+			"label": "Email address",
+			"placeholder": "Enter your email",
+			"button": "Join the waitlist",
+			"success": "Welcome aboard! We'll be in touch soon.",
+			"errors": {
+				"required": "Email is required",
+				"invalid": "Please enter a valid email address",
+				"network": "Failed to connect. Please try again later."
+			}
 		}
 	}
 }

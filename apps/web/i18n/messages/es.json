@@ -45,6 +45,20 @@
 			"title": "No es solo 'tomar una foto'",
 			"description": "Las misiones crean momentos que vale la pena capturar",
 			"imageAlt": "Misiones de la app Flow"
+		},
+		"waitlist": {
+			"title": "Cada evento cuenta una historia.",
+			"subtitle": "Sé el primero en vivirlo.",
+			"description": "Únete a la beta y comienza a capturar momentos que importan.",
+			"label": "Correo electrónico",
+			"placeholder": "Ingresa tu correo",
+			"button": "Únete a la lista de espera",
+			"success": "¡Bienvenido! Nos pondremos en contacto pronto.",
+			"errors": {
+				"required": "El correo es requerido",
+				"invalid": "Por favor ingresa un correo válido",
+				"network": "Error de conexión. Por favor intenta de nuevo."
+			}
 		}
 	}
 }
