@@ -21,7 +21,7 @@
 		"build": "npm run build:shared && npm run build:backend",
 		"build:shared": "cd packages/shared && npm run build",
 		"build:backend": "cd apps/backend && npm run build",
-		"build:web": "cd apps/web && npm run build",
+		"build:web": "npm run build:shared && cd apps/web && npm run build",
 		"clean:web": "cd apps/web && rm -rf .next",
 		"start:backend": "cd apps/backend && npm run migrate && npm start",
 		"prisma:generate": "cd apps/backend && npx prisma generate",
