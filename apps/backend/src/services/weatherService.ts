@@ -3,18 +3,7 @@ import logger from '@config/logger';
 import { fetchWeatherData } from '@config/openweathermap';
 import { getUtcNow } from '@utilities';
 import { WeatherData } from '@flow/shared/entities';
-
-function isWeatherData(data: unknown): data is WeatherData {
-	if (!data || typeof data !== 'object') return false;
-
-	const obj = data as Record<string, unknown>;
-	return (
-		typeof obj.provider === 'string' &&
-		typeof obj.fetchedAt === 'string' &&
-		obj.forecast !== null &&
-		typeof obj.forecast === 'object'
-	);
-}
+import { WeatherDataSchema } from '@src/schemas/weather.schema';
 
 export class WeatherService {
 	async getWeatherForEvent(
@@ -52,11 +41,15 @@ export class WeatherService {
 					cacheAge: Date.now() - cachedWeather.fetchedAtUtc.getTime(),
 				});
 
-				if (isWeatherData(cachedWeather.data)) {
-					return cachedWeather.data;
+				// Validate cached data with Zod for runtime type safety
+				const validationResult = WeatherDataSchema.safeParse(cachedWeather.data);
+
+				if (validationResult.success) {
+					return validationResult.data;
 				} else {
 					logger.warn('Cached weather data is invalid, refetching', {
 						eventId,
+						validationErrors: validationResult.error.issues,
 					});
 				}
 			}

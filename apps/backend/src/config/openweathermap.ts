@@ -3,12 +3,9 @@ import type { WeatherData } from '@flow/shared/entities';
 
 const OPENWEATHER_API_KEY = process.env.OPENWEATHER_API_KEY;
 const OPENWEATHER_BASE_URL = 'https://api.openweathermap.org/data/2.5';
-const OPENWEATHER_GEO_URL = 'https://api.openweathermap.org/geo/1.0';
 
 if (!OPENWEATHER_API_KEY) {
-	logger.warn(
-		'OPENWEATHER_API_KEY not configured - weather features will be disabled',
-	);
+	logger.warn('OPENWEATHER_API_KEY not configured - weather features will be disabled');
 }
 
 export interface OpenWeatherResponse {
@@ -100,7 +97,7 @@ export async function fetchWeatherData(
 				weatherData = {
 					temperature: data?.main?.temp,
 					feelsLike: data?.main?.feels_like,
-					minTemerature: data?.main?.temp_min,
+					minTemperature: data?.main?.temp_min,
 					maxTemperature: data?.main?.temp_max,
 					condition: data?.weather?.[0]?.main,
 					icon: data?.weather?.[0]?.icon,
@@ -108,10 +105,10 @@ export async function fetchWeatherData(
 				break;
 			case 'forecast':
 				weatherData = {
-					temperature: data?.list?.[0]?.temp?.day,
-					feelsLike: data?.list?.[0]?.feels_like?.day,
-					minTemerature: data?.list?.[0]?.temp?.min,
-					maxTemperature: data?.list?.[0]?.temp?.max,
+					temperature: data?.list?.[0]?.main?.temp,
+					feelsLike: data?.list?.[0]?.main?.feels_like,
+					minTemperature: data?.list?.[0]?.main?.temp_min,
+					maxTemperature: data?.list?.[0]?.main?.temp_max,
 					condition: data?.list?.[0]?.weather?.[0]?.main,
 					icon: data?.list?.[0]?.weather?.[0]?.icon,
 				};

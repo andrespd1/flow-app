@@ -384,8 +384,8 @@ export class PhotoPromptsService {
 			parts[parts.length - 1] += ` (feels like ${Math.round(weather.feelsLike)}°F)`;
 		}
 
-		if (weather.minTemerature && weather.maxTemperature) {
-			parts.push(`ranging ${Math.round(weather.minTemerature)}-${Math.round(weather.maxTemperature)}°F`);
+		if (weather.minTemperature && weather.maxTemperature) {
+			parts.push(`ranging ${Math.round(weather.minTemperature)}-${Math.round(weather.maxTemperature)}°F`);
 		}
 
 		return parts.join(', ');

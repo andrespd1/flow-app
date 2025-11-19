@@ -5,7 +5,7 @@ import type { LocationPlace } from './location-place.entity';
 export interface WeatherData {
 	temperature: number;
 	feelsLike: number;
-	minTemerature: number;
+	minTemperature: number;
 	maxTemperature: number;
 	condition: string;
 	icon: string;
