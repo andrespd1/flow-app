@@ -309,7 +309,7 @@ export class EventsService {
 			const daysLeft = Math.ceil(timeDifference / (1000 * 60 * 60 * 24));
 
 			// Fetch weather if event has location and is within 30 days
-			if (daysLeft <= 0 && daysLeft <= 30 && event.locationPlace) {
+			if (daysLeft >= 0 && daysLeft <= 30 && event.locationPlace) {
 				// Only fetch weather if event is within 30 days (weather forecast limit)
 				weather = await weatherService.getWeatherForEvent(
 					eventId,
