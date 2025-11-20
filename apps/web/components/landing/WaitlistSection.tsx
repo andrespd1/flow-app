@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, forwardRef } from 'react';
 import { useTranslations } from 'next-intl';
 import FadeInUp from '../animations/FadeInUp';
 import { Button, Input } from '../ui';
@@ -9,7 +9,7 @@ import { waitlistService } from '@/services/waitlistService';
 import { ApiError } from '@/services/api';
 import { trackWaitlistSignup, trackWaitlistError } from '@/lib/analytics';
 
-export default function WaitlistSection() {
+const WaitlistSection = forwardRef<HTMLDivElement>(function WaitlistSection(_props, ref) {
 	const t = useTranslations('landing.waitlist');
 	const [email, setEmail] = useState<string>('');
 	const [loading, setLoading] = useState<boolean>(false);
@@ -72,7 +72,7 @@ export default function WaitlistSection() {
 	};
 
 	return (
-		<div className="gradient-radial-primary flex w-full flex-col items-center justify-center px-4 py-32">
+		<div ref={ref} className="gradient-radial-primary flex w-full flex-col items-center justify-center px-4 py-32">
 			<FadeInUp>
 				<h3 className="mb-10 text-center text-3xl font-bold">{t('title')}</h3>
 			</FadeInUp>
@@ -121,4 +121,6 @@ export default function WaitlistSection() {
 			</FadeInUp>
 		</div>
 	);
-}
+});
+
+export default WaitlistSection;

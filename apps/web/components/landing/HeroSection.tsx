@@ -2,8 +2,14 @@
 
 import { useTranslations } from 'next-intl';
 import Image from 'next/image';
+import { Button } from '../ui';
+import { ArrowRight } from 'lucide-react';
 
-export function HeroSection() {
+interface HeroSectionProps {
+	onJoinWaitlist?: () => void;
+}
+
+export function HeroSection({ onJoinWaitlist }: Readonly<HeroSectionProps>) {
 	const t = useTranslations('landing');
 
 	return (
@@ -16,7 +22,18 @@ export function HeroSection() {
 					<h1 className="mb-16 text-4xl font-bold md:text-5xl lg:text-6xl">
 						{t('hero.title')}
 					</h1>
-					<p className="hidden text-[#999999] lg:block">{t('hero.subtitle')}</p>
+					<p className="mb-8 hidden text-[#999999] lg:block">
+						{t('hero.subtitle')}
+					</p>
+					<div className="hidden lg:block">
+						<Button
+							icon={ArrowRight}
+							iconDirection="right"
+							onClick={onJoinWaitlist}
+						>
+							{t('hero.cta')}
+						</Button>
+					</div>
 				</div>
 				<div className="flex flex-1 items-center justify-center lg:w-1/2">
 					<Image
