@@ -61,7 +61,7 @@ const ScreenOptions = ({
 			? onGoBack.onPress
 			: () => {
 					navigation.goBack();
-			  };
+				};
 	}, [onGoBack]);
 
 	const renderTitle = () => {
@@ -70,7 +70,7 @@ const ScreenOptions = ({
 		}
 		if (titleConfig?.customText) {
 			return (
-				<Text size="3xl" weight="bold">
+				<Text size="3xl" weight="bold" style={{ flexShrink: 1 }} numberOfLines={1}>
 					{titleConfig.customText}
 				</Text>
 			);
@@ -78,7 +78,7 @@ const ScreenOptions = ({
 
 		if (title && title in messages) {
 			return (
-				<Text size="3xl" weight="bold">
+				<Text size="3xl" weight="bold" style={{ flexShrink: 1 }} numberOfLines={1}>
 					<FormattedMessage {...messages[title as keyof typeof messages]} />
 				</Text>
 			);
