@@ -18,8 +18,6 @@ export class WeatherService {
 			const today = getUtcNow();
 			today.setHours(0, 0, 0, 0);
 
-			eventDateUtc.setHours(0, 0, 0, 0);
-
 			// Check for cached weather data from today
 			const cachedWeather = await prisma.weatherCache.findFirst({
 				where: {

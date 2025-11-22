@@ -219,7 +219,7 @@ model WeatherCache {
   event         Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
   locationPlace LocationPlace @relation(fields: [locationPlaceId], references: [id])
 
-  @@unique([eventId, locationPlaceId, eventDateUtc])
+  @@unique([eventId, locationPlaceId, eventDateUtc, fetchedAtUtc])
   @@index([eventId, fetchedAtUtc])
   @@map("weather_cache")
 }

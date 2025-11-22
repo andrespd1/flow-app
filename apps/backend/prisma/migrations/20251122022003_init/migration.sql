@@ -259,7 +259,7 @@ CREATE UNIQUE INDEX "push_tokens_user_id_token_key" ON "public"."push_tokens"("u
 CREATE INDEX "weather_cache_event_id_fetched_at_utc_idx" ON "public"."weather_cache"("event_id", "fetched_at_utc");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "weather_cache_event_id_location_place_id_event_date_utc_key" ON "public"."weather_cache"("event_id", "location_place_id", "event_date_utc");
+CREATE UNIQUE INDEX "weather_cache_event_id_location_place_id_event_date_utc_fet_key" ON "public"."weather_cache"("event_id", "location_place_id", "event_date_utc", "fetched_at_utc");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "user_event_removals_user_id_event_id_key" ON "public"."user_event_removals"("user_id", "event_id");
