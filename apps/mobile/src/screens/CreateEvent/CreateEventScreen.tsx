@@ -32,7 +32,7 @@ const FORM_STEPS = [
 		index: 1,
 		stepName: 'dates',
 		component: <EventDateStep />,
-		formFields: ['startDate', 'endDate'],
+		formFields: ['startDateUtc', 'endDateUtc'],
 		primaryActionLabel: messages.eventDateStep.primaryAction,
 	},
 	{
@@ -73,15 +73,15 @@ const CreateEventScreen = () => {
 		defaultValues: {
 			title: '',
 			description: '',
-			startDate: null,
-			endDate: null,
+			startDateUtc: null,
+			endDateUtc: null,
 			locationPlace: null,
 			locationDetails: '',
 			eventType: null,
 		},
 	});
 
-	const { title, eventType, locationPlace, startDate, endDate, locationDetails } = form.watch();
+	const { title, eventType, locationPlace, startDateUtc, endDateUtc, locationDetails } = form.watch();
 
 	// Memoized values
 	const previousStep = useMemo(() => {
@@ -109,7 +109,7 @@ const CreateEventScreen = () => {
 					const formValues = form.getValues() as any;
 
 					// Validate required date fields
-					if (!formValues.startDate || !formValues.endDate) {
+					if (!formValues.startDateUtc || !formValues.endDateUtc) {
 						Alert.alert(
 							intl.formatMessage(messages.createEventErrorTitle),
 							'Please select start and end dates',
@@ -127,8 +127,8 @@ const CreateEventScreen = () => {
 					const eventData = {
 						title: formValues.title,
 						description: formValues.description || undefined,
-						startDate: formValues.startDate.toISOString(),
-						endDate: formValues.endDate.toISOString(),
+						startDateUtc: formValues.startDateUtc.toISOString(),
+						endDateUtc: formValues.endDateUtc.toISOString(),
 						locationPlace: formValues.locationPlace,
 						locationDetails: formValues.locationDetails || undefined,
 						timezone: timezone,
@@ -240,8 +240,8 @@ const CreateEventScreen = () => {
 				<EventCreatedSuccessView
 					title={title}
 					eventType={eventType}
-					startDate={startDate}
-					endDate={endDate}
+					startDateUtc={startDateUtc}
+					endDateUtc={endDateUtc}
 					locationPlace={locationPlace}
 					locationDetails={locationDetails}
 				/>
@@ -269,7 +269,7 @@ const CreateEventScreen = () => {
 					isEventCreated
 						? () => {
 								if (eventCreated?.id) navigation.navigate('EventDetails', { eventId: eventCreated?.id });
-						  }
+							}
 						: () => handleStepBack(previousStep)
 				}
 			/>

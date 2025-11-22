@@ -44,9 +44,9 @@ const DetailsTab = () => {
 				title={intl.formatMessage(eventDetailsMessage.detailsTab.dateTime)}
 			>
 				<Text>
-					{details?.startDate && details?.endDate
-						? formatEventDateTimeRange(details.startDate, details.endDate, intl)
-						: details?.startDate}
+					{details?.startDateUtc && details?.endDateUtc
+						? formatEventDateTimeRange(details.startDateUtc, details.endDateUtc, intl)
+						: details?.startDateUtc}
 				</Text>
 			</Card>
 			{details?.locationPlace && (
@@ -102,7 +102,9 @@ const DetailsTab = () => {
 				>
 					{/* Weather Item */}
 					<Stack gap={'sm'}>
-						<Text align="center">{details?.startDate ? formatWeatherDate(details.startDate, intl) : ''}</Text>
+						<Text align="center">
+							{details?.startDateUtc ? formatWeatherDate(details.startDateUtc, intl) : ''}
+						</Text>
 						<Stack direction="horizontal" align="center" justify="center" gap={'xs'}>
 							<Image
 								source={`https://openweathermap.org/img/wn/${details?.weather?.icon}@2x.png`}

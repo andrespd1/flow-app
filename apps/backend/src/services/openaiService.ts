@@ -14,7 +14,7 @@ export class OpenAIService {
 		[Locale.ES]: 'pmpt_68f6e6c49c8881949655708c4d9191cb03557faa7780f5d7',
 	};
 
-	async classifyEvent(title: string, startDate: Date, description?: string): Promise<string> {
+	async classifyEvent(title: string, startDateUtc: Date, description?: string): Promise<string> {
 		const CLASSIFY_EVENT_PROMPT_ID = 'pmpt_686178e9b1ec81958d2226d25ac3452e07aa690825fa9110';
 		try {
 			const response = await openai.responses.create({
@@ -23,7 +23,7 @@ export class OpenAIService {
 					variables: objectCamelToSnakeCase({
 						title: title.trim(),
 						description: description?.trim() ?? '',
-						startDate: startDate.toISOString(),
+						startDateUtc: startDateUtc.toISOString(),
 					}),
 				},
 			});
@@ -50,8 +50,8 @@ export class OpenAIService {
 		title: string;
 		eventType: string;
 		participantCount: string;
-		startDate: Date;
-		endDate: Date;
+		startDateUtc: Date;
+		endDateUtc: Date;
 		duration: string;
 		timePeriod: string;
 		weekday: string;
@@ -69,8 +69,8 @@ export class OpenAIService {
 						title: variables.title.trim(),
 						eventType: variables.eventType,
 						participantCount: variables.participantCount,
-						startDate: variables.startDate.toISOString(),
-						endDate: variables.endDate.toISOString(),
+						startDateUtc: variables.startDateUtc.toISOString(),
+						endDateUtc: variables.endDateUtc.toISOString(),
 						duration: variables.duration,
 						timePeriod: variables.timePeriod,
 						weekday: variables.weekday,

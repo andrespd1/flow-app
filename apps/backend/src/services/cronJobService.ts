@@ -128,7 +128,7 @@ export class CronJobService {
 			select: {
 				id: true,
 				title: true,
-				startDate: true,
+				startDateUtc: true,
 				timezone: true,
 				creatorId: true,
 			},
@@ -141,16 +141,16 @@ export class CronJobService {
 			let eventStartTimeUTC: DateTime;
 
 			if (event.timezone) {
-				// Interpret the startDate in the event's timezone, then convert to UTC
-				eventStartTimeUTC = DateTime.fromJSDate(event.startDate, {
+				// Interpret the startDateUtc in the event's timezone, then convert to UTC
+				eventStartTimeUTC = DateTime.fromJSDate(event.startDateUtc, {
 					zone: event.timezone,
 				}).toUTC();
 			} else {
 				// Fallback: treat as UTC if no timezone specified
-				eventStartTimeUTC = DateTime.fromJSDate(event.startDate, { zone: 'UTC' });
+				eventStartTimeUTC = DateTime.fromJSDate(event.startDateUtc, { zone: 'UTC' });
 				logger.debug('Event has no timezone specified, treating as UTC', {
 					eventId: event.id,
-					startDate: event.startDate.toISOString(),
+					startDateUtc: event.startDateUtc.toISOString(),
 				});
 			}
 
@@ -166,7 +166,7 @@ export class CronJobService {
 				eventsNeedingPrompts.push({
 					id: event.id,
 					title: event.title,
-					startDate: event.startDate,
+					startDateUtc: event.startDateUtc,
 					timezone: event.timezone,
 					creatorId: event.creatorId,
 				});
@@ -179,7 +179,7 @@ export class CronJobService {
 	private async processEventPrompts(event: any) {
 		logger.info(`Processing photo prompts for event: ${event.id} - ${event.title}`, {
 			timezone: event.timezone,
-			startDate: event.startDate,
+			startDateUtc: event.startDateUtc,
 		});
 
 		try {
@@ -232,7 +232,7 @@ export class CronJobService {
 			select: {
 				id: true,
 				title: true,
-				endDate: true,
+				endDateUtc: true,
 				timezone: true,
 			},
 		});
@@ -244,16 +244,16 @@ export class CronJobService {
 			let eventEndTimeUTC: DateTime;
 
 			if (event.timezone) {
-				// Interpret the endDate in the event's timezone, then convert to UTC
-				eventEndTimeUTC = DateTime.fromJSDate(event.endDate, {
+				// Interpret the endDateUtc in the event's timezone, then convert to UTC
+				eventEndTimeUTC = DateTime.fromJSDate(event.endDateUtc, {
 					zone: event.timezone,
 				}).toUTC();
 			} else {
 				// Fallback: treat as UTC if no timezone specified
-				eventEndTimeUTC = DateTime.fromJSDate(event.endDate, { zone: 'UTC' });
+				eventEndTimeUTC = DateTime.fromJSDate(event.endDateUtc, { zone: 'UTC' });
 				logger.debug('Event has no timezone specified, treating as UTC', {
 					eventId: event.id,
-					endDate: event.endDate.toISOString(),
+					endDateUtc: event.endDateUtc.toISOString(),
 				});
 			}
 
@@ -270,7 +270,7 @@ export class CronJobService {
 				eventsToComplete.push({
 					id: event.id,
 					title: event.title,
-					endDate: event.endDate,
+					endDateUtc: event.endDateUtc,
 					timezone: event.timezone,
 				});
 			}

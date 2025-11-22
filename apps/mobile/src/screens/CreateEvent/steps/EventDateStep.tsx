@@ -11,7 +11,7 @@ const EventDateStep = () => {
 	const { control, watch } = useFormContext();
 	const intl = useIntl();
 
-	const { startDate: formStartDate } = watch();
+	const { startDateUtc: formStartDate } = watch();
 	const { current: minimumDate } = useRef(new Date());
 
 	const validateStartDate = useCallback(
@@ -39,11 +39,11 @@ const EventDateStep = () => {
 			<Stack gap={'3xl'}>
 				<Controller
 					control={control}
-					name="startDate"
+					name="startDateUtc"
 					rules={{ validate: validateStartDate }}
 					render={({ field: { onChange, value }, fieldState: { error } }) => (
 						<DatePicker
-							label={intl.formatMessage(messages.eventDateStep.startDate)}
+							label={intl.formatMessage(messages.eventDateStep.startDateUtc)}
 							value={value}
 							onDateChange={onChange}
 							error={error?.message}
@@ -54,11 +54,11 @@ const EventDateStep = () => {
 				/>
 				<Controller
 					control={control}
-					name="endDate"
+					name="endDateUtc"
 					rules={{ validate: validateEndDate }}
 					render={({ field: { onChange, value }, fieldState: { error } }) => (
 						<DatePicker
-							label={intl.formatMessage(messages.eventDateStep.endDate)}
+							label={intl.formatMessage(messages.eventDateStep.endDateUtc)}
 							value={value}
 							onDateChange={onChange}
 							error={error?.message}

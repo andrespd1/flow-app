@@ -90,16 +90,16 @@ export class PhotoPromptsService {
 			}
 
 			// Calculate duration in hours
-			const startDate = createInTimezone(event.startDate.toISOString(), event.timezone);
-			const endDate = createInTimezone(event.endDate.toISOString(), event.timezone);
-			const durationHours = Math.round((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60));
+			const startDateUtc = createInTimezone(event.startDateUtc.toISOString(), event.timezone);
+			const endDateUtc = createInTimezone(event.endDateUtc.toISOString(), event.timezone);
+			const durationHours = Math.round((endDateUtc.getTime() - startDateUtc.getTime()) / (1000 * 60 * 60));
 
 			// Get participant count
 			const participantCount = event.invitations.length + 1;
 
-			// Calculate time context from startDate
-			const timePeriod = this.getTimePeriodFromDate(event.startDate, event.timezone);
-			const weekday = this.getDayOfWeek(event.startDate, event.timezone);
+			// Calculate time context from startDateUtc
+			const timePeriod = this.getTimePeriodFromDate(event.startDateUtc, event.timezone);
+			const weekday = this.getDayOfWeek(event.startDateUtc, event.timezone);
 
 			// Extract location context
 			const city = event.locationPlace.city ?? 'Unknown';
@@ -131,8 +131,8 @@ export class PhotoPromptsService {
 						title: event.title,
 						eventType: event.eventType,
 						participantCount: participantCount.toString(),
-						startDate: event.startDate,
-						endDate: event.endDate,
+						startDateUtc: event.startDateUtc,
+						endDateUtc: event.endDateUtc,
 						duration: durationHours.toString(),
 						timePeriod,
 						weekday,
@@ -308,8 +308,8 @@ export class PhotoPromptsService {
 	/**
 	 * Get time period from date (morning, afternoon, evening, night)
 	 */
-	private getTimePeriodFromDate(startDate: Date, timezone: string): string {
-		const dt = DateTime.fromJSDate(startDate, { zone: timezone });
+	private getTimePeriodFromDate(startDateUtc: Date, timezone: string): string {
+		const dt = DateTime.fromJSDate(startDateUtc, { zone: timezone });
 		const hour = dt.hour;
 
 		if (hour >= 5 && hour < 12) {
@@ -326,8 +326,8 @@ export class PhotoPromptsService {
 	/**
 	 * Get day of week from date (monday, tuesday, etc.)
 	 */
-	private getDayOfWeek(startDate: Date, timezone: string): string {
-		const dt = DateTime.fromJSDate(startDate, { zone: timezone });
+	private getDayOfWeek(startDateUtc: Date, timezone: string): string {
+		const dt = DateTime.fromJSDate(startDateUtc, { zone: timezone });
 		return (dt.weekdayLong ?? 'monday').toLowerCase();
 	}
 
@@ -400,8 +400,8 @@ export class PhotoPromptsService {
 			title: string;
 			eventType: string;
 			participantCount: string;
-			startDate: Date;
-			endDate: Date;
+			startDateUtc: Date;
+			endDateUtc: Date;
 			duration: string;
 			timePeriod: string;
 			weekday: string;
@@ -417,8 +417,8 @@ export class PhotoPromptsService {
 				title: variables.title,
 				eventType: variables.eventType,
 				participantCount: variables.participantCount,
-				startDate: variables.startDate,
-				endDate: variables.endDate,
+				startDateUtc: variables.startDateUtc,
+				endDateUtc: variables.endDateUtc,
 				duration: variables.duration,
 				timePeriod: variables.timePeriod,
 				weekday: variables.weekday,
@@ -657,10 +657,10 @@ export class PhotoPromptsService {
 			// Save prompt for each assigned user
 			for (const userId of userIds) {
 				try {
-					const scheduledAt = new Date(promptData.timestamp);
+					const scheduledAtUtc = new Date(promptData.timestamp);
 
 					// Convert to UTC for notification scheduling
-					const scheduledForUtc = DateTime.fromJSDate(scheduledAt, { zone: timezone }).toUTC().toJSDate();
+					const scheduledForUtc = DateTime.fromJSDate(scheduledAtUtc, { zone: timezone }).toUTC().toJSDate();
 
 					// Determine sharedWith (all other users except current)
 					const sharedWith = isShared ? userIds.filter((id) => id !== userId) : [];
@@ -671,7 +671,7 @@ export class PhotoPromptsService {
 							userId,
 							perspective: matchingAssignment.perspective,
 							description: finalPromptText,
-							scheduledAt,
+							scheduledAtUtc,
 							timezone,
 							isShared,
 							sharedWith,
@@ -888,7 +888,7 @@ export class PhotoPromptsService {
 					deletedAtUtc: null,
 				},
 				orderBy: {
-					scheduledAt: 'asc',
+					scheduledAtUtc: 'asc',
 				},
 			});
 
@@ -904,7 +904,7 @@ export class PhotoPromptsService {
 					id: prompt.id,
 					perspective: prompt.perspective,
 					description: prompt.description,
-					scheduledAt: prompt.scheduledAt.toISOString(),
+					scheduledAtUtc: prompt.scheduledAtUtc.toISOString(),
 					timezone: prompt.timezone,
 					isShared: prompt.isShared,
 					sharedWith: prompt.sharedWith,

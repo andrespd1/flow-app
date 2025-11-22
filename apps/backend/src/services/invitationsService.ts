@@ -27,7 +27,7 @@ export class InvitationsService {
 				select: {
 					id: true,
 					title: true,
-					startDate: true,
+					startDateUtc: true,
 					timezone: true,
 					locationPlace: {
 						select: {
@@ -113,11 +113,11 @@ export class InvitationsService {
 			}
 
 			// Business Rule: Cannot send invitations to past events
-			const eventStartUtc = convertToUtc(DateTime.fromJSDate(event.startDate), event.timezone);
+			const eventStartUtc = convertToUtc(DateTime.fromJSDate(event.startDateUtc), event.timezone);
 			if (eventStartUtc < getUtcNow()) {
 				logger.debug('Invitation attempt to past event', {
 					eventId,
-					startDate: event.startDate,
+					startDateUtc: event.startDateUtc,
 					timezone: event.timezone,
 				});
 				return {
@@ -234,7 +234,7 @@ export class InvitationsService {
 								event.locationPlace?.displayName
 									? `Join us at ${event.locationPlace.displayName} on`
 									: 'Join us on'
-							} ${event.startDate.toLocaleDateString()}`,
+							} ${event.startDateUtc.toLocaleDateString()}`,
 							data: {
 								eventId,
 								inviter: inviter.userId,
@@ -376,7 +376,7 @@ export class InvitationsService {
 									event.locationPlace?.displayName
 										? `Join us at ${event.locationPlace.displayName} on`
 										: 'Join us on'
-								} ${event.startDate.toLocaleDateString()}`,
+								} ${event.startDateUtc.toLocaleDateString()}`,
 								data: {
 									eventId,
 									inviterUserId: inviter.userId,
@@ -403,7 +403,7 @@ export class InvitationsService {
 						const locationName = event.locationPlace?.displayName ?? '';
 						const smsMessage = `🎉 You're invited to "${
 							event.title
-						}"! ${locationName} 📅 ${event.startDate.toLocaleDateString()}`;
+						}"! ${locationName} 📅 ${event.startDateUtc.toLocaleDateString()}`;
 
 						const downloadAppMessage =
 							'\n\nDownload Flow to join the event and see all the details: https://joinflow.app/download';
@@ -502,7 +502,7 @@ export class InvitationsService {
 			// Filter past events if not included
 			if (!includePast) {
 				whereClause.event = {
-					startDate: {
+					startDateUtc: {
 						gte: getUtcNow(),
 					},
 				};
@@ -530,7 +530,7 @@ export class InvitationsService {
 						select: {
 							id: true,
 							title: true,
-							startDate: true,
+							startDateUtc: true,
 							timezone: true,
 							locationPlace: {
 								select: {
@@ -559,7 +559,7 @@ export class InvitationsService {
 					event: {
 						id: invitation.event.id,
 						title: invitation.event.title,
-						startDate: invitation.event.startDate.toISOString(),
+						startDateUtc: invitation.event.startDateUtc.toISOString(),
 						timezone: invitation.event.timezone,
 						locationPlace: {
 							displayName: invitation.event.locationPlace.displayName,
@@ -607,7 +607,7 @@ export class InvitationsService {
 						select: {
 							id: true,
 							title: true,
-							startDate: true,
+							startDateUtc: true,
 							timezone: true,
 							status: true,
 							deletedAtUtc: true,
@@ -660,13 +660,13 @@ export class InvitationsService {
 			}
 
 			// Check if event has already started
-			const eventStartUtc = convertToUtc(DateTime.fromJSDate(event.startDate), event.timezone);
+			const eventStartUtc = convertToUtc(DateTime.fromJSDate(event.startDateUtc), event.timezone);
 			if (eventStartUtc < now) {
 				logger.debug('Invitation response attempted for past event', {
 					invitationId,
 					userId,
 					eventId: event.id,
-					eventStartDate: event.startDate,
+					eventStartDate: event.startDateUtc,
 					timezone: event.timezone,
 					currentTime: now,
 				});
@@ -734,7 +734,7 @@ export class InvitationsService {
 						select: {
 							id: true,
 							title: true,
-							startDate: true,
+							startDateUtc: true,
 							timezone: true,
 							locationPlace: {
 								select: {
@@ -822,12 +822,15 @@ export class InvitationsService {
 			}
 
 			// Business Rule: Cannot resend invitations to past events
-			const eventStartUtc = convertToUtc(DateTime.fromJSDate(invitation.event.startDate), invitation.event.timezone);
+			const eventStartUtc = convertToUtc(
+				DateTime.fromJSDate(invitation.event.startDateUtc),
+				invitation.event.timezone,
+			);
 			if (eventStartUtc < getUtcNow()) {
 				logger.debug('Resend attempt for past event', {
 					invitationId,
 					eventId: invitation.event.id,
-					startDate: invitation.event.startDate,
+					startDateUtc: invitation.event.startDateUtc,
 					timezone: invitation.event.timezone,
 				});
 				return {
@@ -837,7 +840,10 @@ export class InvitationsService {
 			}
 
 			// Business Rule: Cannot resend if invitation has been responded to
-			if (invitation.status === InvitationStatus.ACCEPTED || invitation.status === InvitationStatus.DECLINED) {
+			if (
+				invitation.status === InvitationStatus.ACCEPTED ||
+				invitation.status === InvitationStatus.DECLINED
+			) {
 				logger.debug('Resend attempt for already responded invitation', {
 					invitationId,
 					status: invitation.status,
@@ -905,7 +911,7 @@ export class InvitationsService {
 							event.locationPlace?.displayName
 								? `Join us at ${event.locationPlace.displayName} on`
 								: 'Join us on'
-						} ${event.startDate.toLocaleDateString()}`,
+						} ${event.startDateUtc.toLocaleDateString()}`,
 						data: {
 							eventId: event.id,
 							inviter: userId,
@@ -925,10 +931,9 @@ export class InvitationsService {
 				const locationName = event.locationPlace?.displayName ?? '';
 				const smsMessage = `🔔 Reminder: You're invited to "${
 					event.title
-				}"! ${locationName} 📅 ${event.startDate.toLocaleDateString()}`;
+				}"! ${locationName} 📅 ${event.startDateUtc.toLocaleDateString()}`;
 
-				const downloadAppMessage =
-					'\n\nDownload Flow to join the event: https://joinflow.app/download';
+				const downloadAppMessage = '\n\nDownload Flow to join the event: https://joinflow.app/download';
 
 				const smsResult = await sendSMS(
 					user.phoneNumber,
@@ -992,7 +997,7 @@ export class InvitationsService {
 						select: {
 							id: true,
 							title: true,
-							startDate: true,
+							startDateUtc: true,
 							timezone: true,
 							creatorId: true,
 							status: true,
@@ -1071,12 +1076,15 @@ export class InvitationsService {
 			}
 
 			// Business Rule: Cannot revoke invitations for past events
-			const eventStartUtc = convertToUtc(DateTime.fromJSDate(invitation.event.startDate), invitation.event.timezone);
+			const eventStartUtc = convertToUtc(
+				DateTime.fromJSDate(invitation.event.startDateUtc),
+				invitation.event.timezone,
+			);
 			if (eventStartUtc < getUtcNow()) {
 				logger.debug('Revoke attempt for past event', {
 					invitationId,
 					eventId: invitation.event.id,
-					startDate: invitation.event.startDate,
+					startDateUtc: invitation.event.startDateUtc,
 					timezone: invitation.event.timezone,
 				});
 				return {

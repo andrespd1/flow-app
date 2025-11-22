@@ -60,7 +60,7 @@ const router = Router();
  *                       isDualCamera:
  *                         type: boolean
  *                         example: true
- *                       takenAt:
+ *                       takenAtUtc:
  *                         type: string
  *                         format: date-time
  *                         example: "2024-07-15T19:30:00.000Z"
@@ -81,7 +81,7 @@ const router = Router();
  *                           promptText:
  *                             type: string
  *                             example: "Capture the moment when everyone is laughing"
- *                           scheduledAt:
+ *                           scheduledAtUtc:
  *                             type: string
  *                             format: date-time
  *                             example: "2024-07-15T19:00:00.000Z"

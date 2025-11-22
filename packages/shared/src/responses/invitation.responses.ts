@@ -10,7 +10,7 @@ export interface GetInvitationsResponse extends BaseResponse {
 	invitations?: Array<
 		Pick<Invitation, 'id' | 'status' | 'createdAtUtc' | 'respondedAtUtc'> & {
 			inviter: Pick<User, 'name' | 'profilePhotoUrl'>;
-			event: Pick<Event, 'id' | 'title' | 'startDate' | 'timezone'> & {
+			event: Pick<Event, 'id' | 'title' | 'startDateUtc' | 'timezone'> & {
 				locationPlace: Pick<LocationPlace, 'displayName'>;
 			};
 		}

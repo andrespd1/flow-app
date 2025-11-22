@@ -205,7 +205,7 @@ export class EventPhotosService {
 							id: true,
 							perspective: true,
 							description: true,
-							scheduledAt: true,
+							scheduledAtUtc: true,
 							isDualCamera: true,
 						},
 					},
@@ -218,7 +218,7 @@ export class EventPhotosService {
 					},
 				},
 				orderBy: [
-					{ takenAt: 'desc' }, // Most recent first
+					{ takenAtUtc: 'desc' }, // Most recent first
 					{ createdAtUtc: 'desc' },
 				],
 			});
@@ -229,16 +229,16 @@ export class EventPhotosService {
 				backImageUrl: photo.backImageUrl,
 				thumbnailUrl: photo.backThumbnailUrl,
 				isDualCamera: photo.isDualCamera,
-				takenAt: photo.takenAt.toISOString(),
+				takenAtUtc: photo.takenAtUtc.toISOString(),
 				createdAt: photo.createdAtUtc.toISOString(),
 				prompt: photo.prompt
 					? {
 							id: photo.prompt.id,
 							perspective: photo.prompt.perspective,
 							description: photo.prompt.description,
-							scheduledAt: photo.prompt.scheduledAt.toISOString(),
+							scheduledAtUtc: photo.prompt.scheduledAtUtc.toISOString(),
 							isDualCamera: photo.prompt.isDualCamera,
-					  }
+						}
 					: null,
 				user: {
 					id: photo.user.id,

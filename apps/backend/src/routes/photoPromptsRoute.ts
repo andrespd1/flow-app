@@ -1,10 +1,7 @@
 import { Router } from 'express';
 import { PhotoPromptsController } from '@controllers/photoPromptsController';
 import { authenticateToken } from '@middleware/authMiddleware';
-import {
-	uploadDualCameraPhotos,
-	handleUploadError,
-} from '@middleware/uploadMiddleware';
+import { uploadDualCameraPhotos, handleUploadError } from '@middleware/uploadMiddleware';
 
 const router = Router();
 
@@ -87,11 +84,7 @@ const router = Router();
  *                   type: string
  *                   example: "Photo prompts have already been generated for this event"
  */
-router.post(
-	'/:eventId/generate',
-	authenticateToken,
-	PhotoPromptsController.generatePrompts,
-);
+router.post('/:eventId/generate', authenticateToken, PhotoPromptsController.generatePrompts);
 
 /**
  * @swagger
@@ -135,7 +128,7 @@ router.post(
  *                       promptText:
  *                         type: string
  *                         example: "Capture the moment when everyone is laughing during the toast"
- *                       scheduledAt:
+ *                       scheduledAtUtc:
  *                         type: string
  *                         format: date-time
  *                         example: 2024-07-15T19:00:00.000Z
@@ -173,11 +166,7 @@ router.post(
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
-router.get(
-	'/:eventId',
-	authenticateToken,
-	PhotoPromptsController.getEventPhotoPrompts,
-);
+router.get('/:eventId', authenticateToken, PhotoPromptsController.getEventPhotoPrompts);
 
 /**
  * @swagger
@@ -250,7 +239,7 @@ router.get(
  *                     isDualCamera:
  *                       type: boolean
  *                       example: true
- *                     takenAt:
+ *                     takenAtUtc:
  *                       type: string
  *                       format: date-time
  *                       example: 2024-07-15T19:30:00.000Z

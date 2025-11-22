@@ -1,11 +1,11 @@
 import { formatTime } from '@src/utils/dateUtils';
 
 // Format event date range based on rules
-export const formatEventDateRange = (startDate: string | null, endDate: string | null): string => {
-	if (!startDate || !endDate) return '';
+export const formatEventDateRange = (startDateUtc: string | null, endDateUtc: string | null): string => {
+	if (!startDateUtc || !endDateUtc) return '';
 
-	const start = new Date(startDate);
-	const end = new Date(endDate);
+	const start = new Date(startDateUtc);
+	const end = new Date(endDateUtc);
 	const now = new Date();
 
 	// Get formatted components
@@ -46,7 +46,10 @@ export const formatEventDateRange = (startDate: string | null, endDate: string |
 };
 
 // Format event location
-export const formatEventLocation = (displayName: string, locationDetails: string | null | undefined): string => {
+export const formatEventLocation = (
+	displayName: string,
+	locationDetails: string | null | undefined,
+): string => {
 	if (locationDetails) {
 		return `${displayName}, ${locationDetails}`;
 	}

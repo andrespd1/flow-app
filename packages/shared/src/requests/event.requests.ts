@@ -1,7 +1,7 @@
 import { Event, LocationPlace } from 'src/entities';
 
 export interface CreateEventRequestBody
-	extends Pick<Event, 'title' | 'startDate' | 'endDate' | 'timezone'>,
+	extends Pick<Event, 'title' | 'startDateUtc' | 'endDateUtc' | 'timezone'>,
 		Partial<Pick<Event, 'description' | 'locationDetails' | 'visibility' | 'eventType'>> {
 	locationPlace: LocationPlace;
 }
@@ -12,8 +12,8 @@ export interface UpdateEventRequestBody
 			Event,
 			| 'title'
 			| 'description'
-			| 'startDate'
-			| 'endDate'
+			| 'startDateUtc'
+			| 'endDateUtc'
 			| 'timezone'
 			| 'locationDetails'
 			| 'visibility'
@@ -30,6 +30,6 @@ export interface GetUserCalendarRequestQuery {
 
 export interface ClassifyEventRequestBody {
 	title: string;
-	startDate: string;
+	startDateUtc: string;
 	description?: string;
 }

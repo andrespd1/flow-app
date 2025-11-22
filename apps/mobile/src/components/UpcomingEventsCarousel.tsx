@@ -150,7 +150,7 @@ const UpcomingEventsCarousel = ({ onRefresh }: UpcomingEventsCarouselProps) => {
 	const eventDateMap = useMemo(() => {
 		const mapping = new Map<string, EventDateInfo>();
 		for (const event of events) {
-			const date = new Date(event.startDate);
+			const date = new Date(event.startDateUtc);
 			mapping.set(event.id, {
 				day: date.getDate(),
 				month: date.toLocaleString('default', { month: 'short' }).toLocaleUpperCase(),

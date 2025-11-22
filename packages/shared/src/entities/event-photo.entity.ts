@@ -9,7 +9,7 @@ export interface EventPhoto {
 	frontThumbnailUrl: string | null;
 	backThumbnailUrl: string;
 	isDualCamera: boolean;
-	takenAt: string;
+	takenAtUtc: string;
 	timezone: string;
 	createdAtUtc: string;
 }
@@ -21,13 +21,13 @@ export interface EventPhotoWithPromptAndUser {
 	backImageUrl: string;
 	thumbnailUrl: string | null;
 	isDualCamera: boolean;
-	takenAt: string;
+	takenAtUtc: string;
 	createdAt: string;
 	prompt: {
 		id: string;
 		perspective: string;
 		description: string;
-		scheduledAt: string;
+		scheduledAtUtc: string;
 		isDualCamera: boolean;
 	} | null;
 	user: {
@@ -36,4 +36,3 @@ export interface EventPhotoWithPromptAndUser {
 		profilePhotoUrl: string | null;
 	};
 }
-

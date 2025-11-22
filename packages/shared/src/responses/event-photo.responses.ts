@@ -10,7 +10,7 @@ export interface UploadPhotoResponse extends BaseResponse {
 		| 'backThumbnailUrl'
 		| 'frontThumbnailUrl'
 		| 'isDualCamera'
-		| 'takenAt'
+		| 'takenAtUtc'
 		| 'timezone'
 		| 'createdAtUtc'
 	>;

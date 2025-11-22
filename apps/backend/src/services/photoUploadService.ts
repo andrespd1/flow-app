@@ -65,10 +65,11 @@ export class PhotoUploadService {
 
 			// Check if user owns the prompt
 			if (photoPrompt.userId !== userId) {
-				logger.warn(
-					"User attempted to upload photo for prompt they don't own",
-					{ promptId: photoPromptId, userId, actualUserId: photoPrompt.userId },
-				);
+				logger.warn("User attempted to upload photo for prompt they don't own", {
+					promptId: photoPromptId,
+					userId,
+					actualUserId: photoPrompt.userId,
+				});
 				return {
 					success: false,
 					error: PHOTO_ERRORS.NOT_AUTHORIZED_TO_UPLOAD,
@@ -77,8 +78,7 @@ export class PhotoUploadService {
 
 			// Verify user has access to the event (creator or accepted invitation)
 			const hasEventAccess =
-				photoPrompt.event.creatorId === userId ||
-				photoPrompt.event.invitations.length > 0;
+				photoPrompt.event.creatorId === userId || photoPrompt.event.invitations.length > 0;
 			if (!hasEventAccess) {
 				logger.warn('User attempted to upload photo without event access', {
 					promptId: photoPromptId,
@@ -97,11 +97,7 @@ export class PhotoUploadService {
 			});
 
 			// Step 3: Upload images to Cloudinary
-			const uploadResult = await this.uploadImagesToCloudinary(
-				files,
-				photoPrompt.event.id,
-				userId,
-			);
+			const uploadResult = await this.uploadImagesToCloudinary(files, photoPrompt.event.id, userId);
 
 			// Step 4: Create or update EventPhoto record
 			const eventPhotoData = {
@@ -110,10 +106,9 @@ export class PhotoUploadService {
 				photoPromptId: photoPromptId,
 				backImageUrl: uploadResult.backImageUrl,
 				frontImageUrl: uploadResult.frontImageUrl,
-				backThumbnailUrl:
-					uploadResult.thumbnailUrl || uploadResult.backImageUrl,
+				backThumbnailUrl: uploadResult.thumbnailUrl || uploadResult.backImageUrl,
 				isDualCamera: !!uploadResult.frontImageUrl,
-				takenAt: getUtcNow(),
+				takenAtUtc: getUtcNow(),
 				timezone: photoPrompt.timezone,
 			};
 
@@ -161,7 +156,7 @@ export class PhotoUploadService {
 					backThumbnailUrl: eventPhoto.backThumbnailUrl,
 					frontThumbnailUrl: eventPhoto.frontThumbnailUrl ?? null,
 					isDualCamera: eventPhoto.isDualCamera,
-					takenAt: eventPhoto.takenAt.toISOString(),
+					takenAtUtc: eventPhoto.takenAtUtc.toISOString(),
 					timezone: eventPhoto.timezone,
 					createdAtUtc: eventPhoto.createdAtUtc.toISOString(),
 				},
@@ -188,23 +183,13 @@ export class PhotoUploadService {
 		const uploadPromises: Promise<any>[] = [];
 
 		// Upload back image (required)
-		const backImagePromise = uploadEventPhoto(
-			files.backImage.buffer,
-			eventId,
-			userId,
-			'back_camera',
-		);
+		const backImagePromise = uploadEventPhoto(files.backImage.buffer, eventId, userId, 'back_camera');
 		uploadPromises.push(backImagePromise);
 
 		// Upload front image if provided
 		let frontImagePromise: Promise<any> | null = null;
 		if (files.frontImage) {
-			frontImagePromise = uploadEventPhoto(
-				files.frontImage.buffer,
-				eventId,
-				userId,
-				'front_camera',
-			);
+			frontImagePromise = uploadEventPhoto(files.frontImage.buffer, eventId, userId, 'front_camera');
 			uploadPromises.push(frontImagePromise);
 		}
 

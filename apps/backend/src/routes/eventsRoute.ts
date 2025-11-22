@@ -110,7 +110,7 @@ router.get('/my-events', authenticateToken, EventsController.getHostedEvents);
  *                         type: string
  *                         description: Event title
  *                         example: "Birthday Party"
- *                       startDate:
+ *                       startDateUtc:
  *                         type: string
  *                         format: date-time
  *                         description: Event start date and time in ISO format
@@ -245,12 +245,12 @@ router.get('/:eventId', authenticateToken, EventsController.getEventDetails);
  *                 type: string
  *                 description: Event description
  *                 example: "Come celebrate John's 30th birthday!"
- *               startDate:
+ *               startDateUtc:
  *                 type: string
  *                 format: date-time
  *                 description: Event start date and time
  *                 example: "2024-07-15T18:00:00.000Z"
- *               endDate:
+ *               endDateUtc:
  *                 type: string
  *                 format: date-time
  *                 description: Event end date and time
@@ -285,8 +285,8 @@ router.get('/:eventId', authenticateToken, EventsController.getEventDetails);
  *                 description: Optional AI-classified event type. If not provided, will be automatically classified using AI.
  *             required:
  *               - title
- *               - startDate
- *               - endDate
+ *               - startDateUtc
+ *               - endDateUtc
  *               - locationName
  *               - locationLat
  *               - locationLng
@@ -340,13 +340,13 @@ router.post('/create', authenticateToken, EventsController.createEvent);
  *             type: object
  *             required:
  *               - title
- *               - startDate
+ *               - startDateUtc
  *             properties:
  *               title:
  *                 type: string
  *                 description: Event title
  *                 example: "John's Birthday Party"
- *               startDate:
+ *               startDateUtc:
  *                 type: string
  *                 format: date-time
  *                 description: Event start date and time in ISO format
@@ -418,12 +418,12 @@ router.post('/classify', authenticateToken, EventsController.classifyEvent);
  *                 type: string
  *                 description: Event description
  *                 example: "Come celebrate John's 30th birthday! Now with more cake!"
- *               startDate:
+ *               startDateUtc:
  *                 type: string
  *                 format: date-time
  *                 description: Event start date and time
  *                 example: "2024-07-15T19:00:00.000Z"
- *               endDate:
+ *               endDateUtc:
  *                 type: string
  *                 format: date-time
  *                 description: Event end date and time

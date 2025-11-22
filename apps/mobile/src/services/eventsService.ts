@@ -30,12 +30,12 @@ class EventsService {
 
 	async classifyEvent(
 		title: string,
-		startDate: string,
+		startDateUtc: string,
 		description?: string,
 	): Promise<ClassifyEventResponse> {
 		const requestBody: ClassifyEventRequestBody = {
 			title,
-			startDate,
+			startDateUtc,
 			description,
 		};
 

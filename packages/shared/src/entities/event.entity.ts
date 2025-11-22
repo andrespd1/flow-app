@@ -16,8 +16,8 @@ export interface Event {
 	id: string;
 	title: string;
 	description: string | null;
-	startDate: string;
-	endDate: string;
+	startDateUtc: string;
+	endDateUtc: string;
 	timezone: string; // IANA timezone identifier
 	locationPlaceId: string;
 	locationPlace: LocationPlace;
@@ -32,7 +32,7 @@ export interface Event {
 	updatedAtUtc: string;
 }
 
-export type UpcomingEvent = Pick<Event, 'id' | 'title' | 'startDate' | 'timezone' | 'eventType'> & {
+export type UpcomingEvent = Pick<Event, 'id' | 'title' | 'startDateUtc' | 'timezone' | 'eventType'> & {
 	locationPlace: Pick<LocationPlace, 'displayName'>;
 	attendeesCount: number;
 	isAccepted: boolean;

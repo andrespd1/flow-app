@@ -16,7 +16,7 @@ export const formatRelativeTime = (utcDateString: string): string => {
 		const now = new Date();
 
 		// Validate date
-		if (isNaN(utcDate.getTime())) {
+		if (Number.isNaN(utcDate.getTime())) {
 			return 'Invalid date';
 		}
 
@@ -66,7 +66,7 @@ export const formatRelativeTime = (utcDateString: string): string => {
  */
 export const isValidDate = (dateString: string): boolean => {
 	const date = new Date(dateString);
-	return !isNaN(date.getTime());
+	return !Number.isNaN(date.getTime());
 };
 
 /**
@@ -112,7 +112,7 @@ export const getDeviceDateFormat = (): DateFormat => {
 			} else if (yearIndex === 2) {
 				// Year last, check if month or day comes first
 				// Use the test date: December (12) and day (25)
-				const firstPart = parseInt(parts[0]);
+				const firstPart = Number.parseInt(parts[0]);
 				if (firstPart === 12) {
 					return 'MM/DD/YYYY'; // Month first (US format)
 				} else if (firstPart === 25) {
@@ -311,37 +311,37 @@ export const formatEventDateTimeRange = (
 	intl: any, // IntlShape from react-intl
 ): string => {
 	try {
-		const startDate = new Date(startDateString);
-		const endDate = new Date(endDateString);
+		const startDateUtc = new Date(startDateString);
+		const endDateUtc = new Date(endDateString);
 
 		// Validate dates
-		if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
+		if (Number.isNaN(startDateUtc.getTime()) || Number.isNaN(endDateUtc.getTime())) {
 			return 'Invalid date';
 		}
 
 		// Check if dates are on the same day
 		const sameDay =
-			startDate.getDate() === endDate.getDate() &&
-			startDate.getMonth() === endDate.getMonth() &&
-			startDate.getFullYear() === endDate.getFullYear();
+			startDateUtc.getDate() === endDateUtc.getDate() &&
+			startDateUtc.getMonth() === endDateUtc.getMonth() &&
+			startDateUtc.getFullYear() === endDateUtc.getFullYear();
 
 		// Format times
-		const startTime = formatTime(startDate);
-		const endTime = formatTime(endDate);
+		const startTime = formatTime(startDateUtc);
+		const endTime = formatTime(endDateUtc);
 
 		if (sameDay) {
 			// Format: "Wed, Oct 8, 20:00 - 23:59"
-			const weekday = intl.formatDate(startDate, { weekday: 'short' });
-			const month = intl.formatDate(startDate, { month: 'short' });
-			const day = startDate.getDate();
+			const weekday = intl.formatDate(startDateUtc, { weekday: 'short' });
+			const month = intl.formatDate(startDateUtc, { month: 'short' });
+			const day = startDateUtc.getDate();
 
 			return `${weekday}, ${month} ${day}, ${startTime} - ${endTime}`;
 		} else {
 			// Format: "Oct 8, 20:00 - Oct 9, 21:00"
-			const startMonth = intl.formatDate(startDate, { month: 'short' });
-			const startDay = startDate.getDate();
-			const endMonth = intl.formatDate(endDate, { month: 'short' });
-			const endDay = endDate.getDate();
+			const startMonth = intl.formatDate(startDateUtc, { month: 'short' });
+			const startDay = startDateUtc.getDate();
+			const endMonth = intl.formatDate(endDateUtc, { month: 'short' });
+			const endDay = endDateUtc.getDate();
 
 			return `${startMonth} ${startDay}, ${startTime} - ${endMonth} ${endDay}, ${endTime}`;
 		}

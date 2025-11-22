@@ -8,8 +8,8 @@ import { LocationPlace } from '@flow/shared';
 interface EventPreviewCardProps {
 	title: string;
 	eventType: string | null;
-	startDate: string | null;
-	endDate: string | null;
+	startDateUtc: string | null;
+	endDateUtc: string | null;
 	locationPlace: LocationPlace | null;
 	locationDetails?: string;
 	isClassifying?: boolean;
@@ -40,8 +40,8 @@ const EditButton = ({ onPress, showEditButtons, editButtonColor, iconColor }: Ed
 const EventPreviewCard = ({
 	title,
 	eventType,
-	startDate,
-	endDate,
+	startDateUtc,
+	endDateUtc,
 	locationPlace,
 	locationDetails,
 	isClassifying = false,
@@ -100,11 +100,11 @@ const EventPreviewCard = ({
 						iconColor={iconColor}
 					/>
 				</Stack>
-				{startDate && endDate && (
+				{startDateUtc && endDateUtc && (
 					<Stack direction="horizontal" gap="xs" align="center">
 						<Icon size="sm" name="time-outline" />
 						<Text size="md" weight="bold" numberOfLines={1} style={{ flexShrink: 1 }}>
-							{formatEventDateRange(startDate, endDate)}
+							{formatEventDateRange(startDateUtc, endDateUtc)}
 						</Text>
 						<EditButton
 							onPress={onEditDate}

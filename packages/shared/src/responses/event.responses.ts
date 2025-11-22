@@ -10,7 +10,7 @@ export interface EventResponse extends BaseResponse {
 
 export interface GetHostedEventsResponse extends BaseResponse {
 	events?: Array<
-		Pick<Event, 'id' | 'title' | 'startDate' | 'timezone' | 'status'> & {
+		Pick<Event, 'id' | 'title' | 'startDateUtc' | 'timezone' | 'status'> & {
 			locationPlace: Pick<LocationPlace, 'displayName'>;
 			photosCount: number;
 			attendeesCount: number;
@@ -22,7 +22,7 @@ export interface GetHostedEventsResponse extends BaseResponse {
 export interface GetEventDetailsResponse extends BaseResponse {
 	details?: Pick<
 		Event,
-		'id' | 'title' | 'description' | 'startDate' | 'endDate' | 'timezone' | 'locationDetails' | 'status'
+		'id' | 'title' | 'description' | 'startDateUtc' | 'endDateUtc' | 'timezone' | 'locationDetails' | 'status'
 	> & {
 		locationPlace: Pick<
 			LocationPlace,
@@ -42,7 +42,7 @@ export interface GetEventDetailsResponse extends BaseResponse {
 						| 'backThumbnailUrl'
 						| 'frontImageUrl'
 						| 'frontThumbnailUrl'
-						| 'takenAt'
+						| 'takenAtUtc'
 						| 'isDualCamera'
 					> & {
 						authorName: string; // user.name

@@ -9,8 +9,8 @@ import { LocationPlace } from '@flow/shared';
 interface EventCreatedSuccessViewProps {
 	title: string;
 	eventType: string | null;
-	startDate: string | null;
-	endDate: string | null;
+	startDateUtc: string | null;
+	endDateUtc: string | null;
 	locationPlace: LocationPlace | null;
 	locationDetails?: string;
 }
@@ -18,8 +18,8 @@ interface EventCreatedSuccessViewProps {
 const EventCreatedSuccessView = ({
 	title,
 	eventType,
-	startDate,
-	endDate,
+	startDateUtc,
+	endDateUtc,
 	locationPlace,
 	locationDetails,
 }: EventCreatedSuccessViewProps) => {
@@ -45,8 +45,8 @@ const EventCreatedSuccessView = ({
 				<EventPreviewCard
 					title={title}
 					eventType={eventType}
-					startDate={startDate}
-					endDate={endDate}
+					startDateUtc={startDateUtc}
+					endDateUtc={endDateUtc}
 					locationPlace={locationPlace}
 					locationDetails={locationDetails}
 				/>

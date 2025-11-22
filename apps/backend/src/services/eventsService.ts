@@ -24,8 +24,8 @@ export class EventsService {
 			const {
 				title,
 				description,
-				startDate,
-				endDate,
+				startDateUtc,
+				endDateUtc,
 				locationPlace,
 				locationDetails,
 				visibility = EventVisibility.PRIVATE,
@@ -51,7 +51,7 @@ export class EventsService {
 				};
 			}
 
-			const startDateTime = DateTime.fromISO(startDate);
+			const startDateTime = DateTime.fromISO(startDateUtc);
 			if (!startDateTime.isValid) {
 				return {
 					success: false,
@@ -63,7 +63,7 @@ export class EventsService {
 			if (convertToUtc(startDateTime, timezone) < getUtcNow()) {
 				logger.debug('Event creation failed: past start date', {
 					userId,
-					startDate,
+					startDateUtc,
 				});
 				return {
 					success: false,
@@ -71,7 +71,7 @@ export class EventsService {
 				};
 			}
 
-			const endDateTime = DateTime.fromISO(endDate);
+			const endDateTime = DateTime.fromISO(endDateUtc);
 
 			if (!endDateTime.isValid) {
 				return {
@@ -161,8 +161,8 @@ export class EventsService {
 				data: {
 					title: title.trim(),
 					description: description?.trim() ?? null,
-					startDate: startDateObj,
-					endDate: endDateObj,
+					startDateUtc: startDateObj,
+					endDateUtc: endDateObj,
 					locationPlaceId: locationPlace.id,
 					locationDetails: locationDetails?.trim() ?? null,
 					eventType: classifiedEventType,
@@ -190,8 +190,8 @@ export class EventsService {
 					id: event.id,
 					title: event.title,
 					description: event.description,
-					startDate: event.startDate.toISOString(),
-					endDate: event.endDate?.toISOString() ?? null,
+					startDateUtc: event.startDateUtc.toISOString(),
+					endDateUtc: event.endDateUtc?.toISOString() ?? null,
 					locationPlaceId: event.locationPlaceId,
 					locationPlace: {
 						id: event.locationPlace.id,
@@ -278,7 +278,7 @@ export class EventsService {
 									backThumbnailUrl: true,
 									frontImageUrl: true,
 									frontThumbnailUrl: true,
-									takenAt: true,
+									takenAtUtc: true,
 									isDualCamera: true,
 									photoPromptId: true,
 									user: {
@@ -305,7 +305,7 @@ export class EventsService {
 
 			// Calculate time until event
 			const now = getUtcNow();
-			const timeDifference = event.startDate.getTime() - now.getTime();
+			const timeDifference = event.startDateUtc.getTime() - now.getTime();
 			const daysLeft = Math.ceil(timeDifference / (1000 * 60 * 60 * 24));
 
 			// Fetch weather if event has location and is within 30 days
@@ -317,7 +317,7 @@ export class EventsService {
 					Number(event.locationPlace.latitude),
 					Number(event.locationPlace.longitude),
 					daysLeft,
-					convertToUtc(DateTime.fromJSDate(event.startDate), event.timezone),
+					convertToUtc(DateTime.fromJSDate(event.startDateUtc), event.timezone),
 				);
 			}
 
@@ -333,8 +333,8 @@ export class EventsService {
 					id: event.id,
 					title: event.title,
 					description: event.description,
-					startDate: event.startDate.toISOString(),
-					endDate: event.endDate?.toISOString(),
+					startDateUtc: event.startDateUtc.toISOString(),
+					endDateUtc: event.endDateUtc?.toISOString(),
 					locationPlace: {
 						displayName: event.locationPlace.displayName,
 						latitude: Number(event.locationPlace.latitude),
@@ -358,7 +358,7 @@ export class EventsService {
 							backThumbnailUrl: photo.backThumbnailUrl,
 							frontImageUrl: photo.frontImageUrl,
 							frontThumbnailUrl: photo.frontThumbnailUrl,
-							takenAt: photo.takenAt.toISOString(),
+							takenAtUtc: photo.takenAtUtc.toISOString(),
 							isDualCamera: photo.isDualCamera,
 							authorName: photo.user.name,
 							authorProfilePicture: photo.user.profilePhotoUrl,
@@ -412,7 +412,7 @@ export class EventsService {
 				select: {
 					id: true,
 					title: true,
-					startDate: true,
+					startDateUtc: true,
 					timezone: true,
 					locationPlace: {
 						select: {
@@ -444,7 +444,7 @@ export class EventsService {
 				events: events.map((event) => ({
 					id: event.id,
 					title: event.title,
-					startDate: event.startDate.toISOString(),
+					startDateUtc: event.startDateUtc.toISOString(),
 					timezone: event.timezone,
 					locationPlace: {
 						displayName: event.locationPlace.displayName,
@@ -490,7 +490,7 @@ export class EventsService {
 							select: {
 								id: true,
 								title: true,
-								startDate: true,
+								startDateUtc: true,
 								timezone: true,
 								locationPlace: {
 									select: {
@@ -519,7 +519,7 @@ export class EventsService {
 							deletedAtUtc: null,
 						},
 					},
-					orderBy: [{ event: { startDate: 'asc' } }, { id: 'asc' }],
+					orderBy: [{ event: { startDateUtc: 'asc' } }, { id: 'asc' }],
 					take: QUERY_LIMIT,
 				}),
 				// Query 2: Events where user is creator
@@ -527,7 +527,7 @@ export class EventsService {
 					select: {
 						id: true,
 						title: true,
-						startDate: true,
+						startDateUtc: true,
 						timezone: true,
 						locationPlace: {
 							select: {
@@ -551,7 +551,7 @@ export class EventsService {
 						status: EventStatus.UPCOMING,
 						deletedAtUtc: null,
 					},
-					orderBy: { startDate: 'asc' },
+					orderBy: { startDateUtc: 'asc' },
 					take: QUERY_LIMIT,
 				}),
 			]);
@@ -564,7 +564,7 @@ export class EventsService {
 				eventMap.set(invitation.event.id, {
 					id: invitation.event.id,
 					title: invitation.event.title,
-					startDate: invitation.event.startDate,
+					startDateUtc: invitation.event.startDateUtc,
 					timezone: invitation.event.timezone,
 					locationPlace: invitation.event.locationPlace,
 					eventType: invitation.event.eventType,
@@ -579,7 +579,7 @@ export class EventsService {
 					eventMap.set(event.id, {
 						id: event.id,
 						title: event.title,
-						startDate: event.startDate,
+						startDateUtc: event.startDateUtc,
 						timezone: event.timezone,
 						locationPlace: event.locationPlace,
 						eventType: event.eventType,
@@ -589,9 +589,9 @@ export class EventsService {
 				}
 			}
 
-			// Convert to array and sort by startDate
+			// Convert to array and sort by startDateUtc
 			const allEvents = Array.from(eventMap.values()).sort((a, b) => {
-				const dateCompare = a.startDate.getTime() - b.startDate.getTime();
+				const dateCompare = a.startDateUtc.getTime() - b.startDateUtc.getTime();
 				if (dateCompare !== 0) return dateCompare;
 				// Secondary sort by ID for stable ordering
 				return a.id.localeCompare(b.id);
@@ -623,7 +623,7 @@ export class EventsService {
 				events: events.map((event) => ({
 					id: event.id,
 					title: event.title,
-					startDate: event.startDate.toISOString(),
+					startDateUtc: event.startDateUtc.toISOString(),
 					timezone: event.timezone,
 					locationPlace: event.locationPlace,
 					eventType: event.eventType,
@@ -718,27 +718,27 @@ export class EventsService {
 			}
 
 			// Date update
-			if (dataToUpdate?.startDate || dataToUpdate?.endDate) {
-				const areBothDatesUpdated = Boolean(dataToUpdate?.startDate && dataToUpdate?.endDate);
-				if (!isNullOrUndefined(dataToUpdate?.startDate)) {
-					const newStartDate = new Date(dataToUpdate.startDate);
-					if (existingEvent?.startDate?.getTime() == newStartDate.getTime()) {
+			if (dataToUpdate?.startDateUtc || dataToUpdate?.endDateUtc) {
+				const areBothDatesUpdated = Boolean(dataToUpdate?.startDateUtc && dataToUpdate?.endDateUtc);
+				if (!isNullOrUndefined(dataToUpdate?.startDateUtc)) {
+					const newStartDate = new Date(dataToUpdate.startDateUtc);
+					if (existingEvent?.startDateUtc?.getTime() == newStartDate.getTime()) {
 						this.validateStartDateToUpdateEvent(newStartDate, existingEvent, areBothDatesUpdated);
-						validFieldsToUpdate.startDate = newStartDate;
+						validFieldsToUpdate.startDateUtc = newStartDate;
 					}
 				}
-				if (!isNullOrUndefined(dataToUpdate?.endDate)) {
-					const newEndDate = new Date(dataToUpdate.endDate);
-					const startDate = validFieldsToUpdate?.startDate
-						? validFieldsToUpdate.startDate
-						: existingEvent.startDate;
+				if (!isNullOrUndefined(dataToUpdate?.endDateUtc)) {
+					const newEndDate = new Date(dataToUpdate.endDateUtc);
+					const startDateUtc = validFieldsToUpdate?.startDateUtc
+						? validFieldsToUpdate.startDateUtc
+						: existingEvent.startDateUtc;
 
-					if (existingEvent?.endDate?.getTime() !== newEndDate.getTime()) {
-						validFieldsToUpdate.endDate = newEndDate;
-						this.validateEndDateToUpdateEvent(newEndDate, existingEvent, startDate);
+					if (existingEvent?.endDateUtc?.getTime() !== newEndDate.getTime()) {
+						validFieldsToUpdate.endDateUtc = newEndDate;
+						this.validateEndDateToUpdateEvent(newEndDate, existingEvent, startDateUtc);
 					}
 				}
-				if (shouldNotify && (validFieldsToUpdate?.startDate || validFieldsToUpdate?.endDate)) {
+				if (shouldNotify && (validFieldsToUpdate?.startDateUtc || validFieldsToUpdate?.endDateUtc)) {
 					notificationFields.push('date');
 					requiresEventTypeUpdate = true;
 				}
@@ -818,10 +818,10 @@ export class EventsService {
 
 			if (requiresEventTypeUpdate) {
 				const title = validFieldsToUpdate?.title ?? existingEvent?.title;
-				const startDate = validFieldsToUpdate?.startDate ?? existingEvent?.startDate;
+				const startDateUtc = validFieldsToUpdate?.startDateUtc ?? existingEvent?.startDateUtc;
 				const description = validFieldsToUpdate?.description ?? existingEvent?.description;
 
-				validFieldsToUpdate.eventType = openaiService.classifyEvent(title, startDate, description);
+				validFieldsToUpdate.eventType = openaiService.classifyEvent(title, startDateUtc, description);
 			}
 
 			if (Object.keys(validFieldsToUpdate).length === 0) {
@@ -857,8 +857,8 @@ export class EventsService {
 					id: updatedEvent.id,
 					title: updatedEvent.title,
 					description: updatedEvent.description,
-					startDate: updatedEvent.startDate.toISOString(),
-					endDate: updatedEvent.endDate?.toISOString() ?? null,
+					startDateUtc: updatedEvent.startDateUtc.toISOString(),
+					endDateUtc: updatedEvent.endDateUtc?.toISOString() ?? null,
 					locationPlaceId: updatedEvent.locationPlaceId,
 					locationPlace: {
 						id: updatedEvent.locationPlace.id,
@@ -1140,8 +1140,8 @@ export class EventsService {
 			}
 
 			// Calculate date range for the month
-			const startDate = new Date(year, month - 1, 1); // First day of month
-			const endDate = new Date(year, month, 0, 23, 59, 59, 999); // Last day of month
+			const startDateUtc = new Date(year, month - 1, 1); // First day of month
+			const endDateUtc = new Date(year, month, 0, 23, 59, 59, 999); // Last day of month
 
 			// Get all events where user is creator or invited participant
 			// but exclude events where user has removed participation from that specific event
@@ -1169,17 +1169,17 @@ export class EventsService {
 						},
 					],
 					// Event overlaps with requested month
-					AND: [{ startDate: { lte: endDate } }, { endDate: { gte: startDate } }],
+					AND: [{ startDateUtc: { lte: endDateUtc } }, { endDateUtc: { gte: startDateUtc } }],
 				},
 				select: {
 					id: true,
 					title: true,
 					status: true,
-					startDate: true,
-					endDate: true,
+					startDateUtc: true,
+					endDateUtc: true,
 					timezone: true,
 				},
-				orderBy: { startDate: 'asc' },
+				orderBy: { startDateUtc: 'asc' },
 			});
 
 			// Group events by date and categorize as past/upcoming
@@ -1187,7 +1187,7 @@ export class EventsService {
 			const now = new Date();
 
 			for (const event of events) {
-				const eventDate = DateTime.fromJSDate(event.startDate).toFormat('yyyy-MM-dd');
+				const eventDate = DateTime.fromJSDate(event.startDateUtc).toFormat('yyyy-MM-dd');
 
 				if (!calendar[eventDate]) {
 					calendar[eventDate] = {
@@ -1201,7 +1201,7 @@ export class EventsService {
 				calendar[eventDate].totalEvents++;
 
 				// Consider ACTIVE events as upcoming
-				if (event.status === EventStatus.COMPLETED || event.endDate < now) {
+				if (event.status === EventStatus.COMPLETED || event.endDateUtc < now) {
 					calendar[eventDate].pastEventsCount++;
 				} else {
 					calendar[eventDate].upcomingEventsCount++;
@@ -1639,16 +1639,16 @@ export class EventsService {
 			throw new Error(EVENT_ERRORS.START_DATE_FUTURE);
 		}
 
-		if (!areBothDatesUpdated && newStartDate.getTime() >= existingEventData.endDate.getTime()) {
+		if (!areBothDatesUpdated && newStartDate.getTime() >= existingEventData.endDateUtc.getTime()) {
 			throw new Error(VALIDATION_ERRORS.START_DATE_AFTER_END_DATE);
 		}
 	}
 
-	private validateEndDateToUpdateEvent(newEndDate: Date, existingEventData: any, startDate: Date) {
+	private validateEndDateToUpdateEvent(newEndDate: Date, existingEventData: any, startDateUtc: Date) {
 		if (Number.isNaN(newEndDate.getTime())) {
 			throw new TypeError(VALIDATION_ERRORS.INVALID_END_DATE_FORMAT);
 		}
-		if (newEndDate <= startDate) {
+		if (newEndDate <= startDateUtc) {
 			throw new Error(EVENT_ERRORS.END_DATE_AFTER_START);
 		}
 	}

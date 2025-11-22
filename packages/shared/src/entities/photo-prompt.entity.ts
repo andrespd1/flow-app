@@ -5,7 +5,7 @@ export interface PhotoPrompt {
 	userId: string;
 	perspective: string;
 	description: string;
-	scheduledAt: string;
+	scheduledAtUtc: string;
 	timezone: string;
 	isShared: boolean;
 	sharedWith: string[];

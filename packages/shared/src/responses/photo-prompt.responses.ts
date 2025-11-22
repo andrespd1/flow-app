@@ -12,7 +12,7 @@ export interface GetEventPhotoPromptsResponse extends BaseResponse {
 		| 'id'
 		| 'perspective'
 		| 'description'
-		| 'scheduledAt'
+		| 'scheduledAtUtc'
 		| 'timezone'
 		| 'isShared'
 		| 'sharedWith'

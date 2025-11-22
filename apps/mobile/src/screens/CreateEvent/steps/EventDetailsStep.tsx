@@ -19,8 +19,8 @@ const EventDetailsStep = () => {
 	const {
 		title,
 		description,
-		startDate,
-		endDate,
+		startDateUtc,
+		endDateUtc,
 		locationPlace,
 		locationDetails,
 		eventType: formEventType,
@@ -37,7 +37,7 @@ const EventDetailsStep = () => {
 			return;
 		}
 
-		if (!title || !startDate) {
+		if (!title || !startDateUtc) {
 			setLocalEventType(null);
 			setValue('eventType', null);
 			return;
@@ -47,7 +47,7 @@ const EventDetailsStep = () => {
 		const timeoutId = setTimeout(async () => {
 			try {
 				setIsClassifying(true);
-				const response = await eventsService.classifyEvent(title, startDate, description);
+				const response = await eventsService.classifyEvent(title, startDateUtc, description);
 				if (response.success && response.eventType) {
 					setLocalEventType(response.eventType);
 					setValue('eventType', response.eventType);
@@ -63,7 +63,7 @@ const EventDetailsStep = () => {
 		}, 500);
 
 		return () => clearTimeout(timeoutId);
-	}, [title, description, startDate, setValue, formEventType]);
+	}, [title, description, startDateUtc, setValue, formEventType]);
 
 	return (
 		<>
@@ -91,8 +91,8 @@ const EventDetailsStep = () => {
 					<EventPreviewCard
 						title={title}
 						eventType={localEventType}
-						startDate={startDate}
-						endDate={endDate}
+						startDateUtc={startDateUtc}
+						endDateUtc={endDateUtc}
 						locationPlace={locationPlace}
 						locationDetails={locationDetails}
 						isClassifying={isClassifying}

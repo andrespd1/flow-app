@@ -42,10 +42,18 @@ const UpcomingGalleryView = ({
 					<FormattedMessage {...messages.galleryTab.photosComingSoon} />
 				</Text>
 			</Stack>
-			<Text size="xl" weight="medium" style={{ color: theme.colors.galleryTab.secondary, textAlign: 'center' }}>
+			<Text
+				size="xl"
+				weight="medium"
+				style={{ color: theme.colors.galleryTab.secondary, textAlign: 'center' }}
+			>
 				<FormattedMessage {...messages.galleryTab.eventStartsIn} />
 			</Text>
-			<Text size="6xl" weight="bold" style={{ color: theme.colors.galleryTab.timerText, textAlign: 'center' }}>
+			<Text
+				size="6xl"
+				weight="bold"
+				style={{ color: theme.colors.galleryTab.timerText, textAlign: 'center' }}
+			>
 				{countdownDisplay}
 			</Text>
 			<Text style={{ color: theme.colors.galleryTab.tertiary, textAlign: 'center' }}>
@@ -123,9 +131,9 @@ const GalleryTab = () => {
 	}
 
 	const countdownDisplay = useMemo(() => {
-		if (!details?.startDate) return '';
+		if (!details?.startDateUtc) return '';
 
-		return getStaticCountdownText(details.startDate, {
+		return getStaticCountdownText(details.startDateUtc, {
 			dayUnit: intl.formatMessage(messages.galleryTab.dayUnit),
 			daysUnit: intl.formatMessage(messages.galleryTab.daysUnit),
 			hourUnit: intl.formatMessage(messages.galleryTab.hourUnit),
@@ -135,7 +143,7 @@ const GalleryTab = () => {
 			lessThanMin: intl.formatMessage(messages.galleryTab.lessThanMin),
 			startingNow: intl.formatMessage(messages.galleryTab.startingNow),
 		});
-	}, [details?.startDate, intl, refreshToken]);
+	}, [details?.startDateUtc, intl, refreshToken]);
 
 	const locationName =
 		details?.locationPlace?.displayName ?? intl.formatMessage(messages.galleryTab.locationNotAvailable);

@@ -76,12 +76,12 @@ const eventDateStepMessages = defineMessages({
 		id: `${scope}.eventDateStep.primaryAction`,
 		defaultMessage: 'Choose location',
 	},
-	startDate: {
-		id: `${scope}.eventDateStep.startDate`,
+	startDateUtc: {
+		id: `${scope}.eventDateStep.startDateUtc`,
 		defaultMessage: 'Starts',
 	},
-	endDate: {
-		id: `${scope}.eventDateStep.endDate`,
+	endDateUtc: {
+		id: `${scope}.eventDateStep.endDateUtc`,
 		defaultMessage: 'Ends',
 	},
 	// Error messages

@@ -12,9 +12,9 @@ export interface TimeRemaining {
  * @returns Time remaining broken down into days, hours, minutes, seconds
  */
 export const calculateTimeRemaining = (startDateString: string): TimeRemaining => {
-	const startDate = new Date(startDateString);
+	const startDateUtc = new Date(startDateString);
 	const now = new Date();
-	const totalMs = startDate.getTime() - now.getTime();
+	const totalMs = startDateUtc.getTime() - now.getTime();
 
 	// If event has already started or passed
 	if (totalMs <= 0) {

@@ -307,10 +307,10 @@ export class EventsController {
 				return;
 			}
 
-			const monthNumber = parseInt(month.toString(), 10);
-			const yearNumber = parseInt(year.toString(), 10);
+			const monthNumber = Number.parseInt(month.toString(), 10);
+			const yearNumber = Number.parseInt(year.toString(), 10);
 
-			if (isNaN(monthNumber) || isNaN(yearNumber)) {
+			if (Number.isNaN(monthNumber) || Number.isNaN(yearNumber)) {
 				res.status(400).json({
 					success: false,
 					error: VALIDATION_ERRORS.INVALID_DATE_FORMAT,
@@ -343,7 +343,7 @@ export class EventsController {
 				return;
 			}
 
-			const { title, startDate, description } = req.body as ClassifyEventRequestBody;
+			const { title, startDateUtc, description } = req.body as ClassifyEventRequestBody;
 
 			// Validate required fields
 			if (!title) {
@@ -354,7 +354,7 @@ export class EventsController {
 				return;
 			}
 
-			if (!startDate) {
+			if (!startDateUtc) {
 				res.status(400).json({
 					success: false,
 					error: VALIDATION_ERRORS.INVALID_START_DATE_FORMAT,
@@ -363,8 +363,8 @@ export class EventsController {
 			}
 
 			// Parse start date
-			const parsedStartDate = new Date(startDate);
-			if (isNaN(parsedStartDate.getTime())) {
+			const parsedStartDate = new Date(startDateUtc);
+			if (Number.isNaN(parsedStartDate.getTime())) {
 				res.status(400).json({
 					success: false,
 					error: VALIDATION_ERRORS.INVALID_START_DATE_FORMAT,
