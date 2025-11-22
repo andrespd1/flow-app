@@ -16,10 +16,19 @@ interface ChipGroupProps {
 	label?: string;
 	showLabel?: boolean;
 	gap?: number;
+	justify: 'flex-start' | 'space-between' | 'center' | undefined;
 }
 
-const ChipGroup = ({ options, mode, value, onChange, label, showLabel = true, gap = 8 }: ChipGroupProps) => {
-
+const ChipGroup = ({
+	options,
+	mode,
+	value,
+	onChange,
+	label,
+	showLabel = true,
+	gap = 8,
+	justify,
+}: ChipGroupProps) => {
 	const handleChipPress = (chipValue: string) => {
 		if (mode === 'single') {
 			// Single selection: set the new value
@@ -62,9 +71,10 @@ const ChipGroup = ({ options, mode, value, onChange, label, showLabel = true, ga
 					flexWrap: 'wrap',
 					width: '100%',
 					gap,
+					justifyContent: justify,
 				},
 			}),
-		[gap],
+		[gap, justify],
 	);
 
 	return (
