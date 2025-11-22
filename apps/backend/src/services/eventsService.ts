@@ -256,6 +256,7 @@ export class EventsService {
 					},
 					invitations: {
 						select: {
+							id: true,
 							status: true,
 							invitedUser: {
 								select: {
@@ -372,6 +373,7 @@ export class EventsService {
 						name: invitation.invitedUser.name,
 						profilePhotoUrl: invitation.invitedUser.profilePhotoUrl,
 						invitationStatus: invitation.status as InvitationStatus,
+						invitationId: invitation.id,
 					})),
 				},
 			};

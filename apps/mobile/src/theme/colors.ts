@@ -304,4 +304,22 @@ export const THEME_COLORS = {
 		border: BASE_COLORS.neutral500,
 		secondary: BASE_COLORS.neutral200,
 	},
+
+	guestItemBadge: {
+		host: BASE_COLORS.primary500,
+		accepted: BASE_COLORS.success500,
+		pending: BASE_COLORS.warning500,
+		declined: BASE_COLORS.error500,
+		text: BASE_COLORS.white,
+	},
+
+	inviteGuestItem: {
+		background: BASE_COLORS.neutral800,
+		removeIcon: BASE_COLORS.white,
+	},
+
+	invitePeopleModal: {
+		contactBadgeBg: BASE_COLORS.neutral400,
+		contactBadgeText: BASE_COLORS.white,
+	},
 } as const;

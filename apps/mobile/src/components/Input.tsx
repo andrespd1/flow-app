@@ -1,11 +1,20 @@
 import { useState, useCallback, useMemo } from 'react';
-import { TextInput, StyleSheet, TextInputProps } from 'react-native';
+import { TextInput, StyleSheet, TextInputProps, Pressable } from 'react-native';
 import { Text } from './base/Text';
 import { useTheme } from '@src/theme';
 import { Container, Stack } from './base';
 import { defineMessages, FormattedMessage, useIntl } from 'react-intl';
+import { Icon, IconLibrary, IconSize } from './base/Icon';
 
 // Types/Interfaces at top
+interface IconConfig {
+	name: string;
+	library?: IconLibrary;
+	size?: IconSize | number;
+	color?: string;
+	onPress?: () => void;
+}
+
 interface InputProps extends Omit<TextInputProps, 'value' | 'onChangeText'> {
 	showLabel?: boolean;
 	value: string;
@@ -15,6 +24,8 @@ interface InputProps extends Omit<TextInputProps, 'value' | 'onChangeText'> {
 	error?: string;
 	disabled?: boolean;
 	validate?: (text: string) => string | undefined;
+	leftIcon?: IconConfig;
+	rightIcon?: IconConfig;
 }
 
 // Constants outside component
@@ -54,6 +65,8 @@ const Input = ({
 	error,
 	disabled = false,
 	validate,
+	leftIcon,
+	rightIcon,
 	...textInputProps
 }: InputProps) => {
 	const intl = useIntl();
@@ -137,7 +150,8 @@ const Input = ({
 					...shadowStyle,
 				},
 				textInput: {
-					paddingHorizontal: theme.spacing.lg,
+					paddingLeft: leftIcon ? 0 : theme.spacing.lg,
+					paddingRight: rightIcon ? 0 : theme.spacing.lg,
 					paddingVertical: theme.spacing.xl,
 					color: disabled ? theme.colors.textDisabled : theme.colors.inputText,
 					fontSize: INPUT_DIMENSIONS.fontSize,
@@ -145,13 +159,16 @@ const Input = ({
 					flex: 1,
 					height: '100%',
 				},
+				iconContainer: {
+					paddingHorizontal: theme.spacing.sm,
+				},
 				errorText: {
 					color: theme.colors.error,
 					marginTop: 4,
 					paddingLeft: 16,
 				},
 			}),
-		[theme, borderColor, shadowStyle, disabled],
+		[theme, borderColor, shadowStyle, disabled, leftIcon, rightIcon],
 	);
 
 	return (
@@ -163,6 +180,22 @@ const Input = ({
 			)}
 
 			<Stack direction="horizontal" gap={0} style={styles.inputRow} align="center">
+				{leftIcon && (
+					<Pressable
+						onPress={leftIcon.onPress}
+						disabled={!leftIcon.onPress || disabled}
+						style={styles.iconContainer}
+					>
+						<Icon
+							name={leftIcon.name}
+							library={leftIcon.library}
+							size={leftIcon.size ?? 'md'}
+							color={
+								leftIcon.color ?? (leftIcon.onPress ? theme.colors.inputText : theme.colors.inputPlaceholder)
+							}
+						/>
+					</Pressable>
+				)}
 				<TextInput
 					style={styles.textInput}
 					value={value}
@@ -176,6 +209,23 @@ const Input = ({
 					editable={!disabled}
 					{...textInputProps}
 				/>
+				{rightIcon && (
+					<Pressable
+						onPress={rightIcon.onPress}
+						disabled={!rightIcon.onPress || disabled}
+						style={styles.iconContainer}
+					>
+						<Icon
+							name={rightIcon.name}
+							library={rightIcon.library}
+							size={rightIcon.size ?? 'md'}
+							color={
+								rightIcon.color ??
+								(rightIcon.onPress ? theme.colors.inputText : theme.colors.inputPlaceholder)
+							}
+						/>
+					</Pressable>
+				)}
 			</Stack>
 
 			{Boolean(displayError) && (

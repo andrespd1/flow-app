@@ -13,6 +13,7 @@ import SkeletonEventDetails from '@src/skeletons/SkeletonEventDetails';
 import { useIntl } from 'react-intl';
 import messages from './eventDetailsMessage';
 import DetailsTab from './tabs/DetailsTab';
+import GuestsTab from './tabs/GuestsTab';
 
 type ScreenRouteProp = RouteProp<FeedStackParamList, 'EventDetails'>;
 type ScreenNavigationProp = StackNavigationProp<FeedStackParamList, 'EventDetails'>;
@@ -58,7 +59,7 @@ const EventDetailsScreen = () => {
 			case 'details':
 				return <DetailsTab />;
 			case 'guests':
-				return <></>;
+				return <GuestsTab />;
 		}
 	}, [selectedTab]);
 

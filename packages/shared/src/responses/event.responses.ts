@@ -57,6 +57,7 @@ export interface GetEventDetailsResponse extends BaseResponse {
 		users: Array<
 			Pick<User, 'id' | 'name' | 'profilePhotoUrl'> & {
 				invitationStatus: InvitationStatus;
+				invitationId: string;
 			}
 		>;
 	};

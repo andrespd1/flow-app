@@ -1,4 +1,6 @@
 export * from './base';
+export { default as ActionOption } from './ActionOption';
+export type { ActionOptionProps } from './ActionOption';
 export { default as Button } from './Button';
 export { default as BottomSheet } from './BottomSheet';
 export { default as Card } from './Card';
