@@ -7,6 +7,7 @@ import { useTheme } from '@src/theme';
 
 // Types/Interfaces at top
 type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'danger';
+type ButtonSize = 'default' | 'small';
 export type IconDirection = 'left' | 'right';
 
 interface ButtonIcon {
@@ -20,6 +21,7 @@ interface ButtonProps {
 	disabled?: boolean;
 	loading?: boolean;
 	variant?: ButtonVariant;
+	size?: ButtonSize;
 	style?: ViewStyle;
 	icon?: ButtonIcon;
 	iconDirection?: IconDirection;
@@ -28,10 +30,8 @@ interface ButtonProps {
 // Constants outside component
 const LOADING_DOTS_SIZE = 8;
 const DEFAULT_ICON_LIBRARY = 'ionicons';
-const ICON_SIZE = 20;
 
 const BUTTON_DIMENSIONS = {
-	maxHeight: 48,
 	width: 285,
 	borderRadius: 12,
 } as const;
@@ -43,6 +43,7 @@ const Button = ({
 	disabled = false,
 	loading = false,
 	variant = 'primary',
+	size = 'default',
 	icon,
 	iconDirection = 'right',
 	...props
@@ -52,6 +53,28 @@ const Button = ({
 	// Computed values
 	const isInteractionDisabled = disabled || loading;
 	const hasIcon = Boolean(icon);
+
+	const sizeConfig = useMemo(() => {
+		const configs = {
+			default: {
+				paddingVertical: theme.spacing.xl,
+				paddingHorizontal: theme.spacing.lg,
+				minHeight: 52,
+				textSize: 'xl' as const,
+				iconSize: 20,
+				width: BUTTON_DIMENSIONS.width,
+			},
+			small: {
+				paddingVertical: theme.spacing.sm,
+				paddingHorizontal: theme.spacing.sm,
+				minHeight: 32,
+				textSize: 'md' as const,
+				iconSize: 16,
+				width: undefined, // Content-hugging
+			},
+		};
+		return configs[size];
+	}, [size, theme.spacing]);
 
 	// Memoize text color since it's used in styles
 	const getTextColor = (pressed: boolean) => {
@@ -103,19 +126,23 @@ const Button = ({
 			<Icon
 				name={icon.name}
 				library={icon.library || DEFAULT_ICON_LIBRARY}
-				size={ICON_SIZE}
+				size={sizeConfig.iconSize}
 				color={getTextColor(pressed)}
 			/>
 		);
 	};
 
-	// Styles memoized for performance (base component used frequently)
+	const getButtonIconGap = (size: string) => {
+		if (size === 'small') return 4;
+		return 8;
+	};
+
 	const styles = useMemo(() => {
 		const baseButtonStyle = {
-			paddingVertical: theme.spacing.xl,
-			paddingHorizontal: theme.spacing.lg,
-			width: BUTTON_DIMENSIONS.width,
-			minHeight: 52,
+			paddingVertical: sizeConfig.paddingVertical,
+			paddingHorizontal: sizeConfig.paddingHorizontal,
+			...(sizeConfig.width && { width: sizeConfig.width }),
+			minHeight: sizeConfig.minHeight,
 			alignItems: 'center' as const,
 			justifyContent: 'center' as const,
 			borderRadius: BUTTON_DIMENSIONS.borderRadius,
@@ -137,10 +164,10 @@ const Button = ({
 				flexDirection: 'row',
 				alignItems: 'center',
 				justifyContent: 'center',
-				gap: hasIcon ? 8 : 0,
+				gap: hasIcon ? getButtonIconGap(size) : 0,
 			},
 		});
-	}, [theme.spacing, theme.colors, variant, hasIcon]);
+	}, [sizeConfig, hasIcon, size]);
 
 	// Content rendering logic
 	const renderContent = (pressed: boolean = false) => {
@@ -152,7 +179,7 @@ const Button = ({
 		const textElement = children ? (
 			<Text
 				weight="semibold"
-				size="xl"
+				size={sizeConfig.textSize}
 				align="center"
 				style={{
 					color: getTextColor(pressed),
