@@ -21,7 +21,8 @@ export interface OnGoBackProps {
 		name: string;
 		library?: IconLibrary;
 	};
-	onPress: () => void;
+	onPress?: () => void;
+	hide?: boolean;
 }
 
 interface ScreenOptionsProps {
@@ -95,7 +96,7 @@ const ScreenOptions = ({
 		>
 			<Stack direction="horizontal" align="center" gap="sm" flex={1}>
 				<View style={{ width: 24 }}>
-					{shouldGoBack && navigation.canGoBack() && (
+					{shouldGoBack && !onGoBack?.hide && navigation.canGoBack() && (
 						<Pressable onPress={onPressGoBack} hitSlop={8}>
 							<Icon
 								name={onGoBack?.icon?.name ?? 'chevron-back'}

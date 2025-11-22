@@ -61,6 +61,25 @@ const LayoutProvider = ({ children, currentRoute, previousRoute }: LayoutProvide
 	const [onGoBack, setOnGoBack] = useState<OnGoBackProps | null>(null);
 	const [titleConfig, setTitleConfig] = useState<TitleConfig | null>(null);
 
+	/**
+	 * IMPORTANT: Unexpected behavior Prevention
+	 *
+	 * The setOnGoBack and setTitle functions MUST be cleaned up when the
+	 * component that uses them unmounts. Without cleanup, stale callbacks
+	 * and configuration will persist, causing unexpected behavior.
+	 *
+	 * @example
+	 * useEffect(() => {
+	 *   setOnGoBack({ hide: true });
+	 *   setTitle({ text: "Custom Title" });
+	 *
+	 *   // Cleanup on unmount
+	 *   return () => {
+	 *     setOnGoBack(null);
+	 *     setTitle(null);
+	 *   };
+	 * }, []);
+	 */
 	const contextValue: LayoutContextType = useMemo(
 		() => ({
 			setOnGoBack,

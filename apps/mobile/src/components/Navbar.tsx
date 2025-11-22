@@ -6,9 +6,10 @@ import { Icon, Stack, Text } from './base';
 import { useTheme } from '@src/theme';
 import { RootStackParamList } from '@src/navigation/AppNavigator';
 import { IconLibrary } from './base/Icon';
+import { useLayout } from '@src/hooks';
 
 type NavigationProp = StackNavigationProp<RootStackParamList>;
-type NavRoutes = keyof RootStackParamList;
+type NavRoutes = 'Feed' | 'Welcome' | 'CreateEvent';
 
 interface NavItemIcon {
 	default: string;
@@ -97,9 +98,11 @@ NavItem.displayName = 'NavItem';
 const Navbar = ({ currentRoute }: NavbarProps) => {
 	const { theme } = useTheme();
 	const navigation = useNavigation<NavigationProp>();
+	const { setTitle } = useLayout();
 
 	const handleNavigation = useCallback(
 		(route: NavRoutes) => {
+			setTitle(null);
 			navigation.navigate(route);
 		},
 		[navigation],
