@@ -8,9 +8,9 @@ import { authService } from '@src/services';
 import { OTPChannel } from '@flow/shared';
 import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
-import { RootStackParamList } from '@src/navigation/AppNavigator';
+import { AuthStackParamList } from '@src/navigation/types';
 
-type AuthScreenNavigationProp = StackNavigationProp<RootStackParamList, 'Auth'>;
+type AuthScreenNavigationProp = StackNavigationProp<AuthStackParamList, 'Auth'>;
 
 const AuthScreen = () => {
 	const navigation = useNavigation<AuthScreenNavigationProp>();

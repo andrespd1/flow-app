@@ -8,7 +8,7 @@ import Input from '@src/components/Input';
 import UploadProfilePicture from '@src/components/UploadProfilePicture';
 import { authService } from '@src/services';
 import { validateName } from '@src/utils';
-import { RootStackParamList } from '@src/navigation/AppNavigator';
+import { AuthStackParamList } from '@src/navigation/types';
 import { useNotification } from '@src/hooks/useNotification';
 import { useNavigation } from '@react-navigation/native';
 // Messages
@@ -24,7 +24,7 @@ const messages = defineMessages({
 	},
 });
 
-type BasicInfoScreenNavigationProp = StackNavigationProp<RootStackParamList>;
+type BasicInfoScreenNavigationProp = StackNavigationProp<AuthStackParamList, 'CompleteProfile'>;
 
 const CompleteProfileScreen = () => {
 	const intl = useIntl();

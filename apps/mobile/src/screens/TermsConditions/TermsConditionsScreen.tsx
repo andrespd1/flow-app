@@ -2,16 +2,16 @@ import { View, Alert } from 'react-native';
 import { useState } from 'react';
 import OnboardingTemplate from '../Templates/Onboarding/OnboardingTemplate';
 import termsConditionsMessages from './termsConditionsMessages';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, CommonActions } from '@react-navigation/native';
 import { authService } from '@src/services/authService';
 import BottomSheet from '@src/components/BottomSheet';
 import { Text } from '@src/components/base/Text';
 import { Button, Stack } from '@src/components';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { StackNavigationProp } from '@react-navigation/stack';
-import { RootStackParamList } from '@src/navigation/AppNavigator';
+import { AuthStackParamList } from '@src/navigation/types';
 
-type TermsConditionsScreenNavigationProp = StackNavigationProp<RootStackParamList>;
+type TermsConditionsScreenNavigationProp = StackNavigationProp<AuthStackParamList, 'TermsConditions'>;
 
 const TermsConditionsScreen = () => {
 	const navigation = useNavigation<TermsConditionsScreenNavigationProp>();
@@ -25,7 +25,15 @@ const TermsConditionsScreen = () => {
 			const response = await authService.acceptTerms('v1.2.0');
 
 			if (response.success) {
-				navigation.navigate('Feed');
+				const rootNavigation = navigation.getParent();
+				if (rootNavigation) {
+					rootNavigation.dispatch(
+						CommonActions.reset({
+							index: 0,
+							routes: [{ name: 'Main' }],
+						}),
+					);
+				}
 			} else {
 				Alert.alert('Error', response.error || 'Failed to accept terms. Please try again.');
 			}

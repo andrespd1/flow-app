@@ -1,16 +1,16 @@
 import { useState, useEffect, useCallback } from 'react';
 import OnboardingTemplate from '@src/screens/Templates/Onboarding/OnboardingTemplate';
 import validateOtpMessages from './validateOtpMessages';
-import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
-import { RootStackParamList } from '@src/navigation/AppNavigator';
+import { useNavigation, useRoute, RouteProp, CommonActions } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import CodeVerification from '@src/components/CodeVerification';
 import { authService } from '@src/services';
 import * as SecureStore from 'expo-secure-store';
 import { JWT_TOKEN_KEY } from '@src/constants';
+import { AuthStackParamList } from '@src/navigation/types';
 
-type ValidateOtpScreenNavigationProp = StackNavigationProp<RootStackParamList, 'Welcome'>;
-type ValidateOtpScreenRouteProp = RouteProp<RootStackParamList, 'ValidateOtp'>;
+type ValidateOtpScreenNavigationProp = StackNavigationProp<AuthStackParamList, 'ValidateOtp'>;
+type ValidateOtpScreenRouteProp = RouteProp<AuthStackParamList, 'ValidateOtp'>;
 
 const ValidateOtpScreen = () => {
 	const navigation = useNavigation<ValidateOtpScreenNavigationProp>();
@@ -42,7 +42,15 @@ const ValidateOtpScreen = () => {
 			if (response.success && response.token) {
 				await SecureStore.setItemAsync(JWT_TOKEN_KEY, response.token);
 				if (response.isProfileComplete && response.termsAcceptedAtUtc) {
-					navigation.navigate('Feed');
+					const rootNavigation = navigation.getParent();
+					if (rootNavigation) {
+						rootNavigation.dispatch(
+							CommonActions.reset({
+								index: 0,
+								routes: [{ name: 'Main' }],
+							}),
+						);
+					}
 				} else if (response.isProfileComplete) {
 					navigation.navigate('TermsConditions');
 				} else {

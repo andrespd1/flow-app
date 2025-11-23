@@ -4,11 +4,11 @@ import { Image } from 'react-native';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { useNavigation } from '@react-navigation/native';
 import type { StackNavigationProp } from '@react-navigation/stack';
-import type { RootStackParamList } from '@src/navigation/AppNavigator';
 import welcomeMessages from './welcomeMessages';
 import Button from '@src/components/Button';
+import { AuthStackParamList } from '@src/navigation/types';
 
-type WelcomeScreenNavigationProp = StackNavigationProp<RootStackParamList, 'Welcome'>;
+type WelcomeScreenNavigationProp = StackNavigationProp<AuthStackParamList, 'Welcome'>;
 
 const WelcomeScreen = () => {
 	const intl = useIntl();

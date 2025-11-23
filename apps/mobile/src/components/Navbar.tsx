@@ -1,15 +1,11 @@
 import React, { useCallback, useMemo } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
-import { StackNavigationProp } from '@react-navigation/stack';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { Icon, Stack, Text } from './base';
 import { useTheme } from '@src/theme';
-import { RootStackParamList } from '@src/navigation/AppNavigator';
 import { IconLibrary } from './base/Icon';
-import { useLayout } from '@src/hooks';
-
-type NavigationProp = StackNavigationProp<RootStackParamList>;
-type NavRoutes = 'Feed' | 'Welcome' | 'CreateEvent';
+import { getFocusedRouteNameFromRoute } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 interface NavItemIcon {
 	default: string;
@@ -22,7 +18,8 @@ interface NavItemConfig {
 	icon: NavItemIcon;
 	label?: string;
 	primaryAction?: boolean;
-	route: NavRoutes;
+	tabName: string;
+	rootScreen: string;
 }
 
 interface NavItemProps extends NavItemConfig {
@@ -31,28 +28,27 @@ interface NavItemProps extends NavItemConfig {
 	onPress: () => void;
 }
 
-interface NavbarProps {
-	currentRoute: string;
-}
-
 const NAVBAR_ITEMS: NavItemConfig[] = [
 	{
 		id: 'feed',
 		icon: { default: 'cards-outline', active: 'cards', library: 'material-community' },
 		label: 'Feed',
-		route: 'Feed',
+		tabName: 'FeedTab',
+		rootScreen: 'FeedRoot',
 	},
 	{
 		id: 'create',
 		icon: { default: 'add-circle-outline' },
 		primaryAction: true,
-		route: 'CreateEvent',
+		tabName: 'CreateTab',
+		rootScreen: 'CreateRoot',
 	},
 	{
 		id: 'profile',
 		icon: { default: 'person-outline', active: 'person' },
 		label: 'Profile',
-		route: 'Welcome',
+		tabName: 'ProfileTab',
+		rootScreen: 'ProfileRoot',
 	},
 ];
 
@@ -95,22 +91,34 @@ const NavItem = React.memo<NavItemProps>(({ id, icon, label, primaryAction, isAc
 
 NavItem.displayName = 'NavItem';
 
-const Navbar = ({ currentRoute }: NavbarProps) => {
+/**
+ * Helper function to check if the user is on the root screen of a tab stack
+ * @param route - The current route from navigation state
+ * @param rootScreen - The name of the root screen to check against
+ * @returns true if on root screen or initial state, false if on nested screen
+ */
+const isOnRootScreen = (route: any, rootScreen: string): boolean => {
+	const focusedRouteName = getFocusedRouteNameFromRoute(route);
+	return !focusedRouteName || focusedRouteName === rootScreen;
+};
+
+const Navbar = ({ state, navigation }: BottomTabBarProps) => {
 	const { theme } = useTheme();
-	const navigation = useNavigation<NavigationProp>();
-	const { setTitle } = useLayout();
+	const insets = useSafeAreaInsets();
 
 	const handleNavigation = useCallback(
-		(route: NavRoutes) => {
-			setTitle(null);
-			navigation.navigate(route);
+		(tabName: string, rootScreen: string) => {
+			navigation.navigate(tabName, { screen: rootScreen });
 		},
 		[navigation],
 	);
 
 	const navItems = useMemo(() => {
+		const currentRoute = state.routes[state.index];
+
 		return NAVBAR_ITEMS.map((item) => {
-			const isActive = currentRoute === item.route;
+			const isCurrentTab = currentRoute?.name === item.tabName;
+			const isActive = isCurrentTab && isOnRootScreen(currentRoute, item.rootScreen);
 			let color: string;
 			if (item.primaryAction) {
 				color = theme.colors.primaryActionNavigation;
@@ -122,22 +130,24 @@ const Navbar = ({ currentRoute }: NavbarProps) => {
 				...item,
 				isActive,
 				color,
-				onPress: () => handleNavigation(item.route),
+				onPress: () => handleNavigation(item.tabName, item.rootScreen),
 			};
 		});
-	}, [currentRoute, theme, handleNavigation]);
+	}, [state, theme, handleNavigation]);
 
 	return (
-		<Stack
-			direction="horizontal"
-			align="center"
-			justify="space-around"
-			spacing={{ paddingHorizontal: '2xl', paddingTop: 'md' }}
-		>
-			{navItems.map((item) => (
-				<NavItem key={item.id} {...item} />
-			))}
-		</Stack>
+		<View style={{ paddingBottom: insets.bottom }}>
+			<Stack
+				direction="horizontal"
+				align="center"
+				justify="space-around"
+				spacing={{ paddingHorizontal: '2xl', paddingTop: 'md' }}
+			>
+				{navItems.map((item) => (
+					<NavItem key={item.id} {...item} />
+				))}
+			</Stack>
+		</View>
 	);
 };
 

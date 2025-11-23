@@ -2,12 +2,13 @@ import { View, Keyboard, Alert } from 'react-native';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { FormattedMessage, useIntl } from 'react-intl';
-import { NavigationProp, useNavigation } from '@react-navigation/native';
+import { CommonActions, useFocusEffect, useNavigation } from '@react-navigation/native';
+import { StackNavigationProp } from '@react-navigation/stack';
 import * as Localization from 'expo-localization';
 
 import { BottomSheet, Button, Container, PaginationDots, Stack } from '@src/components';
-import { useLayout } from '@src/hooks/useLayout';
 import CreateEventProvider from '@src/contexts/CreateEventContext';
+import type { StackScreenOptions } from '@src/navigation/types';
 import { eventsService } from '@src/services/eventsService';
 import messages from './createEventScreenMessages';
 import EventTitleStep from './steps/EventTitleStep';
@@ -16,7 +17,7 @@ import EventLocationStep from './steps/EventLocationStep';
 import EventDetailsStep from './steps/EventDetailsStep';
 import EventCreatedSuccessView from './components/EventCreatedSuccessView';
 import CreateEventActions from './components/CreateEventActions';
-import { RootStackParamList } from '@src/navigation/AppNavigator';
+import { CreateStackParamList } from '@src/navigation/types';
 import { Event } from '@flow/shared';
 
 // Constants
@@ -51,13 +52,11 @@ const FORM_STEPS = [
 	},
 ];
 
-type NavigationRootProp = NavigationProp<RootStackParamList>;
+type ScreenNavigationProp = StackNavigationProp<CreateStackParamList, 'CreateRoot'>;
+
 const CreateEventScreen = () => {
 	// Navigation hooks
-	const navigation = useNavigation<NavigationRootProp>();
-
-	// Context hooks
-	const { setOnGoBack } = useLayout();
+	const navigation = useNavigation<ScreenNavigationProp>();
 	const intl = useIntl();
 
 	// State hooks
@@ -168,27 +167,50 @@ const CreateEventScreen = () => {
 		[setCurrentStep],
 	);
 
-	// Effects
-	useEffect(() => {
-		setOnGoBack({
-			icon: { name: 'close' },
-			onPress: () => {
-				if (!isEventCreated && unsavedChanges) {
-					Keyboard.dismiss();
-					setIsOpenExitModal(unsavedChanges);
-				} else {
-					navigation.canGoBack() && navigation.goBack();
-				}
-			},
-		});
-		return () => {
-			setOnGoBack(null);
-		};
-	}, [setOnGoBack, unsavedChanges, navigation, isEventCreated]);
+	/**
+	 * Resets all form state and event creation state
+	 * Use this function to ensure consistent cleanup across the component
+	 */
+	const resetFormState = useCallback(() => {
+		form.reset();
+		setCurrentStep(FORM_STEPS[0]);
+		setIsEventCreated(false);
+		setEventCreated(undefined);
+		setUnsavedChanges(false);
+	}, [form]);
 
+	// Effects
 	useEffect(() => {
 		setUnsavedChanges(form.formState.isDirty);
 	}, [form.formState.isDirty]);
+
+	// Set custom back press handler based on unsaved changes
+	useEffect(() => {
+		navigation.setOptions({
+			back: {
+				icon: 'close',
+				onPress: () => {
+					if (!isEventCreated && unsavedChanges) {
+						Keyboard.dismiss();
+						setIsOpenExitModal(true);
+					} else {
+						resetFormState();
+						navigation.canGoBack() && navigation.goBack();
+					}
+				},
+			},
+		} as Partial<StackScreenOptions>);
+	}, [navigation, unsavedChanges, isEventCreated, resetFormState]);
+
+	useFocusEffect(
+		useCallback(() => {
+			return () => {
+				if (isEventCreated) {
+					resetFormState();
+				}
+			};
+		}, [isEventCreated, resetFormState]),
+	);
 
 	return (
 		<Container
@@ -211,8 +233,9 @@ const CreateEventScreen = () => {
 				<Stack direction="horizontal" spacing={{ paddingTop: '3xl' }}>
 					<Button
 						onPress={() => {
+							resetFormState();
 							setIsOpenExitModal(false);
-							navigation.canGoBack() && navigation.goBack();
+							navigation.goBack();
 						}}
 						variant="danger"
 						style={{ flexShrink: 1, flexDirection: 'row' }}
@@ -268,7 +291,17 @@ const CreateEventScreen = () => {
 				onSecondaryAction={
 					isEventCreated
 						? () => {
-								if (eventCreated?.id) navigation.navigate('EventDetails', { eventId: eventCreated?.id });
+								if (eventCreated?.id) {
+									navigation.dispatch(
+										CommonActions.navigate({
+											name: 'FeedTab',
+											params: {
+												screen: 'EventDetails',
+												params: { eventId: eventCreated.id },
+											},
+										}),
+									);
+								}
 							}
 						: () => handleStepBack(previousStep)
 				}

@@ -16,7 +16,7 @@ interface ChipGroupProps {
 	label?: string;
 	showLabel?: boolean;
 	gap?: number;
-	justify: 'flex-start' | 'space-between' | 'center' | undefined;
+	justify?: 'flex-start' | 'space-between' | 'center';
 }
 
 const ChipGroup = ({

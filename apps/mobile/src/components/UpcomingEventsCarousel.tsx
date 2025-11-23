@@ -7,9 +7,7 @@ import { useCallback, useMemo, useEffect, useState } from 'react';
 import { defineMessages, FormattedMessage } from 'react-intl';
 import { eventsService } from '@src/services/eventsService';
 import SkeletonUpcomingEventsCarousel from '@src/skeletons/SkeletonUpcomingEventsCarousel';
-import { useNavigation } from '@react-navigation/native';
-import { StackNavigationProp } from '@react-navigation/stack';
-import { RootStackParamList } from '@src/navigation/AppNavigator';
+import { useNavigation, CommonActions } from '@react-navigation/native';
 
 const CARD_DIMENSIONS = {
 	width: 180,
@@ -37,8 +35,6 @@ interface UpcomingEventsCarouselProps {
 	onRefresh?: (refreshFn: () => Promise<void>) => void;
 }
 
-type NavigationProp = StackNavigationProp<RootStackParamList>;
-
 const UpcomingEventsCarousel = ({ onRefresh }: UpcomingEventsCarouselProps) => {
 	// State
 	const [events, setEvents] = useState<UpcomingEvent[]>([]);
@@ -48,7 +44,7 @@ const UpcomingEventsCarousel = ({ onRefresh }: UpcomingEventsCarouselProps) => {
 
 	// Hooks
 	const { theme } = useTheme();
-	const navigation = useNavigation<NavigationProp>();
+	const navigation = useNavigation();
 
 	// Functions
 	const fetchUpcomingEvents = useCallback(async () => {
@@ -178,7 +174,17 @@ const UpcomingEventsCarousel = ({ onRefresh }: UpcomingEventsCarouselProps) => {
 			<Pressable
 				key={item.id}
 				onPress={() => {
-					if (item.id) navigation.navigate('EventDetails', { eventId: item.id });
+					if (item.id) {
+						navigation.dispatch(
+							CommonActions.navigate({
+								name: 'FeedTab',
+								params: {
+									screen: 'EventDetails',
+									params: { eventId: item.id },
+								},
+							}),
+						);
+					}
 				}}
 			>
 				<LinearGradient colors={getGradientColor(item.eventType)} style={styles.cardGradient}>
@@ -226,7 +232,7 @@ const UpcomingEventsCarousel = ({ onRefresh }: UpcomingEventsCarouselProps) => {
 				</LinearGradient>
 			</Pressable>
 		),
-		[eventDateMap, getGradientColor],
+		[eventDateMap, getGradientColor, navigation],
 	);
 	if (loading) return <SkeletonUpcomingEventsCarousel />;
 	if (!events?.length) return null;

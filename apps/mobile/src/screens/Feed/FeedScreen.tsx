@@ -1,10 +1,9 @@
 import { Button, Container, Icon, Stack, Text } from '@src/components';
 import FeedItem from '@src/components/FeedItem';
 import UpcomingEventsCarousel from '@src/components/UpcomingEventsCarousel';
-import { useLayout } from '@src/hooks';
 import SkeletonFeedItem from '@src/skeletons/SkeletonFeedItem';
 import { useTheme } from '@src/theme';
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { FlatList } from 'react-native';
 
 const mockedEvents = [
@@ -49,8 +48,6 @@ const FeedScreen = () => {
 	const [refreshing, setRefreshing] = useState(false);
 	const carouselRefreshRef = useRef<(() => Promise<void>) | null>(null);
 
-	const { setOnGoBack } = useLayout();
-
 	const handleRefresh = useCallback(async () => {
 		setRefreshing(true);
 		try {
@@ -67,13 +64,6 @@ const FeedScreen = () => {
 	const handleCarouselRefresh = useCallback((refreshFn: () => Promise<void>) => {
 		carouselRefreshRef.current = refreshFn;
 	}, []);
-
-	useEffect(() => {
-		setOnGoBack({ hide: true });
-		return () => {
-			setOnGoBack(null);
-		};
-	}, [setOnGoBack]);
 
 	// Enhanced empty feed state
 	const renderEmptyFeedState = () => (
