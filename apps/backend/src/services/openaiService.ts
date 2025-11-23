@@ -50,8 +50,8 @@ export class OpenAIService {
 		title: string;
 		eventType: string;
 		participantCount: string;
-		startDateUtc: Date;
-		endDateUtc: Date;
+		startDate: Date;
+		endDate: Date;
 		duration: string;
 		timePeriod: string;
 		weekday: string;
@@ -69,8 +69,8 @@ export class OpenAIService {
 						title: variables.title.trim(),
 						eventType: variables.eventType,
 						participantCount: variables.participantCount,
-						startDateUtc: variables.startDateUtc.toISOString(),
-						endDateUtc: variables.endDateUtc.toISOString(),
+						startDate: variables.startDate.toISOString(),
+						endDate: variables.endDate.toISOString(),
 						duration: variables.duration,
 						timePeriod: variables.timePeriod,
 						weekday: variables.weekday,

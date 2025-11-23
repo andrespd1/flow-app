@@ -90,9 +90,9 @@ export class PhotoPromptsService {
 			}
 
 			// Calculate duration in hours
-			const startDateUtc = createInTimezone(event.startDateUtc.toISOString(), event.timezone);
-			const endDateUtc = createInTimezone(event.endDateUtc.toISOString(), event.timezone);
-			const durationHours = Math.round((endDateUtc.getTime() - startDateUtc.getTime()) / (1000 * 60 * 60));
+			const startDate = createInTimezone(event.startDateUtc.toISOString(), event.timezone);
+			const endDate = createInTimezone(event.endDateUtc.toISOString(), event.timezone);
+			const durationHours = Math.round((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60));
 
 			// Get participant count
 			const participantCount = event.invitations.length + 1;
@@ -131,8 +131,8 @@ export class PhotoPromptsService {
 						title: event.title,
 						eventType: event.eventType,
 						participantCount: participantCount.toString(),
-						startDateUtc: event.startDateUtc,
-						endDateUtc: event.endDateUtc,
+						startDate: startDate,
+						endDate: endDate,
 						duration: durationHours.toString(),
 						timePeriod,
 						weekday,
@@ -369,7 +369,7 @@ export class PhotoPromptsService {
 		const cache = weatherCache[0];
 		const weather = cache.data as WeatherData;
 
-		if (!weather || !weather.condition) {
+		if (weather?.condition) {
 			return 'Weather is not relevant';
 		}
 
@@ -400,8 +400,8 @@ export class PhotoPromptsService {
 			title: string;
 			eventType: string;
 			participantCount: string;
-			startDateUtc: Date;
-			endDateUtc: Date;
+			startDate: Date;
+			endDate: Date;
 			duration: string;
 			timePeriod: string;
 			weekday: string;
@@ -417,8 +417,8 @@ export class PhotoPromptsService {
 				title: variables.title,
 				eventType: variables.eventType,
 				participantCount: variables.participantCount,
-				startDateUtc: variables.startDateUtc,
-				endDateUtc: variables.endDateUtc,
+				startDate: variables.startDate,
+				endDate: variables.endDate,
 				duration: variables.duration,
 				timePeriod: variables.timePeriod,
 				weekday: variables.weekday,
