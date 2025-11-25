@@ -12,7 +12,7 @@ export interface VerifyOTPRequestBody {
 }
 
 export interface CompleteProfileRequestBody
-	extends Partial<Pick<User, 'name' | 'language' | 'timezone'>> {}
+	extends Partial<Pick<User, 'name' | 'username' | 'language' | 'timezone'>> {}
 
 export interface AcceptTermsRequestBody extends Pick<User, 'termsVersion'> {}
 

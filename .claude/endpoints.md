@@ -8,6 +8,7 @@ Quick reference guide for all available API endpoints in the Flow backend.
 
 - **Send OTP** - `POST /api/auth/send-otp` - Send one-time password for phone verification
 - **Verify OTP** - `POST /api/auth/verify-otp` - Verify OTP and authenticate user
+- **Check Username Availability** - `GET /api/auth/check-username/:username` - Check if a username is available (no auth required)
 - **Complete Profile** - `POST /api/auth/complete-profile` - Complete user profile after phone verification (requires auth)
 - **Accept Terms** - `POST /api/auth/terms-acceptance` - Accept terms and conditions (requires auth)
 - **Update Phone** - `POST /api/auth/update-phone` - Update user's phone number (requires auth)

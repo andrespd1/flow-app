@@ -91,13 +91,41 @@ export class AuthController {
 		}
 	}
 
+	static async checkUsernameAvailability(
+		req: Request<{ username: string }>,
+		res: Response,
+		next: NextFunction,
+	): Promise<void> {
+		try {
+			const { username } = req.params;
+
+			if (!username) {
+				res.status(400).json({
+					success: false,
+					error: VALIDATION_ERRORS.USERNAME_REQUIRED,
+				});
+				return;
+			}
+
+			const result = await authService.checkUsernameAvailability(username);
+
+			if (result.success) {
+				res.status(200).json(result);
+			} else {
+				res.status(400).json(result);
+			}
+		} catch (error) {
+			next(error);
+		}
+	}
+
 	static async completeProfile(
 		req: AuthenticatedRequest,
 		res: Response,
 		next: NextFunction,
 	): Promise<void> {
 		try {
-			const { name, language, timezone } = req.body as CompleteProfileRequestBody;
+			const { name, username, language, timezone } = req.body as CompleteProfileRequestBody;
 			const profilePhoto = req.file;
 
 			if (!req.user) {
@@ -112,6 +140,14 @@ export class AuthController {
 				res.status(400).json({
 					success: false,
 					error: VALIDATION_ERRORS.NAME_REQUIRED,
+				});
+				return;
+			}
+
+			if (!username) {
+				res.status(400).json({
+					success: false,
+					error: VALIDATION_ERRORS.USERNAME_REQUIRED,
 				});
 				return;
 			}
@@ -132,11 +168,12 @@ export class AuthController {
 				return;
 			}
 
-			
+
 
 			const result = await authService.completeProfile(
 				req.user.userId,
 				name,
+				username,
 				language,
 				timezone,
 				profilePhoto,

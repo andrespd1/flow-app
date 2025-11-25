@@ -13,6 +13,7 @@ datasource db {
 model User {
   id                 String    @id @default(cuid())
   phoneNumber        String    @unique @map("phone_number")
+  username           String    @unique @map("username")
   name               String
   language           String?
   timezone           String? // IANA timezone identifier (e.g., "America/Bogota", "Europe/London")

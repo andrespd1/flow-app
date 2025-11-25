@@ -124,10 +124,56 @@ router.post('/verify-otp', AuthController.verifyOTP);
 
 /**
  * @swagger
+ * /api/auth/check-username/{username}:
+ *   get:
+ *     summary: Check if username is available
+ *     description: Validates username format and checks if it's available for registration
+ *     tags: [Authentication]
+ *     parameters:
+ *       - in: path
+ *         name: username
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Username to check
+ *         example: "johndoe123"
+ *     responses:
+ *       200:
+ *         description: Username check completed
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 available:
+ *                   type: boolean
+ *                   example: true
+ *                   description: Whether the username is available
+ *       400:
+ *         description: Invalid username format
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 error:
+ *                   type: string
+ *                   example: "Username must be at least 3 characters long"
+ */
+router.get('/check-username/:username', AuthController.checkUsernameAvailability);
+
+/**
+ * @swagger
  * /api/auth/complete-profile:
  *   post:
  *     summary: Complete user profile
- *     description: Complete the user's profile with name and profile photo after phone verification
+ *     description: Complete the user's profile with username, name, and profile photo after phone verification
  *     tags: [Authentication]
  *     security:
  *       - bearerAuth: []
@@ -142,6 +188,10 @@ router.post('/verify-otp', AuthController.verifyOTP);
  *                 type: string
  *                 description: User's full name
  *                 example: "John Doe"
+ *               username:
+ *                 type: string
+ *                 description: Unique username (3-30 characters, lowercase, alphanumeric + underscore + period)
+ *                 example: "johndoe"
  *               language:
  *                 type: string
  *                 description: User's preferred language code
@@ -156,6 +206,7 @@ router.post('/verify-otp', AuthController.verifyOTP);
  *                 description: Optional profile photo (JPEG, PNG, WebP up to 5MB)
  *             required:
  *               - name
+ *               - username
  *               - language
  *     responses:
  *       200:

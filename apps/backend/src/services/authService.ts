@@ -2,11 +2,12 @@ import jwt from 'jsonwebtoken';
 import { prisma } from '@config/db-client';
 import logger from '@config/logger';
 import { sendOTP, validateOTP } from '@config/twilio-verifier';
-import { validatePhoneNumber, validateLanguageCode, getUtcNow } from '@utilities';
+import { validatePhoneNumber, validateLanguageCode, getUtcNow, generateDefaultUsername } from '@utilities';
 import type {
 	SimpleResponse,
 	VerifyOTPResponse,
 	CompleteProfileResponse,
+	CheckUsernameAvailabilityResponse,
 	UpdatePhoneResponse,
 	LogoutResponse,
 } from '@flow/shared/responses';
@@ -134,6 +135,7 @@ export class AuthService {
 				user = await prisma.user.create({
 					data: {
 						phoneNumber,
+						username: generateDefaultUsername(),
 						name: '',
 					},
 				});
@@ -163,6 +165,7 @@ export class AuthService {
 				user: {
 					id: user.id,
 					phoneNumber: user.phoneNumber,
+					username: user.username,
 					name: user.name,
 					profilePhotoUrl: user.profilePhotoUrl,
 				},
@@ -182,9 +185,44 @@ export class AuthService {
 		}
 	}
 
+	async checkUsernameAvailability(username: string): Promise<CheckUsernameAvailabilityResponse> {
+		try {
+			// Validate username format
+			const validation = this.validateUsernameFormat(username);
+			if (!validation.isValid) {
+				return { success: false, error: validation.error };
+			}
+
+			const trimmedUsername = validation.username;
+
+			// Check availability (case-insensitive)
+			const existingUser = await prisma.user.findFirst({
+				where: {
+					username: {
+						equals: trimmedUsername,
+						mode: 'insensitive',
+					},
+					deletedAtUtc: null,
+				},
+			});
+
+			return {
+				success: true,
+				available: !existingUser,
+			};
+		} catch (error: any) {
+			logger.error('Error checking username availability', { error: error.message });
+			return {
+				success: false,
+				error: OPERATION_ERRORS.INTERNAL_SERVER_ERROR,
+			};
+		}
+	}
+
 	async completeProfile(
 		userId: string,
 		name: string,
+		username: string,
 		language: string,
 		timezone: string,
 		profilePhoto?: Express.Multer.File,
@@ -229,6 +267,29 @@ export class AuthService {
 				};
 			}
 
+			// Username validation
+			const usernameValidation = this.validateUsernameFormat(username);
+			if (!usernameValidation.isValid) {
+				return { success: false, error: usernameValidation.error };
+			}
+
+			const trimmedUsername = usernameValidation.username;
+
+			// Case-insensitive uniqueness check
+			const existingUsername = await prisma.user.findFirst({
+				where: {
+					username: {
+						equals: trimmedUsername,
+						mode: 'insensitive',
+					},
+					deletedAtUtc: null,
+				},
+			});
+
+			if (existingUsername) {
+				return { success: false, error: USER_ERRORS.USERNAME_TAKEN };
+			}
+
 			const user = await prisma.user.findUnique({
 				where: { id: userId },
 			});
@@ -249,6 +310,7 @@ export class AuthService {
 
 			const updateData: any = {
 				name: trimmedName,
+				username: trimmedUsername,
 				language: language.trim(),
 				timezone: timezone.trim(),
 			};
@@ -294,6 +356,7 @@ export class AuthService {
 				user: {
 					id: updatedUser.id,
 					phoneNumber: updatedUser.phoneNumber,
+					username: updatedUser.username,
 					name: updatedUser.name,
 					profilePhotoUrl: updatedUser.profilePhotoUrl,
 				},
@@ -485,6 +548,7 @@ export class AuthService {
 				user: {
 					id: updatedUser.id,
 					phoneNumber: updatedUser.phoneNumber,
+					username: updatedUser.username,
 					name: updatedUser.name,
 					profilePhotoUrl: updatedUser.profilePhotoUrl,
 				},
@@ -589,6 +653,39 @@ export class AuthService {
 				error: OPERATION_ERRORS.INTERNAL_SERVER_ERROR,
 			};
 		}
+	}
+
+	/**
+	 * Validates username format and returns normalized (trimmed, lowercase) username
+	 * @param username - The username to validate
+	 * @returns Validation result with normalized username or error message
+	 */
+	private validateUsernameFormat(
+		username: string,
+	): { isValid: true; username: string } | { isValid: false; error: string } {
+		const trimmedUsername = username.trim().toLowerCase();
+
+		if (!trimmedUsername) {
+			return { isValid: false, error: USER_ERRORS.USERNAME_REQUIRED };
+		}
+
+		if (trimmedUsername.length < 3) {
+			return { isValid: false, error: USER_ERRORS.USERNAME_TOO_SHORT };
+		}
+
+		if (trimmedUsername.length > 30) {
+			return { isValid: false, error: USER_ERRORS.USERNAME_TOO_LONG };
+		}
+
+		if (!/^[a-zA-Z0-9_.]+$/.test(trimmedUsername)) {
+			return { isValid: false, error: USER_ERRORS.USERNAME_INVALID_CHARACTERS };
+		}
+
+		if (/^[_.]/.test(trimmedUsername)) {
+			return { isValid: false, error: USER_ERRORS.USERNAME_INVALID_FORMAT };
+		}
+
+		return { isValid: true, username: trimmedUsername };
 	}
 }
 

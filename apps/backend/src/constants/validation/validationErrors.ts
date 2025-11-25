@@ -9,6 +9,7 @@ export const VALIDATION_ERRORS = {
 	PHOTO_ID_REQUIRED: 'Photo ID is required',
 	INVITATION_ID_REQUIRED: 'Invitation ID is required',
 	NAME_REQUIRED: 'Name is required',
+	USERNAME_REQUIRED: 'Username is required',
 	LANGUAGE_REQUIRED: 'Language is required',
 	TIMEZONE_REQUIRED: 'Timezone is required',
 	INVALID_DATE_FORMAT: 'Invalid date format',

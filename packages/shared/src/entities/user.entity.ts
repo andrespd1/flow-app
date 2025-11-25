@@ -3,6 +3,7 @@
 export interface User {
 	id: string;
 	phoneNumber: string;
+	username: string;
 	name: string;
 	language: string | null;
 	timezone: string | null;

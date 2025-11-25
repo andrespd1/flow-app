@@ -8,7 +8,7 @@ import type {
 	ResendInvitationResponse,
 	RevokeInvitationResponse,
 } from '@flow/shared/responses';
-import { calculatePagination, getUtcNow, validatePhoneNumber, convertToUtc } from '@utilities';
+import { calculatePagination, getUtcNow, validatePhoneNumber, convertToUtc, generateDefaultUsername } from '@utilities';
 import { INVITATION_ERRORS, OPERATION_ERRORS, USER_ERRORS } from '@constants/messages';
 import { SendInvitationsRequest } from '@flow/shared/requests';
 import { sendSMS } from '@src/config/twilio-verifier';
@@ -313,6 +313,7 @@ export class InvitationsService {
 							data: {
 								phoneNumber,
 								name: '', // Empty name for unregistered users
+								username: generateDefaultUsername(),
 							},
 							select: {
 								id: true,
