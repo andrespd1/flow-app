@@ -31,7 +31,7 @@ export interface HeaderOptions {
 // Auth Stack Navigator
 export type AuthStackParamList = {
 	Welcome: undefined;
-	Auth: undefined;
+	UserAuth: undefined;
 	ValidateOtp: { phoneNumber: { raw: string; formatted: string } } | undefined;
 	CompleteProfile: undefined;
 	TermsConditions: undefined;

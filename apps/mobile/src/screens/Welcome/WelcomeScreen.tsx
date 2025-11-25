@@ -15,7 +15,7 @@ const WelcomeScreen = () => {
 	const navigation = useNavigation<WelcomeScreenNavigationProp>();
 
 	const handleGetStarted = () => {
-		navigation.navigate('Auth');
+		navigation.navigate('UserAuth');
 	};
 
 	return (

@@ -16,7 +16,7 @@ export function AuthStackNavigator() {
 			}}
 		>
 			<Stack.Screen name="Welcome" component={WelcomeScreen} />
-			<Stack.Screen name="Auth" component={AuthScreen} />
+			<Stack.Screen name="UserAuth" component={AuthScreen} />
 			<Stack.Screen name="ValidateOtp" component={ValidateOtpScreen} />
 			<Stack.Screen name="CompleteProfile" component={CompleteProfileScreen} />
 			<Stack.Screen name="TermsConditions" component={TermsConditionsScreen} />

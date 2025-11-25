@@ -27,7 +27,7 @@ const ValidateOtpScreen = () => {
 	useEffect(() => {
 		if (!phoneNumber.raw || !phoneNumber.formatted) {
 			// Redirect to Auth screen if accessed without proper params
-			navigation.navigate('Auth');
+			navigation.navigate('UserAuth');
 		}
 	}, [phoneNumber, navigation]);
 

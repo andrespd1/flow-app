@@ -10,7 +10,7 @@ import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { AuthStackParamList } from '@src/navigation/types';
 
-type AuthScreenNavigationProp = StackNavigationProp<AuthStackParamList, 'Auth'>;
+type AuthScreenNavigationProp = StackNavigationProp<AuthStackParamList, 'UserAuth'>;
 
 const AuthScreen = () => {
 	const navigation = useNavigation<AuthScreenNavigationProp>();
