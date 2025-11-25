@@ -356,7 +356,13 @@ return { success: false, error: USER_ERRORS.NOT_FOUND };
 
 ### Endpoints Reference
 
-**Important**: Keep `.claude/endpoints.md` updated whenever you create/modify endpoints. This file serves as a quick reference for all available API endpoints and their locations.
+**CRITICAL**: **ALWAYS** update `.claude/endpoints.md` whenever you:
+- Create a new endpoint
+- Modify an existing endpoint
+- Remove an endpoint
+- Change endpoint authentication requirements
+
+This file serves as a quick reference for all available API endpoints and their locations. Keeping it updated is **mandatory** for maintaining project documentation accuracy.
 
 ---
 
@@ -925,7 +931,7 @@ npm --version
 4. ✅ Never use hardcoded strings (use i18n or constants)
 5. ✅ Never use hardcoded colors in mobile (use theme system)
 6. ✅ Update Swagger docs when creating/modifying endpoints
-7. ✅ Update `.claude/endpoints.md` for new endpoints
+7. ✅ **ALWAYS** update `.claude/endpoints.md` when adding/modifying/removing endpoints
 8. ✅ Add proper logging in backend (mask sensitive data)
 9. ✅ Use centralized message system in backend
 10. ✅ Only run `prisma:push` on localhost databases
