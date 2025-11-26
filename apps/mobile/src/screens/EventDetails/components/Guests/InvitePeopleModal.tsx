@@ -7,6 +7,7 @@ import { FlatList, View, Alert, Image, Dimensions } from 'react-native';
 import * as Contacts from 'expo-contacts';
 import InviteGuestItem from './InviteGuestItem';
 import { usersService } from '@src/services';
+import { DEFAULT_PROFILE_PICTURE_URL } from '@src/constants/defaults';
 
 interface SelectedGuest {
 	id: string;
@@ -217,7 +218,7 @@ const InvitePeopleModal = ({ visible, onClose, onInvite, loading = false }: Invi
 		return (
 			<Stack direction="horizontal" align="center" gap="md">
 				<Image
-					source={{ uri: result.profilePhotoUrl || undefined }}
+					source={{ uri: result.profilePhotoUrl || DEFAULT_PROFILE_PICTURE_URL }}
 					style={{ height: 32, width: 32, borderRadius: 16, backgroundColor: theme.colors.surfaceVariant }}
 				/>
 				<Stack gap={0} flex>

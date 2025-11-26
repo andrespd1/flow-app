@@ -3,6 +3,7 @@ import { useTheme } from '@src/theme';
 import { InvitationStatus } from '@flow/shared/enums';
 import { Image } from 'expo-image';
 import { Pressable, View } from 'react-native';
+import { DEFAULT_PROFILE_PICTURE_URL } from '@src/constants/defaults';
 
 interface GuestItemProps {
 	name: string;
@@ -69,7 +70,11 @@ const GuestItem = ({
 
 	return (
 		<Stack direction="horizontal" align="center" justify="space-between" spacing={{ marginBottom: 'xl' }}>
-			<Image source={profilePhotoUrl || undefined} style={{ height: 32, width: 32, borderRadius: 16 }} />
+			<Image
+				source={profilePhotoUrl || DEFAULT_PROFILE_PICTURE_URL}
+				contentFit="fill"
+				style={{ height: 32, width: 32, borderRadius: 16 }}
+			/>
 			<Stack gap={0} flex>
 				<Text weight="semibold" size="xl" numberOfLines={1}>
 					{name}
