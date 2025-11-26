@@ -7,6 +7,7 @@ Flow is a mobile-first event coordination and AI-powered photography app that en
 ### Architecture
 
 This is an npm workspaces monorepo containing:
+
 - **Backend**: Node.js REST API server
 - **Mobile**: React Native cross-platform mobile app (iOS & Android)
 - **Web**: Next.js landing page and limited web features
@@ -14,16 +15,17 @@ This is an npm workspaces monorepo containing:
 
 ### Technology Stack
 
-| Component | Technologies |
-|-----------|-------------|
+| Component   | Technologies                                                                                                       |
+| ----------- | ------------------------------------------------------------------------------------------------------------------ |
 | **Backend** | Node.js 20+, TypeScript, Express, Prisma ORM, PostgreSQL, JWT Auth, Twilio, OpenAI API, Cloudinary, Winston Logger |
-| **Mobile** | React Native, Expo SDK 54, TypeScript, React Navigation, React Intl, Axios |
-| **Web** | Next.js 16, TypeScript, React 19, Next-Intl, Tailwind CSS 4, Framer Motion |
-| **Shared** | TypeScript, Zod schemas |
+| **Mobile**  | React Native, Expo SDK 54, TypeScript, React Navigation, React Intl, Axios                                         |
+| **Web**     | Next.js 16, TypeScript, React 19, Next-Intl, Tailwind CSS 4, Framer Motion                                         |
+| **Shared**  | TypeScript, Zod schemas                                                                                            |
 
 ### Workspace Names
 
 When using npm workspace commands:
+
 - Backend: `backend`
 - Mobile: `mobile`
 - Web: `@flow/web`
@@ -47,6 +49,7 @@ When using npm workspace commands:
 ### Package Management
 
 **Always use workspace flag when installing dependencies:**
+
 ```bash
 npm i <packageName> -w <workspace>
 
@@ -61,13 +64,15 @@ npm i framer-motion -w @flow/web
 After any implementation:
 
 1. **Type check the workspace:**
+
    ```bash
-   npm run tsc --noEmit -w <workspace>
+   npx run tsc --noEmit -w <workspace>
    ```
 
 2. **Check for linter errors** (SonarQube rules for maintainability)
 
 3. **If you modified `@flow/shared`:**
+
    ```bash
    npm run build:shared
    ```
@@ -81,12 +86,14 @@ After any implementation:
 ### Shared Package Usage
 
 **When to create code in `@flow/shared`:**
+
 - Request/Response interfaces that both backend and frontend use (all responses must extend `BaseResponse`)
 - Enums shared across workspaces
 - Validation schemas (Zod)
 - Utility functions needed by multiple workspaces
 
 **Important**: After modifying any file in `packages/shared/src/`, you must rebuild:
+
 ```bash
 npm run build:shared
 ```
@@ -98,6 +105,7 @@ npm run build:shared
 ### Architecture Pattern
 
 **Layered Architecture:**
+
 ```
 Routes → Controllers → Services → Prisma (Database)
 ```
@@ -131,34 +139,34 @@ Controllers use **static methods**:
 
 ```typescript
 export class AuthController {
-  static async sendOTP(
-    req: Request<{}, {}, SendOTPRequestBody>,
-    res: Response,
-    next: NextFunction,
-  ): Promise<void> {
-    try {
-      const { phoneNumber, channel } = req.body;
+	static async sendOTP(
+		req: Request<{}, {}, SendOTPRequestBody>,
+		res: Response,
+		next: NextFunction,
+	): Promise<void> {
+		try {
+			const { phoneNumber, channel } = req.body;
 
-      // Input validation
-      if (!phoneNumber) {
-        res.status(400).json({
-          success: false,
-          error: AUTH_ERRORS.PHONE_NUMBER_REQUIRED,
-        });
-        return;
-      }
+			// Input validation
+			if (!phoneNumber) {
+				res.status(400).json({
+					success: false,
+					error: AUTH_ERRORS.PHONE_NUMBER_REQUIRED,
+				});
+				return;
+			}
 
-      const result = await authService.sendOTP(phoneNumber, channel);
+			const result = await authService.sendOTP(phoneNumber, channel);
 
-      if (result.success) {
-        res.status(200).json(result);
-      } else {
-        res.status(400).json(result);
-      }
-    } catch (error) {
-      next(error);
-    }
-  }
+			if (result.success) {
+				res.status(200).json(result);
+			} else {
+				res.status(400).json(result);
+			}
+		} catch (error) {
+			next(error);
+		}
+	}
 }
 ```
 
@@ -168,26 +176,26 @@ Services use **class-based pattern with instance export**:
 
 ```typescript
 export class AuthService {
-  async sendOTP(phoneNumber: string, channel: OTPChannel): Promise<SimpleResponse> {
-    try {
-      // Business logic here
-      logger.info('OTP sent successfully', {
-        phoneNumber: maskPhoneNumber(phoneNumber),
-        channel
-      });
+	async sendOTP(phoneNumber: string, channel: OTPChannel): Promise<SimpleResponse> {
+		try {
+			// Business logic here
+			logger.info('OTP sent successfully', {
+				phoneNumber: maskPhoneNumber(phoneNumber),
+				channel,
+			});
 
-      return {
-        success: true,
-        message: SUCCESS_MESSAGES.OTP_SENT
-      };
-    } catch (error: any) {
-      logger.error('Error in sendOTP service', { error: error.message });
-      return {
-        success: false,
-        error: OPERATION_ERRORS.INTERNAL_SERVER_ERROR
-      };
-    }
-  }
+			return {
+				success: true,
+				message: SUCCESS_MESSAGES.OTP_SENT,
+			};
+		} catch (error: any) {
+			logger.error('Error in sendOTP service', { error: error.message });
+			return {
+				success: false,
+				error: OPERATION_ERRORS.INTERNAL_SERVER_ERROR,
+			};
+		}
+	}
 }
 
 export const authService = new AuthService();
@@ -201,13 +209,13 @@ Always import from the centralized message system:
 
 ```typescript
 import {
-  AUTH_ERRORS,
-  USER_ERRORS,
-  EVENT_ERRORS,
-  VALIDATION_ERRORS,
-  SUCCESS_MESSAGES,
-  OPERATION_ERRORS,
-  // ... other domain-specific error constants
+	AUTH_ERRORS,
+	USER_ERRORS,
+	EVENT_ERRORS,
+	VALIDATION_ERRORS,
+	SUCCESS_MESSAGES,
+	OPERATION_ERRORS,
+	// ... other domain-specific error constants
 } from '@constants/messages';
 
 // ✅ CORRECT
@@ -218,6 +226,7 @@ return { success: false, error: 'Invalid verification code' };
 ```
 
 **Message System Structure:**
+
 - `constants/errors/`: Domain-specific error messages (auth, user, event, photo, etc.)
 - `constants/responses/`: Success messages
 - `constants/validation/`: Input validation errors
@@ -248,25 +257,28 @@ logger.debug('Fetching event details', { eventId, userId });
 
 // Error: error conditions with context
 logger.error('Failed to send notification', {
-  error: error.message,
-  userId,
-  eventId
+	error: error.message,
+	userId,
+	eventId,
 });
 ```
 
 **Important**:
+
 - Mask sensitive data (phone numbers, tokens) in logs
 - Don't overshare information - only log what's necessary for traceability and debugging
 
 ### Database (Prisma)
 
 **Conventions:**
+
 - Database columns: `snake_case`
 - Prisma model fields: `camelCase`
 - Use `@map()` to bridge the naming conventions
 - Implement soft deletes with `deletedAt` field
 
 **Example Schema:**
+
 ```prisma
 model User {
   id               String    @id @default(cuid())
@@ -281,15 +293,16 @@ model User {
 ```
 
 **Usage in Services:**
+
 ```typescript
 const user = await prisma.user.findUnique({
-  where: { id: userId },
-  select: {
-    id: true,
-    phoneNumber: true,
-    name: true,
-    deletedAt: true,
-  },
+	where: { id: userId },
+	select: {
+		id: true,
+		phoneNumber: true,
+		name: true,
+		deletedAt: true,
+	},
 });
 ```
 
@@ -300,25 +313,26 @@ All API responses follow this structure and **MUST extend `BaseResponse`** from 
 ```typescript
 // From @flow/shared/responses
 interface BaseResponse {
-  success: boolean;
-  error?: string;
+	success: boolean;
+	error?: string;
 }
 
 // Success response (extends BaseResponse)
 interface SuccessResponse extends BaseResponse {
-  success: true;
-  data?: T;
-  message?: string;
+	success: true;
+	data?: T;
+	message?: string;
 }
 
 // Error response (extends BaseResponse)
 interface ErrorResponse extends BaseResponse {
-  success: false;
-  error: string;  // From constants/messages
+	success: false;
+	error: string; // From constants/messages
 }
 ```
 
 Example:
+
 ```typescript
 // Success
 return { success: true, data: user };
@@ -357,6 +371,7 @@ return { success: false, error: USER_ERRORS.NOT_FOUND };
 ### Endpoints Reference
 
 **CRITICAL**: **ALWAYS** update `.claude/endpoints.md` whenever you:
+
 - Create a new endpoint
 - Modify an existing endpoint
 - Remove an endpoint
@@ -398,6 +413,7 @@ apps/mobile/src/
 ```
 
 **Important Note on `base/` components:**
+
 - The `base/` folder contains **low-level layout and primitive components** only
 - Includes: Container, Stack, Text, Icon, SkeletonItem, PaginationDots, LoadingDots
 - Does NOT include: Buttons, Inputs, or other higher-level components
@@ -437,14 +453,11 @@ Be intentional with React hooks. Use when beneficial for performance, but priori
 
 ```typescript
 // ✅ Good: useMemo for expensive computations
-const sortedEvents = useMemo(() =>
-  events.sort((a, b) => a.startDate - b.startDate),
-  [events]
-);
+const sortedEvents = useMemo(() => events.sort((a, b) => a.startDate - b.startDate), [events]);
 
 // ✅ Good: useCallback for callbacks passed to children
 const handlePress = useCallback(() => {
-  navigation.navigate('EventDetails', { eventId });
+	navigation.navigate('EventDetails', { eventId });
 }, [eventId, navigation]);
 
 // ❌ Overkill: useMemo for simple operations
@@ -455,6 +468,7 @@ const fullName = `${firstName} ${lastName}`;
 ```
 
 Use these hooks appropriately:
+
 - `useState`: Component state
 - `useEffect`: Side effects (API calls, subscriptions)
 - `useFocusEffect`: Screen-specific effects (re-run on focus)
@@ -486,17 +500,18 @@ When creating a new component, add its colors to `THEME_COLORS` in `apps/mobile/
 
 ```typescript
 export const THEME_COLORS = {
-  // ... existing colors
+	// ... existing colors
 
-  myNewComponent: {
-    background: BASE_COLORS.neutral700,
-    text: BASE_COLORS.white,
-    border: BASE_COLORS.neutral500,
-  },
+	myNewComponent: {
+		background: BASE_COLORS.neutral700,
+		text: BASE_COLORS.white,
+		border: BASE_COLORS.neutral500,
+	},
 };
 ```
 
 Then use it:
+
 ```typescript
 const theme = useTheme();
 <View style={{ backgroundColor: theme.colors.myNewComponent.background }} />
@@ -529,13 +544,13 @@ Always define interfaces for component props:
 
 ```typescript
 interface MyComponentProps {
-  title: string;
-  onPress: () => void;
-  variant?: 'primary' | 'secondary';
+	title: string;
+	onPress: () => void;
+	variant?: 'primary' | 'secondary';
 }
 
 function MyComponent({ title, onPress, variant = 'primary' }: MyComponentProps) {
-  // ...
+	// ...
 }
 ```
 
@@ -544,6 +559,7 @@ function MyComponent({ title, onPress, variant = 'primary' }: MyComponentProps) 
 Use React Intl for all user-facing text:
 
 **In Screen Files:**
+
 ```typescript
 // CreateEventMessages.ts
 import { defineMessages } from 'react-intl';
@@ -600,22 +616,26 @@ All API calls go through services that extend the base API class:
 ```typescript
 // services/api.ts - Base class (singleton)
 class ApiService {
-  async get<T>(endpoint: string): Promise<T> { /* ... */ }
-  async post<T>(endpoint: string, data: any): Promise<T> { /* ... */ }
-  // ...
+	async get<T>(endpoint: string): Promise<T> {
+		/* ... */
+	}
+	async post<T>(endpoint: string, data: any): Promise<T> {
+		/* ... */
+	}
+	// ...
 }
 
 export const api = new ApiService();
 
 // services/eventService.ts - Domain-specific service
 class EventService {
-  async getEvents(): Promise<GetEventsResponse> {
-    return api.get<GetEventsResponse>('/api/events');
-  }
+	async getEvents(): Promise<GetEventsResponse> {
+		return api.get<GetEventsResponse>('/api/events');
+	}
 
-  async createEvent(data: CreateEventRequest): Promise<CreateEventResponse> {
-    return api.post<CreateEventResponse>('/api/events', data);
-  }
+	async createEvent(data: CreateEventRequest): Promise<CreateEventResponse> {
+		return api.post<CreateEventResponse>('/api/events', data);
+	}
 }
 
 export const eventService = new EventService();
@@ -649,6 +669,7 @@ Next.js 16 with App Router, TypeScript, Tailwind CSS 4, and Next-Intl for intern
 ### Purpose
 
 The web app serves as:
+
 1. Landing page for marketing
 2. Limited event features accessible without downloading the mobile app
 3. Entry point for users who haven't installed the app yet
@@ -726,22 +747,22 @@ packages/shared/src/
 ```typescript
 // packages/shared/src/responses/base.responses.ts
 export interface BaseResponse {
-  success: boolean;
-  error?: string;
+	success: boolean;
+	error?: string;
 }
 
 export interface SimpleResponse extends BaseResponse {
-  message?: string;
+	message?: string;
 }
 
 // Example custom response
 export interface GetUserResponse extends BaseResponse {
-  user?: UserEntity;
+	user?: UserEntity;
 }
 
 export interface GetEventsResponse extends BaseResponse {
-  events?: EventEntity[];
-  pagination?: Pagination;
+	events?: EventEntity[];
+	pagination?: Pagination;
 }
 ```
 
@@ -763,6 +784,7 @@ import { EventStatus } from '@flow/shared/enums';
 ### When to Add to Shared
 
 Add code to `@flow/shared` when:
+
 - **Request/Response interfaces** used by both backend and frontend (all responses MUST extend `BaseResponse`)
 - **Entity interfaces** representing domain models (User, Event, Photo)
 - **Enums** needed across workspaces (EventStatus, InvitationStatus)
@@ -814,9 +836,9 @@ npm run build:web
 npm run build:shared
 
 # Type check a workspace
-npm run tsc --noEmit -w backend
-npm run tsc --noEmit -w mobile
-npm run tsc --noEmit -w @flow/web
+npx run tsc --noEmit -w backend
+npx run tsc --noEmit -w mobile
+npx run tsc --noEmit -w @flow/web
 
 # Prisma commands
 npm run prisma:generate        # Generate Prisma client
@@ -834,30 +856,33 @@ npm i --save-dev <package> -w <workspace>
 ### Error Handling
 
 **Backend:**
+
 ```typescript
 try {
-  const result = await someOperation();
-  return { success: true, data: result };
+	const result = await someOperation();
+	return { success: true, data: result };
 } catch (error: any) {
-  logger.error('Operation failed', { error: error.message, context });
-  return { success: false, error: OPERATION_ERRORS.INTERNAL_SERVER_ERROR };
+	logger.error('Operation failed', { error: error.message, context });
+	return { success: false, error: OPERATION_ERRORS.INTERNAL_SERVER_ERROR };
 }
 ```
 
 **Mobile:**
+
 ```typescript
 try {
-  const response = await api.get('/endpoint');
-  setData(response);
+	const response = await api.get('/endpoint');
+	setData(response);
 } catch (error) {
-  console.error('Failed to fetch data:', error);
-  Alert.alert('Error', 'Failed to load data');
+	console.error('Failed to fetch data:', error);
+	Alert.alert('Error', 'Failed to load data');
 }
 ```
 
 ### Authentication
 
 Backend uses JWT tokens with phone/OTP verification:
+
 - OTP sent via Twilio (SMS/WhatsApp/Call)
 - JWT token returned on successful verification
 - `authenticateToken` middleware protects routes
@@ -871,6 +896,7 @@ Backend uses JWT tokens with phone/OTP verification:
 ### Environment Variables
 
 Each workspace has its own `.env` file:
+
 - `apps/backend/.env` - Backend configuration
 - `apps/web/.env` - Web configuration
 - Mobile: Uses Expo environment configuration
@@ -882,18 +908,21 @@ Never commit `.env` files to version control!
 ## Performance Considerations
 
 ### Backend
+
 - Use database indexes appropriately
 - Implement pagination for list endpoints
 - Use transactions for multi-step operations
 - Cache expensive operations when possible
 
 ### Mobile
+
 - Lazy load images with `expo-image`
 - Use `React.memo` for expensive components
 - Implement virtualized lists for long lists
 - Optimize re-renders with `useCallback` and `useMemo` (when beneficial)
 
 ### Web
+
 - Use Next.js Image component for optimized images
 - Implement code splitting
 - Lazy load components when appropriate
@@ -904,10 +933,12 @@ Never commit `.env` files to version control!
 ## Node & npm Version Requirements
 
 **Minimum versions:**
+
 - Node.js: >= 20.0.0
 - npm: >= 10.0.0
 
 Check versions:
+
 ```bash
 node --version
 npm --version
