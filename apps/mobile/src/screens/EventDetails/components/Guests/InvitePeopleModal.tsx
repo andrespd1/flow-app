@@ -3,9 +3,10 @@ import Search from '@src/components/Search';
 import BottomSheet from '@src/components/BottomSheet';
 import { useTheme } from '@src/theme';
 import { useState, useEffect, useCallback } from 'react';
-import { FlatList, View, Alert, Image } from 'react-native';
+import { FlatList, View, Alert, Image, Dimensions } from 'react-native';
 import * as Contacts from 'expo-contacts';
 import InviteGuestItem from './InviteGuestItem';
+import { usersService } from '@src/services';
 
 interface SelectedGuest {
 	id: string;
@@ -37,6 +38,7 @@ const InvitePeopleModal = ({ visible, onClose, onInvite }: InvitePeopleModalProp
 	);
 	const [deviceContacts, setDeviceContacts] = useState<Contacts.Contact[]>([]);
 	const contactsPermissionGranted = contactsPermission !== 'granted';
+	const height = Dimensions.get('window').height;
 
 	// Check contact permission on mount
 	useEffect(() => {
@@ -109,20 +111,36 @@ const InvitePeopleModal = ({ visible, onClose, onInvite }: InvitePeopleModalProp
 	);
 
 	const searchFlowUsers = async (query: string, signal: AbortSignal): Promise<SearchResult[]> => {
-		// TODO: Replace with actual API call
-		// For now, return empty array
-		// Example:
-		// const response = await fetch(`/api/users/search?q=${query}`, { signal });
-		// const data = await response.json();
-		// return data.users.map(user => ({ ...user, source: 'api' }));
+		try {
+			// Exclude already selected Flow users (not contacts)
+			const excludeUserIds = selectedGuests
+				.filter((guest) => !guest.id.startsWith('contact-'))
+				.map((guest) => guest.id);
 
-		return new Promise((resolve) => {
-			setTimeout(() => {
-				if (!signal.aborted) {
-					resolve([]);
-				}
-			}, 300);
-		});
+			const response = await usersService.searchUsers(query, {
+				signal,
+				excludeUserIds,
+			});
+
+			if (!response.success || !response.users) {
+				return [];
+			}
+
+			return response.users.map(
+				(user: { id: string; name: string; username: string; profilePhotoUrl: string | null }) => ({
+					id: user.id,
+					name: user.name,
+					username: user.username,
+					profilePhotoUrl: user.profilePhotoUrl,
+					source: 'api' as const,
+				}),
+			);
+		} catch (error: any) {
+			if (error.name !== 'AbortError') {
+				console.error('Error searching Flow users:', error);
+			}
+			return [];
+		}
 	};
 
 	const handleSearch = async (
@@ -226,7 +244,7 @@ const InvitePeopleModal = ({ visible, onClose, onInvite }: InvitePeopleModalProp
 			minHeight={0.6}
 			maxHeight={0.9}
 		>
-			<Stack gap="lg">
+			<Stack gap="lg" style={{ minHeight: height * 0.5 }}>
 				{/* Search Component */}
 				<View style={{ marginBottom: contactsPermissionGranted ? 0 : 24 }}>
 					<Search
