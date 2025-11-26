@@ -121,6 +121,84 @@ router.put('/profile', authenticateToken, uploadProfilePhoto, handleUploadError,
 
 /**
  * @swagger
+ * /api/users/search:
+ *   get:
+ *     summary: Search users by username
+ *     description: Search for users by username (case-insensitive partial match). Returns up to N results (default 3, max 50). Automatically excludes the authenticated user from results.
+ *     tags: [Users]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: q
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Search query for username
+ *         example: "john"
+ *       - in: query
+ *         name: limit
+ *         required: false
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 50
+ *           default: 3
+ *         description: Maximum number of results to return (default 3, max 50)
+ *         example: 5
+ *       - in: query
+ *         name: excludeUserIds
+ *         required: false
+ *         schema:
+ *           type: string
+ *         description: Comma-separated list of user IDs to exclude from results (current user is always excluded)
+ *         example: "usr_123,usr_456"
+ *     responses:
+ *       200:
+ *         description: Search completed successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 users:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       id:
+ *                         type: string
+ *                         example: "usr_123456"
+ *                       name:
+ *                         type: string
+ *                         example: "John Doe"
+ *                       username:
+ *                         type: string
+ *                         example: "johndoe"
+ *                       profilePhotoUrl:
+ *                         type: string
+ *                         nullable: true
+ *                         example: "https://example.com/photo.jpg"
+ *       400:
+ *         description: Missing or invalid query parameter
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       401:
+ *         description: Authentication required
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+router.get('/search', authenticateToken, UsersController.searchUsers);
+
+/**
+ * @swagger
  * /api/users/account:
  *   delete:
  *     summary: Delete user account (soft delete)

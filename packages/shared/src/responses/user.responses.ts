@@ -24,3 +24,12 @@ export interface UpdateProfileResponse extends BaseResponse {
 export interface DeleteAccountResponse extends BaseResponse {
 	message?: string;
 }
+
+export interface SearchUsersResponse extends BaseResponse {
+	users?: Array<{
+		id: string;
+		name: string;
+		username: string;
+		profilePhotoUrl: string | null;
+	}>;
+}

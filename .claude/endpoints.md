@@ -19,6 +19,7 @@ Quick reference guide for all available API endpoints in the Flow backend.
 ## Users ([apps/backend/src/routes/usersRoute.ts](../apps/backend/src/routes/usersRoute.ts))
 
 - **Get Current User** - `GET /api/users/me` - Get authenticated user information (requires auth)
+- **Search Users** - `GET /api/users/search?q=query` - Search users by username (requires auth)
 - **Update Profile** - `PUT /api/users/profile` - Update user profile (name, photo, language, timezone) (requires auth)
 - **Delete Account** - `DELETE /api/users/account` - Soft delete user account (requires auth)
 

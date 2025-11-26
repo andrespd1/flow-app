@@ -6,6 +6,7 @@ import type {
 	GetCurrentUserResponse,
 	SimpleResponse,
 	UpdateProfileResponse,
+	SearchUsersResponse,
 } from '@flow/shared/responses';
 import {
 	USER_ERRORS,
@@ -207,6 +208,63 @@ export class UsersService {
 				error: error.message,
 				userId,
 			});
+			return {
+				success: false,
+				error: OPERATION_ERRORS.INTERNAL_SERVER_ERROR,
+			};
+		}
+	}
+
+	async searchUsers(query: string, limit: number = 3, excludeUserIds?: string[]): Promise<SearchUsersResponse> {
+		try {
+			if (!query.trim()) {
+				return {
+					success: true,
+					users: [],
+				};
+			}
+
+			const users = await prisma.user.findMany({
+				where: {
+					username: {
+						contains: query.trim().toLowerCase(),
+						mode: 'insensitive',
+					},
+					deletedAtUtc: null,
+					...(excludeUserIds && excludeUserIds.length > 0 && {
+						id: {
+							notIn: excludeUserIds,
+						},
+					}),
+				},
+				select: {
+					id: true,
+					name: true,
+					username: true,
+					profilePhotoUrl: true,
+				},
+				take: limit,
+				orderBy: {
+					username: 'asc',
+				},
+			});
+
+			logger.info('User search completed', {
+				query: query.trim(),
+				resultsCount: users.length,
+				excludedCount: excludeUserIds?.length || 0,
+			});
+
+			return {
+				success: true,
+				users,
+			};
+		} catch (error: any) {
+			logger.error('Error searching users', {
+				error: error.message,
+				query,
+			});
+
 			return {
 				success: false,
 				error: OPERATION_ERRORS.INTERNAL_SERVER_ERROR,
