@@ -8,7 +8,13 @@ import type {
 	ResendInvitationResponse,
 	RevokeInvitationResponse,
 } from '@flow/shared/responses';
-import { calculatePagination, getUtcNow, validatePhoneNumber, convertToUtc, generateDefaultUsername } from '@utilities';
+import {
+	calculatePagination,
+	getUtcNow,
+	validatePhoneNumber,
+	convertToUtc,
+	generateDefaultUsername,
+} from '@utilities';
 import { INVITATION_ERRORS, OPERATION_ERRORS, USER_ERRORS } from '@constants/messages';
 import { SendInvitationsRequest } from '@flow/shared/requests';
 import { sendSMS } from '@src/config/twilio-verifier';
@@ -306,8 +312,10 @@ export class InvitationsService {
 					let userCreated = false;
 					let isRegisteredUser = false;
 
-					// Create user if doesn't exist
-					if (!user) {
+					if (user) {
+						isRegisteredUser = !!(user.name.trim() || user._count.pushTokens > 0 || user.profilePhotoUrl);
+					} else {
+						// Create user if doesn't exist
 						user = await prisma.user.create({
 							data: {
 								phoneNumber,
@@ -327,12 +335,9 @@ export class InvitationsService {
 						});
 						userCreated = true;
 						logger.info('Created user for phone number invitation', {
-							phoneNumber: phoneNumber.replace(/\d(?=\d{4})/g, '*'),
+							phoneNumber: phoneNumber.replaceAll(/\d(?=\d{4})/g, '*'),
 							userId: user.id,
 						});
-					} else {
-						// Check if user is registered (has name or profile photo or push tokens)
-						isRegisteredUser = !!(user.name.trim() || user._count.pushTokens > 0 || user.profilePhotoUrl);
 					}
 
 					// Check if invitation already exists
@@ -343,7 +348,7 @@ export class InvitationsService {
 						},
 					});
 
-					if (existingInvitation) {
+					if (existingInvitation && !existingInvitation?.revokedAtUtc) {
 						results.phoneNumbers.failed++;
 						results.phoneNumbers.details.push({
 							phoneNumber,
@@ -355,12 +360,20 @@ export class InvitationsService {
 					}
 
 					// Create invitation
-					await prisma.invitation.create({
-						data: {
+					await prisma.invitation.upsert({
+						where: {
+							eventId_invitedUserId: { eventId, invitedUserId: user.id },
+						},
+						create: {
 							eventId,
 							invitedUserId: user.id,
 							inviterUserId: inviter.userId,
 							lastAttemptSentAtUtc: getUtcNow(),
+						},
+						update: {
+							revokedAtUtc: null,
+							lastAttemptSentAtUtc: getUtcNow(),
+							inviterUserId: inviter.userId,
 						},
 					});
 
@@ -394,11 +407,21 @@ export class InvitationsService {
 
 						logger.info('Invitation sent to registered user via notification', {
 							eventId,
-							phoneNumber: phoneNumber.replace(/\d(?=\d{4})/g, '*'),
+							phoneNumber: phoneNumber.replaceAll(/\d(?=\d{4})/g, '*'),
 							userId: user.id,
 							userCreated,
 						});
 					} else {
+						if (process.env.CURRENT_ENV !== 'production') {
+							results.phoneNumbers.successful++;
+							results.phoneNumbers.details.push({
+								phoneNumber,
+								success: true,
+								userCreated,
+								isRegisteredUser: false,
+							});
+							continue;
+						}
 						// For unregistered users, send SMS
 						const locationName = event.locationPlace?.displayName ?? '';
 						const smsMessage = `🎉 You're invited to "${
@@ -435,7 +458,7 @@ export class InvitationsService {
 
 						logger.info('Invitation sent via SMS', {
 							eventId,
-							phoneNumber: phoneNumber.replace(/\d(?=\d{4})/g, '*'),
+							phoneNumber: phoneNumber.replaceAll(/\d(?=\d{4})/g, '*'),
 							userId: user.id,
 							userCreated,
 						});
@@ -943,7 +966,7 @@ export class InvitationsService {
 				if (!smsResult.success) {
 					logger.error('Failed to send resend SMS', {
 						invitationId,
-						phoneNumber: user.phoneNumber.replace(/\d(?=\d{4})/g, '*'),
+						phoneNumber: user.phoneNumber.replaceAll(/\d(?=\d{4})/g, '*'),
 						error: smsResult.error,
 					});
 					return {
@@ -954,7 +977,7 @@ export class InvitationsService {
 
 				logger.info('Invitation resent via SMS', {
 					invitationId,
-					phoneNumber: user.phoneNumber.replace(/\d(?=\d{4})/g, '*'),
+					phoneNumber: user.phoneNumber.replaceAll(/\d(?=\d{4})/g, '*'),
 					eventId: event.id,
 					attempts: updatedInvitation.attempts,
 				});
