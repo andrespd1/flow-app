@@ -263,8 +263,12 @@ export class EventsService {
 									id: true,
 									name: true,
 									profilePhotoUrl: true,
+									phoneNumber: true,
 								},
 							},
+						},
+						where: {
+							revokedAtUtc: null,
 						},
 					},
 					photoPrompts: {
@@ -374,6 +378,7 @@ export class EventsService {
 						profilePhotoUrl: invitation.invitedUser.profilePhotoUrl,
 						invitationStatus: invitation.status as InvitationStatus,
 						invitationId: invitation.id,
+						phoneNumber: invitation.invitedUser.phoneNumber,
 					})),
 				},
 			};

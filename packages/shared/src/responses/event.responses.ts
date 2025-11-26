@@ -55,7 +55,7 @@ export interface GetEventDetailsResponse extends BaseResponse {
 	guests?: {
 		totalCount: number;
 		users: Array<
-			Pick<User, 'id' | 'name' | 'profilePhotoUrl'> & {
+			Pick<User, 'id' | 'name' | 'profilePhotoUrl' | 'phoneNumber'> & {
 				invitationStatus: InvitationStatus;
 				invitationId: string;
 			}
