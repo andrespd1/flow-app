@@ -11,14 +11,20 @@ import { usersService } from '@src/services';
 interface SelectedGuest {
 	id: string;
 	name: string;
-	phoneNumber: string;
+	username?: string;
+	phoneNumber?: string;
+	phoneDigits?: string;
+	countryCode?: string;
 	profilePhotoUrl: string | null;
+	isFromContacts: boolean;
 }
 
 interface SearchResult {
 	id: string;
 	name: string;
 	phoneNumber?: string;
+	phoneDigits?: string;
+	countryCode?: string;
 	username?: string;
 	profilePhotoUrl: string | null;
 	source: 'contact' | 'api';
@@ -28,9 +34,10 @@ interface InvitePeopleModalProps {
 	visible: boolean;
 	onClose: () => void;
 	onInvite: (selectedGuests: SelectedGuest[]) => void;
+	loading?: boolean;
 }
 
-const InvitePeopleModal = ({ visible, onClose, onInvite }: InvitePeopleModalProps) => {
+const InvitePeopleModal = ({ visible, onClose, onInvite, loading = false }: InvitePeopleModalProps) => {
 	const { theme } = useTheme();
 	const [selectedGuests, setSelectedGuests] = useState<SelectedGuest[]>([]);
 	const [contactsPermission, setContactsPermission] = useState<'granted' | 'denied' | 'undetermined'>(
@@ -93,16 +100,18 @@ const InvitePeopleModal = ({ visible, onClose, onInvite }: InvitePeopleModalProp
 			return deviceContacts
 				.filter((contact) => {
 					const nameMatch = contact.name?.toLowerCase().includes(lowerQuery);
-					const phoneMatch = contact.phoneNumbers?.some((phone) =>
+					const phoneMatch = contact.phoneNumbers?.some((phone: Contacts.PhoneNumber) =>
 						phone.number?.toLowerCase().includes(lowerQuery),
 					);
 					return nameMatch || phoneMatch;
 				})
-				.slice(0, 10) // Limit to first 10 matches
+				.slice(0, 10)
 				.map((contact, index) => ({
 					id: `contact-${index}-${contact.name}`,
 					name: contact.name || 'Unknown',
 					phoneNumber: contact.phoneNumbers?.[0]?.number || '',
+					phoneDigits: contact.phoneNumbers?.[0]?.digits,
+					countryCode: contact.phoneNumbers?.[0]?.countryCode,
 					profilePhotoUrl: contact.image?.uri || null,
 					source: 'contact' as const,
 				}));
@@ -175,11 +184,20 @@ const InvitePeopleModal = ({ visible, onClose, onInvite }: InvitePeopleModalProp
 			return;
 		}
 
+		const isFromContacts = result.source === 'contact';
+
 		const newGuest: SelectedGuest = {
 			id: result.id,
 			name: result.name,
-			phoneNumber: result.phoneNumber || result.username || '',
 			profilePhotoUrl: result.profilePhotoUrl,
+			isFromContacts,
+			...(isFromContacts
+				? {
+						phoneNumber: result.phoneNumber,
+						phoneDigits: result.phoneDigits,
+						countryCode: result.countryCode,
+					}
+				: { username: result?.username }),
 		};
 
 		setSelectedGuests((prev) => [...prev, newGuest]);
@@ -228,7 +246,7 @@ const InvitePeopleModal = ({ visible, onClose, onInvite }: InvitePeopleModalProp
 					</Stack>
 
 					<Text size="sm" style={{ color: theme.colors.textSecondary }}>
-						{result.phoneNumber || result.username || 'No phone number'}
+						{result.phoneNumber || `@${result.username}` || 'No details'}
 					</Text>
 				</Stack>
 			</Stack>
@@ -304,7 +322,7 @@ const InvitePeopleModal = ({ visible, onClose, onInvite }: InvitePeopleModalProp
 								id={item.id}
 								name={item.name}
 								profilePhotoUrl={item.profilePhotoUrl}
-								phoneNumber={item.phoneNumber}
+								details={item.isFromContacts ? item.phoneNumber : `@${item.username}`}
 								onRemove={handleRemoveGuest}
 							/>
 						)}
@@ -320,7 +338,12 @@ const InvitePeopleModal = ({ visible, onClose, onInvite }: InvitePeopleModalProp
 				{/* Invite Button */}
 				<Stack align="center">
 					{selectedGuests.length > 0 && (
-						<Button variant="primary" onPress={handleInvite} icon={{ name: 'send', library: 'feather' }}>
+						<Button
+							variant="primary"
+							onPress={handleInvite}
+							loading={loading}
+							icon={{ name: 'send', library: 'feather' }}
+						>
 							Invite {selectedGuests.length} {selectedGuests.length === 1 ? 'Person' : 'People'}
 						</Button>
 					)}

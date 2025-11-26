@@ -3,7 +3,7 @@ import { User } from '@flow/shared/entities';
 import { FlatList, ListRenderItem } from 'react-native';
 import GuestItem from './GuestItem';
 
-type Guest = Pick<User, 'id' | 'name' | 'profilePhotoUrl'> & {
+type Guest = Pick<User, 'id' | 'name' | 'profilePhotoUrl' | 'phoneNumber'> & {
 	invitationStatus: InvitationStatus;
 };
 
@@ -27,6 +27,7 @@ const GuestList = ({ guests, host, filter, searchQuery, onGuestOptionsPress }: G
 			name: host.name,
 			profilePhotoUrl: host.profilePhotoUrl,
 			invitationStatus: InvitationStatus.ACCEPTED,
+			phoneNumber: '',
 		},
 		...guests,
 	];
@@ -60,9 +61,10 @@ const GuestList = ({ guests, host, filter, searchQuery, onGuestOptionsPress }: G
 
 	const renderItem: ListRenderItem<Guest> = ({ item }) => {
 		const isHost = item.id === host.id;
+		console.log(item);
 		return (
 			<GuestItem
-				name={item.name}
+				name={item.name || item.phoneNumber}
 				profilePhotoUrl={item.profilePhotoUrl}
 				isHost={isHost}
 				invitationStatus={item.invitationStatus}

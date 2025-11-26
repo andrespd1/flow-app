@@ -7,11 +7,11 @@ interface InviteGuestItemProps {
 	id: string;
 	name: string;
 	profilePhotoUrl: string | null;
-	phoneNumber?: string;
+	details?: string;
 	onRemove: (id: string) => void;
 }
 
-const InviteGuestItem = ({ id, name, profilePhotoUrl, phoneNumber, onRemove }: InviteGuestItemProps) => {
+const InviteGuestItem = ({ id, name, profilePhotoUrl, details, onRemove }: InviteGuestItemProps) => {
 	const { theme } = useTheme();
 
 	return (
@@ -27,9 +27,9 @@ const InviteGuestItem = ({ id, name, profilePhotoUrl, phoneNumber, onRemove }: I
 				<Text weight="semibold" size="xl" numberOfLines={1}>
 					{name}
 				</Text>
-				{phoneNumber && (
+				{details && (
 					<Text size="base" style={{ color: theme.colors.textSecondary }}>
-						{phoneNumber}
+						{details}
 					</Text>
 				)}
 			</Stack>
