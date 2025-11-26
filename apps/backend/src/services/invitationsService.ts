@@ -113,8 +113,7 @@ export class InvitationsService {
 			}
 
 			// Business Rule: Cannot send invitations to past events
-			const eventStartUtc = convertToUtc(DateTime.fromJSDate(event.startDateUtc), event.timezone);
-			if (eventStartUtc < getUtcNow()) {
+			if (event.startDateUtc < getUtcNow()) {
 				logger.debug('Invitation attempt to past event', {
 					eventId,
 					startDateUtc: event.startDateUtc,

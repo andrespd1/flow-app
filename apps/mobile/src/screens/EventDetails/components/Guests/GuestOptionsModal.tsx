@@ -3,8 +3,8 @@ import BottomSheet from '@src/components/BottomSheet';
 import { InvitationStatus } from '@flow/shared/enums';
 import { useState } from 'react';
 import { useEventDetails } from '../../EventDetailsContext';
-import { resendInvitation, revokeInvitation } from '@src/services/invitationsApi';
 import GuestItem from './GuestItem';
+import { invitationsService } from '@src/services';
 
 interface Guest {
 	id: string;
@@ -38,7 +38,7 @@ const GuestOptionsModal = ({ visible, onClose, guest }: GuestOptionsModalProps) 
 
 				setIsLoading(true);
 				try {
-					const response = await resendInvitation(guest.invitationId);
+					const response = await invitationsService.resendInvitation(guest.invitationId);
 
 					if (response.success) {
 						console.log('Invitation resent successfully');
@@ -64,7 +64,7 @@ const GuestOptionsModal = ({ visible, onClose, guest }: GuestOptionsModalProps) 
 
 				setIsLoading(true);
 				try {
-					const response = await revokeInvitation(guest.invitationId);
+					const response = await invitationsService.revokeInvitation(guest.invitationId);
 
 					if (response.success) {
 						console.log('Invitation revoked successfully');
