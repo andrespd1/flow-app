@@ -1,5 +1,5 @@
 import { defineMessages, useIntl } from 'react-intl';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useLocales, getCalendars } from 'expo-localization';
 import { StackNavigationProp } from '@react-navigation/stack';
 import OnboardingTemplate from '../Templates/Onboarding/OnboardingTemplate';
@@ -7,10 +7,11 @@ import basicInfoMessages from './completeProfileMessages';
 import Input from '@src/components/Input';
 import UploadProfilePicture from '@src/components/UploadProfilePicture';
 import { authService } from '@src/services';
-import { validateName } from '@src/utils';
+import { validateName, validateUsername } from '@src/utils';
 import { AuthStackParamList } from '@src/navigation/types';
 import { useNotification } from '@src/hooks/useNotification';
 import { useNavigation } from '@react-navigation/native';
+import { Stack } from '@src/components';
 // Messages
 const SCOPE = 'flow.components.Input';
 const messages = defineMessages({
@@ -34,11 +35,16 @@ const CompleteProfileScreen = () => {
 
 	// State management
 	const [name, setName] = useState('');
+	const [username, setUsername] = useState('');
 	const [profilePhotoUri, setProfilePhotoUri] = useState<string | null>(null);
 	const [language, setLanguage] = useState<string>('');
 	const [timezone, setTimezone] = useState<string>('');
 	const [isLoading, setIsLoading] = useState(false);
 	const [nameError, setNameError] = useState<string>('');
+	const [usernameError, setUsernameError] = useState<string>('');
+	const [isCheckingUsername, setIsCheckingUsername] = useState(false);
+	const usernameCheckTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+	const abortControllerRef = useRef<AbortController | null>(null);
 
 	// Get device language and timezone
 	useEffect(() => {
@@ -75,10 +81,77 @@ const CompleteProfileScreen = () => {
 		[nameError],
 	);
 
+	// Handler for username input changes with debounced API check
+	const handleUsernameChange = useCallback((text: string) => {
+		const lowercaseText = text.toLowerCase();
+		setUsername(lowercaseText);
+		setUsernameError('');
+
+		// Cancel previous request
+		if (abortControllerRef.current) {
+			abortControllerRef.current.abort();
+		}
+
+		// Clear existing timeout
+		if (usernameCheckTimeoutRef.current) {
+			clearTimeout(usernameCheckTimeoutRef.current);
+		}
+
+		if (!lowercaseText.trim()) {
+			setIsCheckingUsername(false);
+			return;
+		}
+
+		// Client-side validation first
+		const validation = validateUsername(lowercaseText);
+		if (!validation.isValid) {
+			setUsernameError(validation.error || 'Invalid username');
+			setIsCheckingUsername(false);
+			return;
+		}
+
+		// Debounce API call - wait 500ms after user stops typing
+		setIsCheckingUsername(true);
+		usernameCheckTimeoutRef.current = setTimeout(async () => {
+			try {
+				abortControllerRef.current = new AbortController();
+
+				const result = await authService.checkUsernameAvailability(
+					lowercaseText.trim(),
+					abortControllerRef.current.signal,
+				);
+
+				if (result.success && result.available === false) {
+					setUsernameError('This username is already taken');
+				} else if (!result.success && result.error) {
+					setUsernameError(result.error);
+				}
+			} catch (error: any) {
+				if (error.name !== 'AbortError') {
+					console.error('Username check failed:', error);
+				}
+			} finally {
+				setIsCheckingUsername(false);
+			}
+		}, 500);
+	}, []);
+
+	useEffect(() => {
+		return () => {
+			if (usernameCheckTimeoutRef.current) {
+				clearTimeout(usernameCheckTimeoutRef.current);
+			}
+			if (abortControllerRef.current) {
+				abortControllerRef.current.abort();
+			}
+		};
+	}, []);
+
 	// Primary action handler - complete profile
 	const handleCompleteProfile = useCallback(async () => {
 		// Clear previous errors
 		setNameError('');
+		setUsernameError('');
 
 		// Validate name
 		const nameValidation = validateName(name);
@@ -87,11 +160,19 @@ const CompleteProfileScreen = () => {
 			return;
 		}
 
+		// Validate username
+		const usernameValidation = validateUsername(username);
+		if (!usernameValidation.isValid) {
+			setUsernameError(usernameValidation.error || 'Invalid username');
+			return;
+		}
+
 		setIsLoading(true);
 
 		try {
 			const result = await authService.completeProfile(
 				name.trim(),
+				username.trim(),
 				language,
 				timezone,
 				profilePhotoUri || undefined,
@@ -109,10 +190,15 @@ const CompleteProfileScreen = () => {
 		} finally {
 			setIsLoading(false);
 		}
-	}, [name, language, timezone, profilePhotoUri]);
+	}, [name, username, language, timezone, profilePhotoUri, showSnackbar, navigation]);
 
 	// Check if form is valid
-	const isFormValid = name.trim().length > 0 && !nameError;
+	const isFormValid =
+		name.trim().length > 0 &&
+		username.trim().length > 0 &&
+		!nameError &&
+		!usernameError &&
+		!isCheckingUsername;
 
 	const primaryAction = {
 		id: 1,
@@ -141,13 +227,23 @@ const CompleteProfileScreen = () => {
 			secondaryActions={secondaryAction}
 		>
 			<UploadProfilePicture onImageSelected={handleImageSelected} />
-			<Input
-				value={name}
-				onChangeText={handleNameChange}
-				label={intl.formatMessage(messages.inputLabel)}
-				placeholder={intl.formatMessage(messages.inputPlaceholder)}
-				error={nameError}
-			/>
+			<Stack gap={'lg'} align="center" justify="center" style={{ width: '100%' }}>
+				<Input
+					value={username}
+					onChangeText={handleUsernameChange}
+					label="Username"
+					leftIcon={{ name: 'at-outline' }}
+					placeholder="Choose your username"
+					error={usernameError}
+				/>
+				<Input
+					value={name}
+					onChangeText={handleNameChange}
+					label={intl.formatMessage(messages.inputLabel)}
+					placeholder={intl.formatMessage(messages.inputPlaceholder)}
+					error={nameError}
+				/>
+			</Stack>
 		</OnboardingTemplate>
 	);
 };

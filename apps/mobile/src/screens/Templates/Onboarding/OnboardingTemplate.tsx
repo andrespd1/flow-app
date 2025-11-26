@@ -71,7 +71,7 @@ const OnboardingTemplate = ({
 					paddingTop: theme.spacing['3xl'],
 				} as ViewStyle,
 				headerStack: {
-					marginBottom: theme.spacing['4xl'],
+					marginBottom: theme.spacing['2xl'],
 					width: '100%',
 				} as ViewStyle,
 				contentArea: {
@@ -165,7 +165,7 @@ const OnboardingTemplate = ({
 		>
 			{renderHeader()}
 
-			<Stack direction="vertical" style={styles.contentArea}>
+			<Stack direction="vertical" style={styles.contentArea} gap={0}>
 				{children}
 			</Stack>
 

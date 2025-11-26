@@ -1,5 +1,5 @@
 import { SendOTPRequestBody, VerifyOTPRequestBody, AcceptTermsRequestBody, OTPChannel } from '@flow/shared';
-import { VerifyOTPResponse, SimpleResponse, CompleteProfileResponse } from '@flow/shared/responses';
+import { VerifyOTPResponse, SimpleResponse, CompleteProfileResponse, CheckUsernameAvailabilityResponse } from '@flow/shared/responses';
 import { apiService } from './api';
 
 class AuthService {
@@ -21,8 +21,27 @@ class AuthService {
 		return apiService.post<VerifyOTPResponse>('/auth/verify-otp', requestBody);
 	}
 
+	async checkUsernameAvailability(username: string, signal?: AbortSignal): Promise<CheckUsernameAvailabilityResponse> {
+		try {
+			return apiService.get<CheckUsernameAvailabilityResponse>(
+				`/auth/check-username/${encodeURIComponent(username)}`,
+				{ config: { signal } }
+			);
+		} catch (error: any) {
+			// Don't log AbortError
+			if (error.name !== 'AbortError') {
+				console.error('Check username availability error:', error);
+			}
+			return {
+				success: false,
+				error: 'Network error. Please try again.',
+			};
+		}
+	}
+
 	async completeProfile(
 		name: string,
+		username: string,
 		language: string,
 		timezone: string,
 		profilePhotoUri?: string
@@ -31,6 +50,7 @@ class AuthService {
 			// Create FormData for multipart upload
 			const formData = new FormData();
 			formData.append('name', name);
+			formData.append('username', username);
 			formData.append('language', language);
 			formData.append('timezone', timezone);
 
