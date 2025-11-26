@@ -8,7 +8,6 @@ import {
 	StyleSheet,
 	PanResponder,
 	ScrollView,
-	Platform,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@src/theme';
