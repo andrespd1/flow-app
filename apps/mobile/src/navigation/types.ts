@@ -40,7 +40,7 @@ export type AuthStackParamList = {
 // Feed Stack Navigator (nested inside FeedTab)
 export type FeedStackParamList = {
 	FeedRoot: undefined;
-	EventDetails: { eventId: string };
+	EventDetails: { eventId: string; openInviteModal?: boolean };
 };
 
 // Create Stack Navigator (nested inside CreateTab)

@@ -30,7 +30,7 @@ const EventDetailsScreen = () => {
 
 	const route = useRoute<ScreenRouteProp>();
 	const navigation = useNavigation<ScreenNavigationProp>();
-	const { eventId } = route.params;
+	const { eventId, openInviteModal: shouldOpenInviteModal } = route.params;
 
 	const TABS_OPTIONS: SegmentedControlItem[] = useMemo(
 		() => [
@@ -105,6 +105,13 @@ const EventDetailsScreen = () => {
 	useEffect(() => {
 		fetchEventDetails();
 	}, [fetchEventDetails]);
+
+	useEffect(() => {
+		if (shouldOpenInviteModal && !isLoading && eventDetails) {
+			setSelectedTab('guests');
+			setOpenInviteModal(true);
+		}
+	}, [shouldOpenInviteModal, isLoading, eventDetails]);
 
 	useFocusEffect(
 		useCallback(() => {

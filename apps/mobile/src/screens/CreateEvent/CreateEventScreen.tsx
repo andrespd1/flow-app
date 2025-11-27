@@ -179,6 +179,23 @@ const CreateEventScreen = () => {
 		setUnsavedChanges(false);
 	}, [form]);
 
+	const navigateToEventDetails = useCallback(
+		(openInviteModal: boolean) => {
+			if (eventCreated?.id) {
+				navigation.dispatch(
+					CommonActions.navigate({
+						name: 'FeedTab',
+						params: {
+							screen: 'EventDetails',
+							params: { eventId: eventCreated.id, openInviteModal },
+						},
+					}),
+				);
+			}
+		},
+		[navigation, eventCreated?.id],
+	);
+
 	// Effects
 	useEffect(() => {
 		setUnsavedChanges(form.formState.isDirty);
@@ -287,21 +304,17 @@ const CreateEventScreen = () => {
 				isCreatingEvent={isCreatingEvent}
 				currentStep={currentStep}
 				previousStep={previousStep}
-				onPrimaryAction={isEventCreated ? () => {} : handleCreateForm}
+				onPrimaryAction={
+					isEventCreated
+						? () => {
+								navigateToEventDetails(true);
+							}
+						: handleCreateForm
+				}
 				onSecondaryAction={
 					isEventCreated
 						? () => {
-								if (eventCreated?.id) {
-									navigation.dispatch(
-										CommonActions.navigate({
-											name: 'FeedTab',
-											params: {
-												screen: 'EventDetails',
-												params: { eventId: eventCreated.id },
-											},
-										}),
-									);
-								}
+								navigateToEventDetails(false);
 							}
 						: () => handleStepBack(previousStep)
 				}
