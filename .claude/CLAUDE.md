@@ -836,9 +836,9 @@ npm run build:web
 npm run build:shared
 
 # Type check a workspace
-npx run tsc --noEmit -w backend
-npx run tsc --noEmit -w mobile
-npx run tsc --noEmit -w @flow/web
+npm run type-check -w backend
+npm run type-check -w mobile
+npm run type-check -w @flow/web
 
 # Prisma commands
 npm run prisma:generate        # Generate Prisma client
