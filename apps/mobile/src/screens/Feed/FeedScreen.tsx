@@ -166,7 +166,7 @@ const FeedScreen = () => {
 				data={events}
 				renderItem={(item) => <FeedItem data={item} />}
 				showsVerticalScrollIndicator={false}
-				contentContainerStyle={{ flex: events?.length ? undefined : 1 }}
+				contentContainerStyle={{ flexGrow: 1 }}
 				refreshing={refreshing}
 				onRefresh={handleRefresh}
 				onEndReached={loadMoreEvents}
