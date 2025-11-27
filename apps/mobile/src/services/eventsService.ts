@@ -3,6 +3,7 @@ import {
 	ClassifyEventResponse,
 	EventResponse,
 	GetEventDetailsResponse,
+	GetPastEventsResponse,
 } from '@flow/shared/responses';
 import { ClassifyEventRequestBody, CreateEventRequestBody } from '@flow/shared/requests';
 import { apiService } from './api';
@@ -18,6 +19,20 @@ class EventsService {
 		}
 
 		return apiService.get<GetUpcomingEventsResponse>(`/events/upcoming?${queryParams}`, {
+			requireAuth: true,
+		});
+	}
+
+	async getPastEvents(cursor?: string, pageSize: number = 10): Promise<GetPastEventsResponse> {
+		const queryParams = new URLSearchParams({
+			pageSize: pageSize.toString(),
+		});
+
+		if (cursor) {
+			queryParams.set('cursor', cursor);
+		}
+
+		return apiService.get<GetPastEventsResponse>(`/events/past?${queryParams}`, {
 			requireAuth: true,
 		});
 	}

@@ -4,55 +4,102 @@ import UpcomingEventsCarousel from '@src/components/UpcomingEventsCarousel';
 import SkeletonFeedItem from '@src/skeletons/SkeletonFeedItem';
 import { useTheme } from '@src/theme';
 import { useNotificationState } from '@src/contexts/NotificationStateContext';
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import { FlatList } from 'react-native';
+import type { PastFeedEvent } from '@flow/shared/entities';
+import { eventsService } from '@src/services/eventsService';
+import { useIntl } from 'react-intl';
+import { useNavigation } from '@react-navigation/native';
+import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
+import { MainTabParamList } from '@src/navigation/types';
+import messages from './feedScreenMessages';
 
-const mockedEvents = [
-	{
-		id: 'cuuid',
-		title: "Beerpong at Miguel's",
-		user: {
-			name: 'Ana Gutierrez',
-			profilePictureUrl:
-				'https://storage.googleapis.com/flow-users-profile-pictures/profiles/cmekq8glu000bv1tg9oyigprv/profile.jpg_1755739958492_thumbnail.jpg',
-		},
-		locationPlace: {
-			displayName: 'Chapinero, Bogotá D.C.',
-		},
-		pictures: [
-			{
-				front: 'https://storage.googleapis.com/flow-users-profile-pictures/assets/front.jpeg',
-				rear: 'https://storage.googleapis.com/flow-users-profile-pictures/assets/rear.jpg',
-			},
-			{
-				front: 'https://storage.googleapis.com/flow-users-profile-pictures/assets/front.jpeg',
-				rear: 'https://storage.googleapis.com/flow-users-profile-pictures/assets/rear.jpg',
-			},
-			{
-				front: 'https://storage.googleapis.com/flow-users-profile-pictures/assets/front.jpeg',
-				rear: 'https://storage.googleapis.com/flow-users-profile-pictures/assets/rear.jpg',
-			},
-			{
-				front: 'https://storage.googleapis.com/flow-users-profile-pictures/assets/front.jpeg',
-				rear: 'https://storage.googleapis.com/flow-users-profile-pictures/assets/rear.jpg',
-			},
-		],
-		finalizedAtUtc: '2025-05-10 00:00:00',
-		participantsCount: 9,
+const transformPastEventToFeedItem = (event: PastFeedEvent) => ({
+	id: event.id,
+	title: event.title,
+	finalizedAtUtc: event.finalizedAtUtc,
+	locationPlace: event.locationPlace,
+	participantsCount: event.participantsCount,
+	user: {
+		name: event.users[0]?.name || 'Unknown',
+		profilePictureUrl: event.users[0]?.profilePhotoUrl || '',
 	},
-];
+	pictures: event.pictures.map((photo) => ({
+		front: photo.frontImageUrl || '',
+		rear: photo.backImageUrl || '',
+	})),
+});
 
 const FeedScreen = () => {
 	const { theme } = useTheme();
 	const { refreshUnreadCount } = useNotificationState();
-	const [data, setData] = useState(mockedEvents);
+	const intl = useIntl();
+	const navigation = useNavigation<BottomTabNavigationProp<MainTabParamList>>();
+	const [events, setEvents] = useState<any[]>([]);
 	const [isLoading, setIsLoading] = useState(true);
+	const [loadingMore, setLoadingMore] = useState(false);
 	const [refreshing, setRefreshing] = useState(false);
+	const [nextCursor, setNextCursor] = useState<string | undefined>();
+	const [error, setError] = useState<string | null>(null);
 	const carouselRefreshRef = useRef<(() => Promise<void>) | null>(null);
+
+	const fetchPastEvents = useCallback(async () => {
+		try {
+			setIsLoading(true);
+			setError(null);
+
+			const response = await eventsService.getPastEvents(undefined, 10);
+
+			if (response.success && response.events) {
+				const transformedEvents = response.events.map(transformPastEventToFeedItem);
+				setEvents(transformedEvents);
+				setNextCursor(response.pagination?.nextCursor);
+			} else {
+				setError(response.error || 'Failed to load events');
+			}
+		} catch (err) {
+			console.error('Error fetching past events:', err);
+			setError('An error occurred while loading events');
+		} finally {
+			setIsLoading(false);
+		}
+	}, []);
+
+	useEffect(() => {
+		fetchPastEvents();
+	}, [fetchPastEvents]);
+
+	const loadMoreEvents = useCallback(async () => {
+		if (loadingMore || !nextCursor) return;
+
+		try {
+			setLoadingMore(true);
+
+			const response = await eventsService.getPastEvents(nextCursor, 10);
+
+			if (response.success && response.events) {
+				const transformedEvents = response.events.map(transformPastEventToFeedItem);
+				setEvents((prevEvents) => [...prevEvents, ...transformedEvents]);
+				setNextCursor(response.pagination?.nextCursor);
+			}
+		} catch (err) {
+			console.error('Error loading more events:', err);
+		} finally {
+			setLoadingMore(false);
+		}
+	}, [loadingMore, nextCursor]);
 
 	const handleRefresh = useCallback(async () => {
 		setRefreshing(true);
 		try {
+			const response = await eventsService.getPastEvents(undefined, 10);
+
+			if (response.success && response.events) {
+				const transformedEvents = response.events.map(transformPastEventToFeedItem);
+				setEvents(transformedEvents);
+				setNextCursor(response.pagination?.nextCursor);
+			}
+
 			if (carouselRefreshRef.current) {
 				await carouselRefreshRef.current();
 			}
@@ -69,35 +116,62 @@ const FeedScreen = () => {
 		carouselRefreshRef.current = refreshFn;
 	}, []);
 
-	// Enhanced empty feed state
+	const handleCreateEvent = useCallback(() => {
+		navigation.navigate('CreateTab', { screen: 'CreateRoot' });
+	}, [navigation]);
+
+	const renderErrorState = () => (
+		<Stack align="center" justify="center" gap="xl" flex spacing={{ padding: 'xl' }}>
+			<Icon name="alert-circle-outline" library="ionicons" size="4xl" color={theme.colors.error} />
+			<Stack align="center" gap="sm">
+				<Text size="xl" weight="semibold" align="center" style={{ color: theme.colors.textOnBackground }}>
+					{intl.formatMessage(messages.errorStateTitle)}
+				</Text>
+				<Text size="md" align="center" style={{ color: theme.colors.textSecondary }}>
+					{error}
+				</Text>
+			</Stack>
+			<Button onPress={fetchPastEvents}>{intl.formatMessage(messages.errorStateRetry)}</Button>
+		</Stack>
+	);
+
 	const renderEmptyFeedState = () => (
 		<Stack align="center" justify="center" gap="4xl" flex>
 			<Stack align="center" justify="center" gap="lg" spacing={{ paddingHorizontal: 'xl' }}>
 				<Icon name="people-circle-outline" library="ionicons" size="4xl" color={theme.colors.textSecondary} />
 				<Stack align="center" gap="sm">
 					<Text size="2xl" weight="semibold" align="center" style={{ color: theme.colors.textOnBackground }}>
-						Ready to capture your first story?
+						{intl.formatMessage(messages.emptyStateTitle)}
 					</Text>
 					<Text size="lg" align="center" style={{ color: theme.colors.textTertiary }}>
-						Create an event and invite friends to start coordinating amazing group photos.
+						{intl.formatMessage(messages.emptyStateSubtitle)}
 					</Text>
 				</Stack>
 			</Stack>
-			<Button>Create Event</Button>
+			<Button onPress={handleCreateEvent}>{intl.formatMessage(messages.emptyStateButton)}</Button>
 		</Stack>
 	);
+
+	const getListEmptyComponent = () => {
+		if (error) return renderErrorState();
+		if (isLoading) return <SkeletonFeedItem />;
+		return renderEmptyFeedState();
+	};
 
 	return (
 		<Container layout={{ flex: 1 }}>
 			<FlatList
 				ListHeaderComponent={<UpcomingEventsCarousel onRefresh={handleCarouselRefresh} />}
-				ListEmptyComponent={isLoading ? <SkeletonFeedItem /> : renderEmptyFeedState}
-				data={data}
+				ListEmptyComponent={getListEmptyComponent()}
+				data={events}
 				renderItem={(item) => <FeedItem data={item} />}
 				showsVerticalScrollIndicator={false}
-				contentContainerStyle={{ flex: data?.length ? undefined : 1 }}
+				contentContainerStyle={{ flex: events?.length ? undefined : 1 }}
 				refreshing={refreshing}
 				onRefresh={handleRefresh}
+				onEndReached={loadMoreEvents}
+				onEndReachedThreshold={0.5}
+				ListFooterComponent={loadingMore ? <SkeletonFeedItem /> : null}
 			/>
 		</Container>
 	);
