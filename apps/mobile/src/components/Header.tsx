@@ -1,9 +1,11 @@
-import { Pressable, View } from 'react-native';
+import { Pressable, View, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, Stack, Text, SkeletonItem } from './base';
 import { StackHeaderProps } from '@react-navigation/stack';
 import { useTheme } from '@src/theme';
 import type { StackScreenOptions } from '@src/navigation/types';
+import { useNotificationState } from '@src/contexts/NotificationStateContext';
+import { BASE_COLORS } from '@src/theme/colors';
 
 /**
  * Header Component
@@ -11,13 +13,14 @@ import type { StackScreenOptions } from '@src/navigation/types';
  * Custom header for stack navigators that provides:
  * - Title display with loading states
  * - Back button with customizable icon and behavior
- * - Notification bell icon
+ * - Notification bell icon with unread badge
  * - Additional action buttons
  * - Safe area inset handling
  */
 const Header = ({ navigation, options, back }: StackHeaderProps) => {
 	const { theme } = useTheme();
 	const insets = useSafeAreaInsets();
+	const { unreadCount } = useNotificationState();
 
 	// Extract custom options with defaults
 	const {
@@ -79,19 +82,75 @@ const Header = ({ navigation, options, back }: StackHeaderProps) => {
 				</Stack>
 				<Stack direction="horizontal" align="center" gap="xl" justify="end">
 					{showNotifications && (
-						<Pressable onPress={() => {}} hitSlop={8}>
-							<Icon name="notifications-outline" size="lg" color={theme.colors.textTertiary} />
+						<Pressable
+							onPress={() => {
+								navigation.navigate('Notifications' as never);
+							}}
+							hitSlop={8}
+						>
+							<View>
+								<Icon
+									name="notifications-outline"
+									size="lg"
+									color={theme.colors.textOnBackground}
+								/>
+								{unreadCount > 0 && (
+									<View
+										style={[
+											styles.badge,
+											{ backgroundColor: theme.colors.primary },
+										]}
+									>
+										<Text size="sm" weight="bold" style={{ color: theme.colors.textOnPrimary }}>
+											{unreadCount > 99 ? '+99' : unreadCount}
+										</Text>
+									</View>
+								)}
+							</View>
 						</Pressable>
 					)}
-					{actions?.map((action) => (
-						<Pressable key={`key-${action.icon}}`} onPress={action.onPress} hitSlop={8}>
-							<Icon name={action.icon} size="lg" />
-						</Pressable>
-					))}
+					{actions?.map((action, index) => {
+						const iconColor = action.disabled ? BASE_COLORS.neutral400 : theme.colors.textOnBackground;
+						const textColor = action.disabled ? BASE_COLORS.neutral400 : theme.colors.textOnBackground;
+
+						return (
+							<Pressable
+								key={`action-${index}`}
+								onPress={action.onPress}
+								hitSlop={8}
+								disabled={action.disabled}
+							>
+								{action.text ? (
+									<View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+										{action.icon && <Icon name={action.icon} size="md" color={iconColor} />}
+										<Text size="md" weight="medium" style={{ color: textColor }}>
+											{action.text}
+										</Text>
+									</View>
+								) : (
+									action.icon && <Icon name={action.icon} size="lg" color={iconColor} />
+								)}
+							</Pressable>
+						);
+					})}
 				</Stack>
 			</Stack>
 		</View>
 	);
 };
+
+const styles = StyleSheet.create({
+	badge: {
+		position: 'absolute',
+		top: -4,
+		right: -8,
+		minWidth: 18,
+		height: 18,
+		borderRadius: 9,
+		justifyContent: 'center',
+		alignItems: 'center',
+		paddingHorizontal: 4,
+	},
+});
 
 export default Header;

@@ -23,8 +23,10 @@ export interface HeaderOptions {
 	showNotifications?: boolean;
 	/** Additional action buttons on the right side */
 	actions?: Array<{
-		icon: string;
+		icon?: string;
+		text?: string;
 		onPress: () => void;
+		disabled?: boolean;
 	}>;
 }
 
@@ -41,6 +43,7 @@ export type AuthStackParamList = {
 export type FeedStackParamList = {
 	FeedRoot: undefined;
 	EventDetails: { eventId: string; openInviteModal?: boolean };
+	Notifications: undefined;
 };
 
 // Create Stack Navigator (nested inside CreateTab)

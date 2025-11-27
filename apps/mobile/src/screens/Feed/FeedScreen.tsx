@@ -3,6 +3,7 @@ import FeedItem from '@src/components/FeedItem';
 import UpcomingEventsCarousel from '@src/components/UpcomingEventsCarousel';
 import SkeletonFeedItem from '@src/skeletons/SkeletonFeedItem';
 import { useTheme } from '@src/theme';
+import { useNotificationState } from '@src/contexts/NotificationStateContext';
 import { useState, useCallback, useRef } from 'react';
 import { FlatList } from 'react-native';
 
@@ -43,6 +44,7 @@ const mockedEvents = [
 
 const FeedScreen = () => {
 	const { theme } = useTheme();
+	const { refreshUnreadCount } = useNotificationState();
 	const [data, setData] = useState(mockedEvents);
 	const [isLoading, setIsLoading] = useState(true);
 	const [refreshing, setRefreshing] = useState(false);
@@ -54,12 +56,14 @@ const FeedScreen = () => {
 			if (carouselRefreshRef.current) {
 				await carouselRefreshRef.current();
 			}
+			// Refresh notification count when user pulls to refresh
+			await refreshUnreadCount();
 		} catch (error) {
 			console.error('Error refreshing feed:', error);
 		} finally {
 			setRefreshing(false);
 		}
-	}, []);
+	}, [refreshUnreadCount]);
 
 	const handleCarouselRefresh = useCallback((refreshFn: () => Promise<void>) => {
 		carouselRefreshRef.current = refreshFn;

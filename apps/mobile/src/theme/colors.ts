@@ -322,4 +322,20 @@ export const THEME_COLORS = {
 		contactBadgeBg: BASE_COLORS.neutral400,
 		contactBadgeText: BASE_COLORS.white,
 	},
+
+	notification: {
+		background: BASE_COLORS.neutral900,
+		unreadBackground: 'rgba(255, 117, 24, 0.08)',
+		border: BASE_COLORS.neutral500,
+		text: BASE_COLORS.white,
+		textSecondary: BASE_COLORS.neutral200,
+		time: BASE_COLORS.neutral300,
+		unreadDot: BASE_COLORS.primary500,
+		badge: BASE_COLORS.error500,
+		emptyStateIcon: BASE_COLORS.neutral400,
+		emptyStateText: BASE_COLORS.neutral200,
+		emptyStateSubtext: BASE_COLORS.neutral300,
+		sectionHeaderText: BASE_COLORS.neutral300,
+		sectionHeaderBackground: BASE_COLORS.neutral800,
+	},
 } as const;

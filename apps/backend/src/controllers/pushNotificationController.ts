@@ -198,4 +198,42 @@ export class PushNotificationController {
 			});
 		}
 	}
+
+	static async getUnreadCount(
+		req: AuthenticatedRequest,
+		res: Response,
+		next: NextFunction,
+	): Promise<void> {
+		try {
+			if (!req.user) {
+				res.status(401).json({
+					success: false,
+					error: AUTH_ERRORS.USER_NOT_AUTHENTICATED,
+				});
+				return;
+			}
+
+			logger.debug('Get unread count request received', {
+				userId: req.user.userId,
+			});
+
+			const result = await pushNotificationService.getUnreadCount(req.user.userId);
+
+			if (result.success) {
+				res.status(200).json(result);
+			} else {
+				res.status(400).json(result);
+			}
+		} catch (error: any) {
+			logger.error('Error in getUnreadCount controller', {
+				error: error.message,
+				userId: req.user?.userId,
+			});
+
+			res.status(500).json({
+				success: false,
+				error: OPERATION_ERRORS.INTERNAL_SERVER_ERROR,
+			});
+		}
+	}
 }

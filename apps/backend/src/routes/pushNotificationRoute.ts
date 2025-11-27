@@ -167,9 +167,44 @@ router.get('/',
  *       500:
  *         description: Internal server error
  */
-router.put('/read', 
-	authenticateToken, 
+router.put('/read',
+	authenticateToken,
 	PushNotificationController.markNotificationsAsRead
+);
+
+/**
+ * @swagger
+ * /api/notifications/unread-count:
+ *   get:
+ *     summary: Get count of unread notifications for the authenticated user
+ *     tags: [Notifications]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Unread count retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 unreadCount:
+ *                   type: integer
+ *                   description: Number of unread notifications
+ *                   example: 5
+ *       400:
+ *         description: Invalid request
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Internal server error
+ */
+router.get('/unread-count',
+	authenticateToken,
+	PushNotificationController.getUnreadCount
 );
 
 export default router;

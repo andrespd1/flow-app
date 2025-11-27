@@ -14,6 +14,7 @@ import { IntlProvider } from 'react-intl';
 import { ThemeProvider, useTheme } from '@src/theme';
 import { AppNavigator } from '@src/navigation/AppNavigator';
 import { NotificationProvider } from '@src/contexts/NotificationContext';
+import { NotificationStateProvider } from '@src/contexts/NotificationStateContext';
 import NotificationRenderer from '@src/components/notifications/NotificationRenderer';
 import * as SystemUI from 'expo-system-ui';
 import { Text } from './components';
@@ -43,11 +44,13 @@ function AppContent() {
 	return (
 		<NavigationContainer theme={navigationTheme} fallback={<Text>Loading...</Text>}>
 			<IntlProvider locale="en" messages={{}}>
-				<NotificationProvider>
-					<StatusBar style="auto" />
-					<AppNavigator />
-					<NotificationRenderer />
-				</NotificationProvider>
+				<NotificationStateProvider>
+					<NotificationProvider>
+						<StatusBar style="auto" />
+						<AppNavigator />
+						<NotificationRenderer />
+					</NotificationProvider>
+				</NotificationStateProvider>
 			</IntlProvider>
 		</NavigationContainer>
 	);

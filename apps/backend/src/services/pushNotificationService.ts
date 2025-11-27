@@ -4,7 +4,7 @@ import { prisma } from '@config/db-client';
 import logger from '@config/logger';
 import { getUtcNow } from '@utilities';
 import { NOTIFICATION_ERRORS, USER_ERRORS, VALIDATION_ERRORS } from '@constants/messages';
-import type { GetNotificationsResponse, MarkNotificationsAsReadResponse } from '@flow/shared/responses';
+import type { GetNotificationsResponse, MarkNotificationsAsReadResponse, GetUnreadCountResponse } from '@flow/shared/responses';
 import { NotificationType } from '@flow/shared/enums';
 
 export class PushNotificationService {
@@ -183,6 +183,9 @@ export class PushNotificationService {
 			// Build cursor condition
 			const whereCondition: any = {
 				userId,
+				sentAtUtc: {
+					not: null, // Only show notifications that have been sent
+				},
 			};
 
 			if (cursor) {
@@ -352,6 +355,54 @@ export class PushNotificationService {
 			return {
 				success: false,
 				error: NOTIFICATION_ERRORS.FAILED_TO_UPDATE,
+			};
+		}
+	}
+
+	async getUnreadCount(userId: string): Promise<GetUnreadCountResponse> {
+		try {
+			// Check if user exists and is not deleted
+			const user = await prisma.user.findUnique({
+				where: { id: userId, deletedAtUtc: null },
+				select: { id: true },
+			});
+
+			if (!user) {
+				return {
+					success: false,
+					error: USER_ERRORS.NOT_FOUND,
+				};
+			}
+
+			// Count unread notifications for the user
+			const unreadCount = await prisma.notification.count({
+				where: {
+					userId,
+					readAtUtc: null,
+					sentAtUtc: {
+					  not: null
+					},
+				},
+			});
+
+			logger.debug('Retrieved unread notification count', {
+				userId,
+				unreadCount,
+			});
+
+			return {
+				success: true,
+				unreadCount,
+			};
+		} catch (error: any) {
+			logger.error('Error in getUnreadCount service', {
+				error: error.message,
+				userId,
+			});
+
+			return {
+				success: false,
+				error: NOTIFICATION_ERRORS.FAILED_TO_FETCH,
 			};
 		}
 	}

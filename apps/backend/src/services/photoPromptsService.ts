@@ -686,7 +686,7 @@ export class PhotoPromptsService {
 							userId,
 							eventId,
 							type: 'PHOTO_PROMPT',
-							title: `📸 Photo Prompt for ${eventTitle}`,
+							title: `Photo Prompt for ${eventTitle}`,
 							body: `Time for a photo: ${finalPromptText}`,
 							scheduledForUtc,
 							data: {

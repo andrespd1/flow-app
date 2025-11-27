@@ -1,0 +1,73 @@
+import { createContext, useState, useContext, useCallback, useEffect, ReactNode } from 'react';
+import { notificationsService } from '@services/notificationsService';
+
+interface NotificationStateContextType {
+	unreadCount: number;
+	setUnreadCount: (count: number) => void;
+	incrementUnreadCount: () => void;
+	decrementUnreadCount: (count: number) => void;
+	resetUnreadCount: () => void;
+	refreshUnreadCount: () => Promise<void>;
+}
+
+const NotificationStateContext = createContext<NotificationStateContextType | undefined>(
+	undefined,
+);
+
+interface NotificationStateProviderProps {
+	children: ReactNode;
+}
+
+export function NotificationStateProvider({ children }: NotificationStateProviderProps) {
+	const [unreadCount, setUnreadCount] = useState(0);
+
+	const refreshUnreadCount = useCallback(async () => {
+		try {
+			const response = await notificationsService.getUnreadCount();
+			if (response.success && response.unreadCount !== undefined) {
+				setUnreadCount(response.unreadCount);
+			}
+		} catch (error) {
+			console.error('Failed to fetch unread count:', error);
+		}
+	}, []);
+
+	useEffect(() => {
+		refreshUnreadCount();
+	}, [refreshUnreadCount]);
+
+	const incrementUnreadCount = useCallback(() => {
+		setUnreadCount((prev) => prev + 1);
+	}, []);
+
+	const decrementUnreadCount = useCallback((count: number = 1) => {
+		setUnreadCount((prev) => Math.max(0, prev - count));
+	}, []);
+
+	const resetUnreadCount = useCallback(() => {
+		setUnreadCount(0);
+	}, []);
+
+	return (
+		<NotificationStateContext.Provider
+			value={{
+				unreadCount,
+				setUnreadCount,
+				incrementUnreadCount,
+				decrementUnreadCount,
+				resetUnreadCount,
+				refreshUnreadCount,
+			}}
+		>
+			{children}
+		</NotificationStateContext.Provider>
+	);
+}
+
+export function useNotificationState() {
+	const context = useContext(NotificationStateContext);
+	if (context === undefined) {
+		throw new Error('useNotificationState must be used within a NotificationStateProvider');
+	}
+	return context;
+}
