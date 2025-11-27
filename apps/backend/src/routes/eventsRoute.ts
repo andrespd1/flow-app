@@ -171,6 +171,138 @@ router.get('/upcoming', authenticateToken, EventsController.getUpcomingEvents);
 
 /**
  * @swagger
+ * /api/events/past:
+ *   get:
+ *     summary: Get past events for feed
+ *     description: |
+ *       Retrieve cursor-paginated past events where the authenticated user participated
+ *       as creator or accepted invitee. Returns all attendees and photos, formatted for mobile feed.
+ *       Excludes cancelled events and events where user removed participation.
+ *     tags: [Events]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: cursor
+ *         schema:
+ *           type: string
+ *         description: Base64 encoded event ID for pagination position
+ *         example: "evt_123456"
+ *       - in: query
+ *         name: pageSize
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 50
+ *           default: 10
+ *         description: Number of items per page
+ *     responses:
+ *       200:
+ *         description: Past events retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 events:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       id:
+ *                         type: string
+ *                         description: Event ID
+ *                         example: "evt_123456"
+ *                       title:
+ *                         type: string
+ *                         description: Event title
+ *                         example: "Beerpong at Miguel's"
+ *                       finalizedAtUtc:
+ *                         type: string
+ *                         format: date-time
+ *                         description: Event end date in ISO 8601 format
+ *                         example: "2025-05-10T00:00:00.000Z"
+ *                       locationPlace:
+ *                         type: object
+ *                         properties:
+ *                           displayName:
+ *                             type: string
+ *                             example: "Chapinero, Bogotá D.C."
+ *                       users:
+ *                         type: array
+ *                         description: All event attendees (creator first, then alphabetically)
+ *                         items:
+ *                           type: object
+ *                           properties:
+ *                             id:
+ *                               type: string
+ *                             name:
+ *                               type: string
+ *                             username:
+ *                               type: string
+ *                             profilePhotoUrl:
+ *                               type: string
+ *                               nullable: true
+ *                       pictures:
+ *                         type: array
+ *                         description: Event photos sorted by takenAtUtc
+ *                         items:
+ *                           type: object
+ *                           properties:
+ *                             frontImageUrl:
+ *                               type: string
+ *                               nullable: true
+ *                             backImageUrl:
+ *                               type: string
+ *                               nullable: true
+ *                             frontThumbnailUrl:
+ *                               type: string
+ *                               nullable: true
+ *                             backThumbnailUrl:
+ *                               type: string
+ *                               nullable: true
+ *                             isDualCamera:
+ *                               type: boolean
+ *                       participantsCount:
+ *                         type: integer
+ *                         description: Total number of attendees
+ *                         example: 9
+ *                 pagination:
+ *                   type: object
+ *                   properties:
+ *                     limit:
+ *                       type: integer
+ *                       example: 10
+ *                     nextCursor:
+ *                       type: string
+ *                       nullable: true
+ *                       example: "evt_789012"
+ *                     hasNext:
+ *                       type: boolean
+ *                       example: true
+ *                     hasPrev:
+ *                       type: boolean
+ *                       example: false
+ *       400:
+ *         description: Invalid request parameters
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       401:
+ *         description: Authentication required
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+router.get('/past', authenticateToken, EventsController.getPastEvents);
+
+/**
+ * @swagger
  * /api/events/{eventId}:
  *   get:
  *     summary: Get event details

@@ -29,6 +29,7 @@ Quick reference guide for all available API endpoints in the Flow backend.
 
 - **Get Hosted Events** - `GET /api/events/my-events` - Get paginated list of events user is hosting (requires auth)
 - **Get Upcoming Events** - `GET /api/events/upcoming` - Get cursor-paginated list of upcoming events user is invited to (requires auth)
+- **Get Past Events** - `GET /api/events/past` - Get cursor-paginated past events for feed with all attendees and photos (requires auth)
 - **Get Event Details** - `GET /api/events/:eventId` - Get detailed information about a specific event (requires auth)
 - **Create Event** - `POST /api/events/create` - Create a new event (requires auth)
 - **Classify Event** - `POST /api/events/classify` - AI-classify event type based on title/description (requires auth)

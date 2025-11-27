@@ -140,6 +140,40 @@ export class EventsController {
 		}
 	}
 
+	static async getPastEvents(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+		try {
+			if (!req.user) {
+				res.status(401).json({
+					success: false,
+					error: AUTH_ERRORS.USER_NOT_AUTHENTICATED,
+				});
+				return;
+			}
+
+			// Validate and parse cursor parameters (max pageSize: 50)
+			const cursorResult = validateAndParseCursor(req.query, 50);
+			if (!cursorResult.isValid) {
+				res.status(400).json({
+					success: false,
+					error: cursorResult.error,
+				});
+				return;
+			}
+
+			const { cursor, pageSize } = cursorResult;
+
+			const result = await eventsService.getPastEvents(req.user.userId, cursor, pageSize ?? 10);
+
+			if (result.success) {
+				res.status(200).json(result);
+			} else {
+				res.status(500).json(result);
+			}
+		} catch (error) {
+			next(error);
+		}
+	}
+
 	static async updateEvent(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
 		try {
 			const { eventId } = req.params;

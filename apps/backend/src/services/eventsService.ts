@@ -10,6 +10,7 @@ import type {
 	DeleteEventResponse,
 	GetUpcomingEventsResponse,
 	GetUserCalendarResponse,
+	GetPastEventsResponse,
 } from '@flow/shared/responses';
 import type { WeatherData } from '@flow/shared/entities';
 import { weatherService } from './weatherService';
@@ -655,6 +656,264 @@ export class EventsService {
 			return {
 				success: false,
 				error: OPERATION_ERRORS.FAILED_TO_GET,
+			};
+		}
+	}
+
+	async getPastEvents(
+		userId: string,
+		cursor?: string,
+		pageSize: number = 10,
+	): Promise<GetPastEventsResponse> {
+		try {
+			const QUERY_LIMIT = 100;
+			const requestedPageSize = pageSize;
+			const now = getUtcNow();
+
+			// Get user event removals to filter them out
+			const userRemovals = await prisma.userEventRemoval.findMany({
+				where: { userId },
+				select: { eventId: true },
+			});
+			const removedEventIds = new Set(userRemovals.map((r) => r.eventId));
+
+			// Get past events where user is invited OR creator (parallel queries)
+			const [invitations, createdEvents] = await Promise.all([
+				// Query 1: Events where user is invited
+				prisma.invitation.findMany({
+					select: {
+						id: true,
+						status: true,
+						event: {
+							select: {
+								id: true,
+								title: true,
+								endDateUtc: true,
+								timezone: true,
+								locationPlace: {
+									select: {
+										displayName: true,
+									},
+								},
+								creator: {
+									select: {
+										id: true,
+										name: true,
+										username: true,
+										profilePhotoUrl: true,
+									},
+								},
+								invitations: {
+									where: {
+										status: InvitationStatus.ACCEPTED,
+									},
+									select: {
+										invitedUser: {
+											select: {
+												id: true,
+												name: true,
+												username: true,
+												profilePhotoUrl: true,
+											},
+										},
+									},
+								},
+								eventPhotos: {
+									select: {
+										frontImageUrl: true,
+										backImageUrl: true,
+										frontThumbnailUrl: true,
+										backThumbnailUrl: true,
+										isDualCamera: true,
+										takenAtUtc: true,
+									},
+									orderBy: { takenAtUtc: 'asc' },
+								},
+							},
+						},
+					},
+					where: {
+						invitedUserId: userId,
+						status: InvitationStatus.ACCEPTED,
+						event: {
+							deletedAtUtc: null,
+							status: { not: EventStatus.CANCELLED },
+							OR: [{ endDateUtc: { lte: now } }, { status: EventStatus.COMPLETED }],
+						},
+					},
+					orderBy: [{ event: { endDateUtc: 'desc' } }, { id: 'desc' }],
+					take: QUERY_LIMIT,
+				}),
+				// Query 2: Events where user is creator
+				prisma.event.findMany({
+					select: {
+						id: true,
+						title: true,
+						endDateUtc: true,
+						timezone: true,
+						locationPlace: {
+							select: {
+								displayName: true,
+							},
+						},
+						creator: {
+							select: {
+								id: true,
+								name: true,
+								username: true,
+								profilePhotoUrl: true,
+							},
+						},
+						invitations: {
+							where: {
+								status: InvitationStatus.ACCEPTED,
+							},
+							select: {
+								invitedUser: {
+									select: {
+										id: true,
+										name: true,
+										username: true,
+										profilePhotoUrl: true,
+									},
+								},
+							},
+						},
+						eventPhotos: {
+							select: {
+								frontImageUrl: true,
+								backImageUrl: true,
+								frontThumbnailUrl: true,
+								backThumbnailUrl: true,
+								isDualCamera: true,
+								takenAtUtc: true,
+							},
+							orderBy: { takenAtUtc: 'asc' },
+						},
+					},
+					where: {
+						creatorId: userId,
+						deletedAtUtc: null,
+						status: { not: EventStatus.CANCELLED },
+						OR: [{ endDateUtc: { lte: now } }, { status: EventStatus.COMPLETED }],
+					},
+					orderBy: [{ endDateUtc: 'desc' }, { id: 'desc' }],
+					take: QUERY_LIMIT,
+				}),
+			]);
+
+			// Merge and deduplicate results, filtering out removed events
+			const eventMap = new Map();
+
+			// Add invited events
+			for (const invitation of invitations) {
+				const event = invitation.event;
+				if (!removedEventIds.has(event.id)) {
+					eventMap.set(event.id, event);
+				}
+			}
+
+			// Add created events (only if not already in map from invitation)
+			for (const event of createdEvents) {
+				if (!removedEventIds.has(event.id) && !eventMap.has(event.id)) {
+					eventMap.set(event.id, event);
+				}
+			}
+
+			// Convert to array and sort by endDateUtc DESC, id DESC
+			const allEvents = Array.from(eventMap.values()).sort((a, b) => {
+				const dateCompare = b.endDateUtc.getTime() - a.endDateUtc.getTime();
+				if (dateCompare !== 0) return dateCompare;
+				return b.id.localeCompare(a.id);
+			});
+
+			// Apply cursor pagination if provided
+			let paginatedEvents = allEvents;
+			if (cursor) {
+				const decodedCursor = cursor;
+				const cursorIndex = allEvents.findIndex((e) => e.id === decodedCursor);
+				if (cursorIndex !== -1) {
+					paginatedEvents = allEvents.slice(cursorIndex + 1);
+				}
+			}
+
+			// Check if there are more items and slice to page size
+			const hasNext = paginatedEvents.length > requestedPageSize;
+			const events = hasNext ? paginatedEvents.slice(0, requestedPageSize) : paginatedEvents;
+
+			// Generate next cursor
+			let nextCursor: string | undefined;
+			if (hasNext && events.length > 0) {
+				const lastEvent = events.at(-1);
+				nextCursor = encodeCursor(lastEvent!.id);
+			}
+
+			// Transform to PastFeedEvent format
+			const feedEvents = events.map((event) => {
+				// Combine creator and accepted invitees into users array
+				const users = [
+					{
+						id: event.creator.id,
+						name: event.creator.name,
+						username: event.creator.username,
+						profilePhotoUrl: event.creator.profilePhotoUrl,
+					},
+					...event.invitations
+						.map((inv: any) => ({
+							id: inv.invitedUser.id,
+							name: inv.invitedUser.name,
+							username: inv.invitedUser.username,
+							profilePhotoUrl: inv.invitedUser.profilePhotoUrl,
+						}))
+						.sort((a: any, b: any) => a.name.localeCompare(b.name)), // Sort alphabetically by name
+				];
+
+				// Map event photos to pictures array
+				const pictures = event.eventPhotos.map((photo: any) => ({
+					frontImageUrl: photo.frontImageUrl,
+					backImageUrl: photo.backImageUrl,
+				}));
+
+				return {
+					id: event.id,
+					title: event.title,
+					finalizedAtUtc: event.endDateUtc.toISOString(),
+					locationPlace: {
+						displayName: event.locationPlace.displayName,
+					},
+					users,
+					pictures,
+					participantsCount: users.length,
+				};
+			});
+
+			logger.info('Past events retrieved successfully', {
+				userId,
+				eventsCount: feedEvents.length,
+				hasNext,
+			});
+
+			return {
+				success: true,
+				events: feedEvents,
+				pagination: {
+					limit: requestedPageSize,
+					nextCursor,
+					hasNext,
+					hasPrev: Boolean(cursor),
+				},
+			};
+		} catch (error: any) {
+			logger.error('Error fetching past events', {
+				error: error.message,
+				userId,
+				cursor,
+				pageSize,
+			});
+
+			return {
+				success: false,
+				error: OPERATION_ERRORS.INTERNAL_SERVER_ERROR,
 			};
 		}
 	}

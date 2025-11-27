@@ -1,5 +1,5 @@
 import { BaseResponse, Pagination, CursorPagination } from './base.responses';
-import { Event, UpcomingEvent, WeatherData } from '../entities/event.entity';
+import { Event, UpcomingEvent, WeatherData, PastFeedEvent } from '../entities/event.entity';
 import { InvitationStatus } from '../enums';
 import { User } from 'src/entities/user.entity';
 import { EventPhoto, PhotoPrompt, LocationPlace } from 'src/entities';
@@ -116,4 +116,9 @@ export interface GetUserCalendarResponse extends BaseResponse {
 
 export interface ClassifyEventResponse extends BaseResponse {
 	eventType?: string;
+}
+
+export interface GetPastEventsResponse extends BaseResponse {
+	events?: PastFeedEvent[];
+	pagination?: CursorPagination;
 }

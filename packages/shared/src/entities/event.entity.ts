@@ -37,3 +37,27 @@ export type UpcomingEvent = Pick<Event, 'id' | 'title' | 'startDateUtc' | 'timez
 	attendeesCount: number;
 	isAccepted: boolean;
 };
+
+export interface FeedEventUser {
+	id: string;
+	name: string;
+	username: string;
+	profilePhotoUrl: string | null;
+}
+
+export interface FeedEventPhoto {
+	frontImageUrl: string | null;
+	backImageUrl: string | null;
+}
+
+export interface PastFeedEvent {
+	id: string;
+	title: string;
+	finalizedAtUtc: string; // ISO 8601
+	locationPlace: {
+		displayName: string;
+	};
+	users: FeedEventUser[]; // All attendees
+	pictures: FeedEventPhoto[];
+	participantsCount: number;
+}
