@@ -6,7 +6,7 @@ import { EventStatus } from '@flow/shared';
 import { View, StyleSheet } from 'react-native';
 import { FormattedMessage, useIntl } from 'react-intl';
 import messages from '../eventDetailsMessage';
-import { useMemo } from 'react';
+import { useMemo, useCallback } from 'react';
 import { getStaticCountdownText } from '@src/utils/countdownUtils';
 
 interface UpcomingGalleryViewProps {
@@ -15,6 +15,8 @@ interface UpcomingGalleryViewProps {
 	locationName: string;
 	guestProfilePictures: string[];
 	peopleReadyMessage: string;
+	onSeeAllDetails: () => void;
+	onInvitePeople: () => void;
 }
 
 const UpcomingGalleryView = ({
@@ -23,6 +25,8 @@ const UpcomingGalleryView = ({
 	locationName,
 	guestProfilePictures,
 	peopleReadyMessage,
+	onSeeAllDetails,
+	onInvitePeople,
 }: UpcomingGalleryViewProps) => {
 	const styles = StyleSheet.create({
 		cardContainer: {
@@ -97,10 +101,10 @@ const UpcomingGalleryView = ({
 					</Text>
 				</Stack>
 				<Stack gap={'xl'} spacing={{ padding: 'lg' }} align="center">
-					<Button icon={{ name: 'information-circle-outline' }}>
+					<Button icon={{ name: 'information-circle-outline' }} onPress={onSeeAllDetails}>
 						<FormattedMessage {...messages.galleryTab.seeAllDetailsBtn} />
 					</Button>
-					<Button variant="outline" icon={{ name: 'add' }} iconDirection="left">
+					<Button variant="outline" icon={{ name: 'add' }} iconDirection="left" onPress={onInvitePeople}>
 						<FormattedMessage {...messages.galleryTab.invitePeopleBtn} />
 					</Button>
 				</Stack>
@@ -112,7 +116,16 @@ const UpcomingGalleryView = ({
 const GalleryTab = () => {
 	const { theme } = useTheme();
 	const intl = useIntl();
-	const { details, guests, refreshToken } = useEventDetails();
+	const { details, guests, refreshToken, setSelectedTab, setOpenInviteModal } = useEventDetails();
+
+	const handleSeeAllDetails = useCallback(() => {
+		setSelectedTab('details');
+	}, [setSelectedTab]);
+
+	const handleInvitePeople = useCallback(() => {
+		setSelectedTab('guests');
+		setOpenInviteModal(true);
+	}, [setSelectedTab, setOpenInviteModal]);
 
 	// Get profile picture URLs from guests
 	const guestProfilePictures = guests?.users.map((user) => user.profilePhotoUrl).filter(Boolean) ?? [];
@@ -157,6 +170,8 @@ const GalleryTab = () => {
 					locationName={locationName}
 					guestProfilePictures={guestProfilePictures as string[]}
 					peopleReadyMessage={peopleReadyMessage}
+					onSeeAllDetails={handleSeeAllDetails}
+					onInvitePeople={handleInvitePeople}
 				/>
 			) : (
 				<></>

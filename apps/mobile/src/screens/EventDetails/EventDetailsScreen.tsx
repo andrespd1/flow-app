@@ -21,6 +21,7 @@ type ScreenNavigationProp = StackNavigationProp<FeedStackParamList, 'EventDetail
 const EventDetailsScreen = () => {
 	const intl = useIntl();
 	const [selectedTab, setSelectedTab] = useState('gallery');
+	const [openInviteModal, setOpenInviteModal] = useState(false);
 	const [eventDetails, setEventDetails] = useState<GetEventDetailsResponse | null>(null);
 	const [isLoading, setIsLoading] = useState<boolean>(false);
 	const [refreshing, setRefreshing] = useState<boolean>(false);
@@ -141,6 +142,10 @@ const EventDetailsScreen = () => {
 						error,
 						refetch: fetchEventDetails,
 						refreshToken,
+						selectedTab,
+						setSelectedTab,
+						openInviteModal,
+						setOpenInviteModal,
 					}}
 				>
 					<View style={{ flex: 1, width: '100%', paddingTop: 24 }}>{tabToRender}</View>

@@ -21,12 +21,11 @@ const GuestsTab = () => {
 
 	const [filter, setFilter] = useState<string>(FILTER_OPTIONS[0].value);
 	const [searchQuery, setSearchQuery] = useState<string>('');
-	const [showInviteModal, setShowInviteModal] = useState<boolean>(false);
 	const [selectedGuestId, setSelectedGuestId] = useState<string | null>(null);
 	const [showGuestOptions, setShowGuestOptions] = useState<boolean>(false);
 	const [isInviting, setIsInviting] = useState<boolean>(false);
 
-	const { guests, details, refetch } = useEventDetails();
+	const { guests, details, refetch, openInviteModal, setOpenInviteModal } = useEventDetails();
 
 	const handleInvite = async (selectedGuests: any[]) => {
 		if (!details?.id) {
@@ -65,7 +64,7 @@ const GuestsTab = () => {
 				// Handle success/partial success
 				if (totalFailed === 0) {
 					Alert.alert('Success', `Invited ${totalSuccess} ${totalSuccess === 1 ? 'person' : 'people'}!`, [
-						{ text: 'OK', onPress: () => setShowInviteModal(false) },
+						{ text: 'OK', onPress: () => setOpenInviteModal(false) },
 					]);
 				} else {
 					Alert.alert('Partial Success', `Invited ${totalSuccess}. ${totalFailed} failed.`, [{ text: 'OK' }]);
@@ -118,7 +117,7 @@ const GuestsTab = () => {
 					iconDirection="left"
 					variant="outline"
 					size="small"
-					onPress={() => setShowInviteModal(true)}
+					onPress={() => setOpenInviteModal(true)}
 				>
 					Invite People
 				</Button>
@@ -150,8 +149,8 @@ const GuestsTab = () => {
 			)}
 
 			<InvitePeopleModal
-				visible={showInviteModal}
-				onClose={() => setShowInviteModal(false)}
+				visible={openInviteModal}
+				onClose={() => setOpenInviteModal(false)}
 				onInvite={handleInvite}
 				loading={isInviting}
 			/>

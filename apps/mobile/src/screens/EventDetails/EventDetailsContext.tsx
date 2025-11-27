@@ -9,6 +9,10 @@ export interface EventDetailsContextType {
 	error: string | null;
 	refetch: () => Promise<void>;
 	refreshToken: number;
+	selectedTab: string;
+	setSelectedTab: (tab: string) => void;
+	openInviteModal: boolean;
+	setOpenInviteModal: (open: boolean) => void;
 }
 
 interface EventDetailsProviderProps {
