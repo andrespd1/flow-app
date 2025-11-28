@@ -61,7 +61,6 @@ const GuestList = ({ guests, host, filter, searchQuery, onGuestOptionsPress }: G
 
 	const renderItem: ListRenderItem<Guest> = ({ item }) => {
 		const isHost = item.id === host.id;
-		console.log(item);
 		return (
 			<GuestItem
 				name={item.name || item.phoneNumber}
