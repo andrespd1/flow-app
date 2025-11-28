@@ -11,6 +11,8 @@ export interface GetCurrentUserResponse extends BaseResponse {
 		| 'language'
 		| 'timezone'
 		| 'deletedAtUtc'
+		| 'isProfileComplete'
+		| 'hasAcceptedTerms'
 	>;
 }
 

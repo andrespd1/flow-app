@@ -18,8 +18,10 @@ model User {
   language           String?
   timezone           String? // IANA timezone identifier (e.g., "America/Bogota", "Europe/London")
   profilePhotoUrl    String?   @map("profile_photo_url")
+  isProfileComplete  Boolean   @default(false) @map("is_profile_complete")
   termsVersion       String?   @map("terms_version")
   termsAcceptedAtUtc DateTime? @map("terms_accepted_at_utc")
+  hasAcceptedTerms   Boolean   @default(false) @map("has_accepted_terms")
   deletedAtUtc       DateTime? @map("deleted_at_utc")
   createdAtUtc       DateTime  @default(now()) @map("created_at_utc")
   updatedAtUtc       DateTime  @updatedAt @map("updated_at_utc")

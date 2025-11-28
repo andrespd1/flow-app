@@ -28,6 +28,8 @@ export class UsersService {
 					language: true,
 					timezone: true,
 					deletedAtUtc: true,
+					isProfileComplete: true,
+					hasAcceptedTerms: true,
 				},
 			});
 
@@ -60,6 +62,8 @@ export class UsersService {
 					language: user.language,
 					timezone: user.timezone,
 					deletedAtUtc: user.deletedAtUtc,
+					isProfileComplete: user.isProfileComplete,
+					hasAcceptedTerms: user.hasAcceptedTerms,
 				},
 			};
 		} catch (error: any) {

@@ -7,7 +7,7 @@ export interface VerifyOTPResponse extends BaseResponse {
 	token?: string;
 	user?: UserBasicData;
 	isProfileComplete?: boolean;
-	termsAcceptedAtUtc?: string;
+	hasAcceptedTerms?: boolean;
 }
 
 export interface CompleteProfileResponse extends BaseResponse {

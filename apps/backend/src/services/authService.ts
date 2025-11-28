@@ -129,8 +129,6 @@ export class AuthService {
 				where: { phoneNumber },
 			});
 
-			let isProfileComplete = true;
-
 			if (!user) {
 				user = await prisma.user.create({
 					data: {
@@ -143,9 +141,6 @@ export class AuthService {
 					userId: user.id,
 					phoneNumber: phoneNumber.replaceAll(/\d(?=\d{4})/g, '*'),
 				});
-			}
-			if (!user.name && user.name.trim() === '') {
-				isProfileComplete = false;
 			}
 
 			const token = jwt.sign(
@@ -169,8 +164,8 @@ export class AuthService {
 					name: user.name,
 					profilePhotoUrl: user.profilePhotoUrl,
 				},
-				isProfileComplete: isProfileComplete,
-				termsAcceptedAtUtc: user.termsAcceptedAtUtc?.toString(),
+				isProfileComplete: user.isProfileComplete,
+				hasAcceptedTerms: user.hasAcceptedTerms,
 			};
 		} catch (error: any) {
 			logger.error('Error in verifyOTP service', {
@@ -301,7 +296,7 @@ export class AuthService {
 				};
 			}
 
-			if (user.name && user.name.trim() !== '') {
+			if (user.isProfileComplete) {
 				return {
 					success: false,
 					error: AUTH_ERRORS.PROFILE_ALREADY_COMPLETED,
@@ -313,6 +308,7 @@ export class AuthService {
 				username: trimmedUsername,
 				language: language.trim(),
 				timezone: timezone.trim(),
+				isProfileComplete: true,
 			};
 
 			// Handle optional profile photo upload
@@ -410,6 +406,7 @@ export class AuthService {
 				data: {
 					termsVersion: termsVersion.trim(),
 					termsAcceptedAtUtc: getUtcNow(),
+					hasAcceptedTerms: true,
 				},
 			});
 
