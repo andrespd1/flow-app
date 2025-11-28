@@ -164,6 +164,10 @@ const eventDetailsStepMessages = defineMessages({
 		id: `${scope}.eventDetailsStep.descriptionPlaceholder`,
 		defaultMessage: 'Competitive vibes, good music, snacks covered 🍕',
 	},
+	descriptionRequired: {
+		id: `${scope}.eventDetailsStep.descriptionRequired`,
+		defaultMessage: 'Description is required',
+	},
 	previewDescription: {
 		id: `${scope}.eventDetailsStep.previewDescription`,
 		defaultMessage: 'Your event looks like',

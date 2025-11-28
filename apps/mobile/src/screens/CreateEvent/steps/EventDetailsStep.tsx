@@ -74,13 +74,17 @@ const EventDetailsStep = () => {
 				<Controller
 					control={control}
 					name="description"
-					render={({ field: { onChange, value } }) => (
+					rules={{
+						required: intl.formatMessage(messages.eventDetailsStep.descriptionRequired),
+					}}
+					render={({ field: { onChange, value }, fieldState: { error } }) => (
 						<TextArea
 							label={intl.formatMessage(messages.eventDetailsStep.descriptionLabel)}
 							placeholder={intl.formatMessage(messages.eventDetailsStep.descriptionPlaceholder)}
 							value={value}
 							onChangeText={onChange}
 							showDoneButton
+							error={error?.message}
 						/>
 					)}
 				/>

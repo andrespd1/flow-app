@@ -122,10 +122,19 @@ const CreateEventScreen = () => {
 						return;
 					}
 
+					// Validate required description field
+					if (!formValues.description || formValues.description.trim() === '') {
+						Alert.alert(
+							intl.formatMessage(messages.createEventErrorTitle),
+							'Please provide a description',
+						);
+						return;
+					}
+
 					// Build request body
 					const eventData = {
 						title: formValues.title,
-						description: formValues.description || undefined,
+						description: formValues.description,
 						startDateUtc: formValues.startDateUtc.toISOString(),
 						endDateUtc: formValues.endDateUtc.toISOString(),
 						locationPlace: formValues.locationPlace,
