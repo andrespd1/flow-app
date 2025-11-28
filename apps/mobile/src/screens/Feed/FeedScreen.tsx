@@ -6,7 +6,7 @@ import { useTheme } from '@src/theme';
 import { useNotificationState } from '@src/contexts/NotificationStateContext';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { FlatList } from 'react-native';
-import { ActiveEvent, type PastFeedEvent } from '@flow/shared/entities';
+import { type PastFeedEvent } from '@flow/shared/entities';
 import { eventsService } from '@src/services/eventsService';
 import { useIntl } from 'react-intl';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
@@ -38,13 +38,14 @@ const FeedScreen = () => {
 	const navigation = useNavigation<BottomTabNavigationProp<MainTabParamList>>();
 	const route = useRoute<RouteProp<FeedStackParamList, 'FeedRoot'>>();
 	const [events, setEvents] = useState<any[]>([]);
-	const [activeEvents, setActiveEvents] = useState<ActiveEvent[]>([]);
+	const [hasActiveEvents, setHasActiveEvents] = useState<boolean>(false);
 	const [isLoading, setIsLoading] = useState(true);
 	const [loadingMore, setLoadingMore] = useState(false);
 	const [refreshing, setRefreshing] = useState(false);
 	const [nextCursor, setNextCursor] = useState<string | undefined>();
 	const [error, setError] = useState<string | null>(null);
-	const carouselRefreshRef = useRef<(() => Promise<void>) | null>(null);
+	const activeEventsRefreshRef = useRef<(() => Promise<void>) | null>(null);
+	const upcomingEventsRefreshRef = useRef<(() => Promise<void>) | null>(null);
 
 	const fetchPastEvents = useCallback(async () => {
 		try {
@@ -111,8 +112,12 @@ const FeedScreen = () => {
 				setNextCursor(response.pagination?.nextCursor);
 			}
 
-			if (carouselRefreshRef.current) {
-				await carouselRefreshRef.current();
+			// Trigger both carousel refreshes
+			if (activeEventsRefreshRef.current) {
+				await activeEventsRefreshRef.current();
+			}
+			if (upcomingEventsRefreshRef.current) {
+				await upcomingEventsRefreshRef.current();
 			}
 			// Refresh notification count when user pulls to refresh
 			await refreshUnreadCount();
@@ -123,8 +128,16 @@ const FeedScreen = () => {
 		}
 	}, [refreshUnreadCount]);
 
+	const handleActiveEventsRefresh = useCallback((refreshFn: () => Promise<void>) => {
+		activeEventsRefreshRef.current = refreshFn;
+	}, []);
+
+	const handleActiveEventsDataChange = useCallback((hasData: boolean) => {
+		setHasActiveEvents(hasData);
+	}, []);
+
 	const handleCarouselRefresh = useCallback((refreshFn: () => Promise<void>) => {
-		carouselRefreshRef.current = refreshFn;
+		upcomingEventsRefreshRef.current = refreshFn;
 	}, []);
 
 	const handleCreateEvent = useCallback(() => {
@@ -174,11 +187,11 @@ const FeedScreen = () => {
 			<FlatList
 				ListHeaderComponent={
 					<Stack gap={0}>
-						<ActiveEventsCarousel data={activeEvents} />
-						<UpcomingEventsCarousel
-							onRefresh={handleCarouselRefresh}
-							collapsed={Boolean(activeEvents.length)}
+						<ActiveEventsCarousel
+							onRefresh={handleActiveEventsRefresh}
+							onDataChange={handleActiveEventsDataChange}
 						/>
+						<UpcomingEventsCarousel onRefresh={handleCarouselRefresh} collapsed={hasActiveEvents} />
 					</Stack>
 				}
 				ListEmptyComponent={getListEmptyComponent()}

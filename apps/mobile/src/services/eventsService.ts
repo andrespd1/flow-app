@@ -4,6 +4,7 @@ import {
 	EventResponse,
 	GetEventDetailsResponse,
 	GetPastEventsResponse,
+	GetActiveEventsResponse,
 } from '@flow/shared/responses';
 import { ClassifyEventRequestBody, CreateEventRequestBody } from '@flow/shared/requests';
 import { apiService } from './api';
@@ -33,6 +34,12 @@ class EventsService {
 		}
 
 		return apiService.get<GetPastEventsResponse>(`/events/past?${queryParams}`, {
+			requireAuth: true,
+		});
+	}
+
+	async getActiveEvents(): Promise<GetActiveEventsResponse> {
+		return apiService.get<GetActiveEventsResponse>('/events/active', {
 			requireAuth: true,
 		});
 	}

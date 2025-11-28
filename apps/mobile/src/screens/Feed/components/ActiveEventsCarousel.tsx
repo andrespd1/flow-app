@@ -1,5 +1,5 @@
 import { FlatList, Pressable, View, Dimensions, StyleSheet, ListRenderItem } from 'react-native';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState, useEffect } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Icon, Stack, Text, UserAvatarGroup, PaginationDots } from '@src/components';
 import { useTheme } from '@src/theme';
@@ -7,76 +7,17 @@ import { ActiveEvent } from '@flow/shared';
 import { calculateElapsedTime } from '@src/utils/dateUtils';
 import { useNavigation, CommonActions } from '@react-navigation/native';
 import { defineMessages, FormattedMessage } from 'react-intl';
+import { eventsService } from '@src/services/eventsService';
+import SkeletonActiveEventsCarousel from '@src/skeletons/SkeletonActiveEventsCarousel';
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
 const CARD_WIDTH = Math.min(320, SCREEN_WIDTH - 48);
 
-// Mock data for testing
-const MOCK_ACTIVE_EVENTS: ActiveEvent[] = [
-	{
-		id: '1',
-		title: "Sofia's 22 Birthday",
-		eventType: 'party',
-		startDateUtc: new Date(Date.now() - 2 * 60 * 60 * 1000 - 15 * 60 * 1000).toISOString(), // 2h 15m ago
-		timezone: 'America/Bogota',
-		locationPlace: {
-			displayName: 'Theatron',
-			city: 'Bogota',
-		},
-		attendeeProfilePictures: [
-			'https://storage.googleapis.com/flow-users-profile-pictures/assets/user_deafult_pp.png',
-			'https://storage.googleapis.com/flow-users-profile-pictures/assets/user_deafult_pp.png',
-			'https://storage.googleapis.com/flow-users-profile-pictures/assets/user_deafult_pp.png',
-			'https://storage.googleapis.com/flow-users-profile-pictures/assets/user_deafult_pp.png',
-			'https://storage.googleapis.com/flow-users-profile-pictures/assets/user_deafult_pp.png',
-			'https://storage.googleapis.com/flow-users-profile-pictures/assets/user_deafult_pp.png',
-			'https://storage.googleapis.com/flow-users-profile-pictures/assets/user_deafult_pp.png',
-		],
-		photosCount: 23,
-	},
-	{
-		id: '2',
-		title: 'Gaming Tournament Night',
-		eventType: 'gaming',
-		startDateUtc: new Date(Date.now() - 1 * 60 * 60 * 1000 - 30 * 60 * 1000).toISOString(), // 1h 30m ago
-		timezone: 'America/Bogota',
-		locationPlace: {
-			displayName: 'GameZone Arena',
-			city: 'Medellin',
-		},
-		attendeeProfilePictures: [
-			'https://storage.googleapis.com/flow-users-profile-pictures/assets/user_deafult_pp.png',
-			'https://storage.googleapis.com/flow-users-profile-pictures/assets/user_deafult_pp.png',
-			'https://storage.googleapis.com/flow-users-profile-pictures/assets/user_deafult_pp.png',
-		],
-		photosCount: 12,
-	},
-	{
-		id: '3',
-		title: 'Beach Volleyball & BBQ',
-		eventType: 'outdoor',
-		startDateUtc: new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString(), // 3h ago
-		timezone: 'America/Bogota',
-		locationPlace: {
-			displayName: 'Cartagena Beach',
-			city: 'Cartagena',
-		},
-		attendeeProfilePictures: [
-			'https://storage.googleapis.com/flow-users-profile-pictures/assets/user_deafult_pp.png',
-			'https://storage.googleapis.com/flow-users-profile-pictures/assets/user_deafult_pp.png',
-			'https://storage.googleapis.com/flow-users-profile-pictures/assets/user_deafult_pp.png',
-			'https://storage.googleapis.com/flow-users-profile-pictures/assets/user_deafult_pp.png',
-			'https://storage.googleapis.com/flow-users-profile-pictures/assets/user_deafult_pp.png',
-		],
-		photosCount: 45,
-	},
-];
-
 const SCOPE = 'flow.components.ActiveEventsCarousel';
 const messages = defineMessages({
-	photos: {
-		id: `${SCOPE}.photos`,
-		defaultMessage: '{photosCount} photos',
+	photoPrompts: {
+		id: `${SCOPE}.photoPrompts`,
+		defaultMessage: '{photosCount} flows',
 	},
 	active: {
 		id: `${SCOPE}.active`,
@@ -85,17 +26,50 @@ const messages = defineMessages({
 });
 
 interface ActiveEventsCarouselProps {
-	data: ActiveEvent[];
-	isLoading?: boolean;
+	onRefresh?: (refreshFn: () => Promise<void>) => void;
+	onDataChange?: (hasData: boolean) => void;
 }
 
-const ActiveEventsCarousel = ({
-	data = MOCK_ACTIVE_EVENTS,
-	isLoading = false,
-}: ActiveEventsCarouselProps) => {
+const ActiveEventsCarousel = ({ onRefresh, onDataChange }: ActiveEventsCarouselProps) => {
 	const { theme } = useTheme();
 	const navigation = useNavigation();
 	const [selectedIndex, setSelectedIndex] = useState(0);
+	const [data, setData] = useState<ActiveEvent[]>([]);
+	const [loading, setLoading] = useState(true);
+
+	// Fetch active events
+	const fetchActiveEvents = useCallback(async () => {
+		try {
+			setLoading(true);
+			const response = await eventsService.getActiveEvents();
+			if (response.success && response.events) {
+				setData(response.events);
+			}
+		} catch (error) {
+			console.error('Error fetching active events:', error);
+		} finally {
+			setLoading(false);
+		}
+	}, []);
+
+	// Fetch on mount
+	useEffect(() => {
+		fetchActiveEvents();
+	}, [fetchActiveEvents]);
+
+	// Register refresh function with parent
+	useEffect(() => {
+		if (onRefresh) {
+			onRefresh(fetchActiveEvents);
+		}
+	}, [onRefresh, fetchActiveEvents]);
+
+	// Notify parent when data changes
+	useEffect(() => {
+		if (onDataChange) {
+			onDataChange(data.length > 0);
+		}
+	}, [data, onDataChange]);
 
 	// Handler for viewable items changed
 	const handleViewableItemsChanged = useCallback(({ viewableItems }: any) => {
@@ -228,15 +202,20 @@ const ActiveEventsCarousel = ({
 							<Stack direction="horizontal" style={styles.fullWidth} justify="space-between" align="center">
 								<UserAvatarGroup profilePictureUrls={item.attendeeProfilePictures} size={28} />
 								<Stack direction="horizontal" gap="xs" align="center" style={styles.photosBadge}>
-									<Icon name="camera" size="sm" color={theme.colors.activeEventsCarousel.photosText} />
+									<Icon
+										name="route"
+										library="material"
+										size="sm"
+										color={theme.colors.activeEventsCarousel.photosText}
+									/>
 									<Text
 										weight="bold"
 										size="sm"
 										style={{ color: theme.colors.activeEventsCarousel.photosText }}
 									>
 										<FormattedMessage
-											{...messages.photos}
-											values={{ photosCount: item.photosCount > 99 ? '+99' : item.photosCount }}
+											{...messages.photoPrompts}
+											values={{ photosCount: item.photoPromptsCount > 99 ? '+99' : item.photoPromptsCount }}
 										/>
 									</Text>
 								</Stack>
@@ -249,6 +228,7 @@ const ActiveEventsCarousel = ({
 		[getGradientColor, navigation, styles, theme],
 	);
 
+	if (loading) return <SkeletonActiveEventsCarousel />;
 	if (!data.length) return null;
 
 	return (
