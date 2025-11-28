@@ -66,7 +66,7 @@ After any implementation:
 1. **Type check the workspace:**
 
    ```bash
-   npx run tsc --noEmit -w <workspace>
+   npx run type-check -w <workspace>
    ```
 
 2. **Check for linter errors** (SonarQube rules for maintainability)
