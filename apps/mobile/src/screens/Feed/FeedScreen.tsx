@@ -9,9 +9,9 @@ import { FlatList } from 'react-native';
 import type { PastFeedEvent } from '@flow/shared/entities';
 import { eventsService } from '@src/services/eventsService';
 import { useIntl } from 'react-intl';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
-import { MainTabParamList } from '@src/navigation/types';
+import { MainTabParamList, FeedStackParamList } from '@src/navigation/types';
 import messages from './feedScreenMessages';
 
 const transformPastEventToFeedItem = (event: PastFeedEvent) => ({
@@ -35,6 +35,7 @@ const FeedScreen = () => {
 	const { refreshUnreadCount } = useNotificationState();
 	const intl = useIntl();
 	const navigation = useNavigation<BottomTabNavigationProp<MainTabParamList>>();
+	const route = useRoute<RouteProp<FeedStackParamList, 'FeedRoot'>>();
 	const [events, setEvents] = useState<any[]>([]);
 	const [isLoading, setIsLoading] = useState(true);
 	const [loadingMore, setLoadingMore] = useState(false);
@@ -68,6 +69,14 @@ const FeedScreen = () => {
 	useEffect(() => {
 		fetchPastEvents();
 	}, [fetchPastEvents]);
+
+	// Listen for refresh trigger from Navbar when tapping Feed tab while already on FeedRoot
+	useEffect(() => {
+		if (route.params?.refresh) {
+			handleRefresh();
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [route.params?.refresh]);
 
 	const loadMoreEvents = useCallback(async () => {
 		if (loadingMore || !nextCursor) return;

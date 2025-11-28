@@ -4,7 +4,7 @@ import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { Icon, Stack, Text } from './base';
 import { useTheme } from '@src/theme';
 import { IconLibrary } from './base/Icon';
-import { getFocusedRouteNameFromRoute } from '@react-navigation/native';
+import { CommonActions, getFocusedRouteNameFromRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 interface NavItemIcon {
@@ -108,9 +108,29 @@ const Navbar = ({ state, navigation }: BottomTabBarProps) => {
 
 	const handleNavigation = useCallback(
 		(tabName: string, rootScreen: string) => {
-			navigation.navigate(tabName, { screen: rootScreen });
+			const currentRoute = state.routes[state.index];
+			const isCurrentTab = currentRoute?.name === tabName;
+			const isOnRoot = isOnRootScreen(currentRoute, rootScreen);
+
+			if (isCurrentTab && isOnRoot) {
+				if (tabName === 'FeedTab') {
+					navigation.navigate(tabName, {
+						screen: rootScreen,
+						params: { refresh: Date.now() },
+					});
+				}
+			} else if (isCurrentTab) {
+				navigation.dispatch(
+					CommonActions.reset({
+						index: 0,
+						routes: [{ name: tabName, params: { screen: rootScreen } }],
+					}),
+				);
+			} else {
+				navigation.navigate(tabName, { screen: rootScreen });
+			}
 		},
-		[navigation],
+		[navigation, state],
 	);
 
 	const navItems = useMemo(() => {
