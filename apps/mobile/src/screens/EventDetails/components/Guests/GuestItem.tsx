@@ -32,16 +32,14 @@ const GuestItem = ({
 	const { theme } = useTheme();
 
 	const getBadgeConfig = (): BadgeConfig => {
-		if (isHost) {
-			return {
-				iconName: 'crown-outline',
-				iconLibrary: 'material-community',
-				label: 'Host',
-				backgroundColor: theme.colors.guestItemBadge.host,
-			};
-		}
-
 		switch (invitationStatus) {
+			case InvitationStatus.HOST:
+				return {
+					iconName: 'crown-outline',
+					iconLibrary: 'material-community',
+					label: 'Host',
+					backgroundColor: theme.colors.guestItemBadge.host,
+				};
 			case InvitationStatus.ACCEPTED:
 				return {
 					iconName: 'check',

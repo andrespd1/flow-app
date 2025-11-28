@@ -93,25 +93,20 @@ const GuestsTab = () => {
 	const selectedGuest = useMemo(() => {
 		if (!selectedGuestId) return null;
 
-		// Check if it's the host
-		if (selectedGuestId === details?.creator.id && details?.creator) {
+		const guest = guests?.users.find((g) => g.id === selectedGuestId);
+		if (guest) {
 			return {
-				id: details.creator.id,
-				name: details.creator.name,
-				profilePhotoUrl: details.creator.profilePhotoUrl,
-				invitationStatus: InvitationStatus.ACCEPTED,
-				isHost: true,
+				...guest,
+				isHost: guest.invitationStatus === InvitationStatus.HOST,
 			};
 		}
 
-		// Find in guests list
-		const guest = guests?.users.find((g) => g.id === selectedGuestId);
-		return guest ? { ...guest, isHost: false } : null;
-	}, [selectedGuestId, guests?.users, details?.creator]);
+		return null;
+	}, [selectedGuestId, guests?.users]);
 	return (
 		<Stack spacing={{ paddingHorizontal: 'xl' }} gap={'xl'}>
 			<Stack direction="horizontal" justify="space-between" align="center">
-				<Text>{`Guests(${(guests?.totalCount ?? 0) + 1})`}</Text>
+				<Text>{`Guests(${guests?.totalCount ?? 0})`}</Text>
 				<Button
 					icon={{ name: 'add' }}
 					iconDirection="left"
@@ -136,11 +131,10 @@ const GuestsTab = () => {
 				onChange={(value) => setFilter(value as string)}
 				justify="center"
 			/>
-			{guests?.users && details?.creator && (
+			{guests?.users && (
 				<Stack spacing={{ paddingTop: 'xl' }}>
 					<GuestList
 						guests={guests.users}
-						host={details.creator}
 						filter={filter as 'all' | 'going' | 'pending' | 'declined'}
 						searchQuery={searchQuery}
 						onGuestOptionsPress={handleGuestOptionsPress}

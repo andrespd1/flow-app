@@ -7,36 +7,25 @@ type Guest = Pick<User, 'id' | 'name' | 'profilePhotoUrl' | 'phoneNumber'> & {
 	invitationStatus: InvitationStatus;
 };
 
-type Host = Pick<User, 'id' | 'name' | 'profilePhotoUrl'>;
-
 type FilterValue = 'all' | 'going' | 'pending' | 'declined';
 
 interface GuestListProps {
 	guests: Guest[];
-	host: Host;
 	filter: FilterValue;
 	searchQuery?: string;
 	onGuestOptionsPress?: (guestId: string) => void;
 }
 
-const GuestList = ({ guests, host, filter, searchQuery, onGuestOptionsPress }: GuestListProps) => {
-	// Combine host and guests into a single list
-	const allParticipants: Guest[] = [
-		{
-			id: host.id,
-			name: host.name,
-			profilePhotoUrl: host.profilePhotoUrl,
-			invitationStatus: InvitationStatus.ACCEPTED,
-			phoneNumber: '',
-		},
-		...guests,
-	];
-
+const GuestList = ({ guests, filter, searchQuery, onGuestOptionsPress }: GuestListProps) => {
 	const filterGuests = (participants: Guest[]): Guest[] => {
 		let filtered;
 		switch (filter) {
 			case 'going':
-				filtered = participants.filter((guest) => guest.invitationStatus === InvitationStatus.ACCEPTED);
+				filtered = participants.filter(
+					(guest) =>
+						guest.invitationStatus === InvitationStatus.ACCEPTED ||
+						guest.invitationStatus === InvitationStatus.HOST,
+				);
 				break;
 			case 'pending':
 				filtered = participants.filter((guest) => guest.invitationStatus === InvitationStatus.PENDING);
@@ -57,10 +46,10 @@ const GuestList = ({ guests, host, filter, searchQuery, onGuestOptionsPress }: G
 		return filtered;
 	};
 
-	const filteredGuests = filterGuests(allParticipants);
+	const filteredGuests = filterGuests(guests);
 
 	const renderItem: ListRenderItem<Guest> = ({ item }) => {
-		const isHost = item.id === host.id;
+		const isHost = item.invitationStatus === InvitationStatus.HOST;
 		return (
 			<GuestItem
 				name={item.name || item.phoneNumber}
