@@ -11,6 +11,7 @@ import type {
 	GetUpcomingEventsResponse,
 	GetUserCalendarResponse,
 	GetPastEventsResponse,
+	GetActiveEventsResponse,
 } from '@flow/shared/responses';
 import type { WeatherData } from '@flow/shared/entities';
 import { weatherService } from './weatherService';
@@ -914,6 +915,195 @@ export class EventsService {
 			return {
 				success: false,
 				error: OPERATION_ERRORS.INTERNAL_SERVER_ERROR,
+			};
+		}
+	}
+
+	async getActiveEvents(userId: string): Promise<GetActiveEventsResponse> {
+		try {
+			// Get active events where user is invited OR creator (parallel queries)
+			const [invitations, createdEvents] = await Promise.all([
+				// Query 1: Events where user is invited with ACCEPTED status
+				prisma.invitation.findMany({
+					select: {
+						id: true,
+						event: {
+							select: {
+								id: true,
+								title: true,
+								eventType: true,
+								startDateUtc: true,
+								timezone: true,
+								creatorId: true,
+								locationPlace: {
+									select: {
+										displayName: true,
+										city: true,
+									},
+								},
+								creator: {
+									select: {
+										id: true,
+										profilePhotoUrl: true,
+									},
+								},
+								invitations: {
+									where: {
+										status: InvitationStatus.ACCEPTED,
+									},
+									select: {
+										invitedUser: {
+											select: {
+												id: true,
+												profilePhotoUrl: true,
+											},
+										},
+									},
+								},
+								_count: {
+									select: {
+										photoPrompts: {
+											where: {
+												deletedAtUtc: null,
+											},
+										},
+									},
+								},
+							},
+						},
+					},
+					where: {
+						invitedUserId: userId,
+						status: InvitationStatus.ACCEPTED,
+						event: {
+							status: EventStatus.ACTIVE,
+							deletedAtUtc: null,
+						},
+					},
+				}),
+				// Query 2: Events where user is creator
+				prisma.event.findMany({
+					select: {
+						id: true,
+						title: true,
+						eventType: true,
+						startDateUtc: true,
+						timezone: true,
+						creatorId: true,
+						locationPlace: {
+							select: {
+								displayName: true,
+								city: true,
+							},
+						},
+						creator: {
+							select: {
+								id: true,
+								profilePhotoUrl: true,
+							},
+						},
+						invitations: {
+							where: {
+								status: InvitationStatus.ACCEPTED,
+							},
+							select: {
+								invitedUser: {
+									select: {
+										id: true,
+										profilePhotoUrl: true,
+									},
+								},
+							},
+						},
+						_count: {
+							select: {
+								photoPrompts: {
+									where: {
+										deletedAtUtc: null,
+									},
+								},
+							},
+						},
+					},
+					where: {
+						creatorId: userId,
+						status: EventStatus.ACTIVE,
+						deletedAtUtc: null,
+					},
+				}),
+			]);
+
+			// Merge and deduplicate results
+			const eventMap = new Map();
+
+			// Add invited events
+			for (const invitation of invitations) {
+				const event = invitation.event;
+				eventMap.set(event.id, event);
+			}
+
+			// Add created events (only if not already in map)
+			for (const event of createdEvents) {
+				if (!eventMap.has(event.id)) {
+					eventMap.set(event.id, event);
+				}
+			}
+
+			// Convert to array and sort by startDateUtc ascending
+			const allEvents = Array.from(eventMap.values()).sort((a, b) => {
+				return a.startDateUtc.getTime() - b.startDateUtc.getTime();
+			});
+
+			// Transform to ActiveEvent format
+			const activeEvents = allEvents.map((event: any) => {
+				// Collect all attendee profile pictures (creator + accepted invitations)
+				const attendeeProfilePictures: string[] = [];
+
+				// Add creator's profile picture if not the requesting user and if it exists
+				if (event.creator.id !== userId && event.creator.profilePhotoUrl) {
+					attendeeProfilePictures.push(event.creator.profilePhotoUrl);
+				}
+
+				// Add accepted invitees' profile pictures (excluding requesting user)
+				for (const invitation of event.invitations) {
+					if (invitation.invitedUser.id !== userId && invitation.invitedUser.profilePhotoUrl) {
+						attendeeProfilePictures.push(invitation.invitedUser.profilePhotoUrl);
+					}
+				}
+
+				return {
+					id: event.id,
+					title: event.title,
+					eventType: event.eventType,
+					startDateUtc: event.startDateUtc.toISOString(),
+					timezone: event.timezone,
+					locationPlace: {
+						displayName: event.locationPlace.displayName,
+						city: event.locationPlace.city,
+					},
+					attendeeProfilePictures,
+					photoPromptsCount: event._count.photoPrompts,
+				};
+			});
+
+			logger.info('Active events retrieved successfully', {
+				userId,
+				eventsCount: activeEvents.length,
+			});
+
+			return {
+				success: true,
+				events: activeEvents,
+			};
+		} catch (error: any) {
+			logger.error('Error getting active events', {
+				error: error.message,
+				userId,
+			});
+
+			return {
+				success: false,
+				error: OPERATION_ERRORS.FAILED_TO_GET,
 			};
 		}
 	}

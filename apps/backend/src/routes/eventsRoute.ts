@@ -171,6 +171,83 @@ router.get('/upcoming', authenticateToken, EventsController.getUpcomingEvents);
 
 /**
  * @swagger
+ * /api/events/active:
+ *   get:
+ *     summary: Get active events
+ *     description: Retrieve all currently active events where the authenticated user is participating (as creator or invited guest with accepted status)
+ *     tags: [Events]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Active events retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 events:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       id:
+ *                         type: string
+ *                         description: Event ID
+ *                         example: "evt_123456"
+ *                       title:
+ *                         type: string
+ *                         description: Event title
+ *                         example: "Summer BBQ"
+ *                       eventType:
+ *                         type: string
+ *                         nullable: true
+ *                         description: AI-classified event type
+ *                         example: "food"
+ *                       startDateUtc:
+ *                         type: string
+ *                         format: date-time
+ *                         description: Event start date and time in ISO format
+ *                         example: "2024-07-15T18:00:00.000Z"
+ *                       timezone:
+ *                         type: string
+ *                         description: Event timezone
+ *                         example: "America/New_York"
+ *                       locationPlace:
+ *                         type: object
+ *                         properties:
+ *                           displayName:
+ *                             type: string
+ *                             description: Location display name
+ *                             example: "Central Park"
+ *                           city:
+ *                             type: string
+ *                             description: City name
+ *                             example: "New York"
+ *                       attendeeProfilePictures:
+ *                         type: array
+ *                         items:
+ *                           type: string
+ *                         description: Profile picture URLs of attendees (excluding requesting user)
+ *                         example: ["https://example.com/photo1.jpg", "https://example.com/photo2.jpg"]
+ *                       photoPromptsCount:
+ *                         type: integer
+ *                         description: Number of photo prompts generated for the event
+ *                         example: 5
+ *       401:
+ *         description: Authentication required
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+router.get('/active', authenticateToken, EventsController.getActiveEvents);
+
+/**
+ * @swagger
  * /api/events/past:
  *   get:
  *     summary: Get past events for feed

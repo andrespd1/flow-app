@@ -174,6 +174,28 @@ export class EventsController {
 		}
 	}
 
+	static async getActiveEvents(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+		try {
+			if (!req.user) {
+				res.status(401).json({
+					success: false,
+					error: AUTH_ERRORS.USER_NOT_AUTHENTICATED,
+				});
+				return;
+			}
+
+			const result = await eventsService.getActiveEvents(req.user.userId);
+
+			if (result.success) {
+				res.status(200).json(result);
+			} else {
+				res.status(500).json(result);
+			}
+		} catch (error) {
+			next(error);
+		}
+	}
+
 	static async updateEvent(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
 		try {
 			const { eventId } = req.params;

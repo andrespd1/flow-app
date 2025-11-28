@@ -49,7 +49,7 @@ export interface ActiveEvent {
 		city: string;
 	};
 	attendeeProfilePictures: string[];
-	photosCount: number;
+	photoPromptsCount: number;
 }
 
 export interface FeedEventUser {
