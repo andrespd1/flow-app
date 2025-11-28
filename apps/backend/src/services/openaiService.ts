@@ -58,7 +58,7 @@ export class OpenAIService {
 		city: string;
 		venueType: string;
 		weatherImpact: string;
-		description?: string;
+		description?: string | null;
 	}): Promise<PhotoPromptDistributionResponse> {
 		const PHOTO_PROMPT_DISTRIBUTION_PROMPT_ID = 'pmpt_68f6d9ca1db48196a24c0900c8e8967506b40eb4e8b4c9fe';
 		try {
@@ -123,7 +123,7 @@ export class OpenAIService {
 			weekday: string;
 			venueType: string;
 			weatherCondition: string;
-			description?: string;
+			description?: string | null;
 		},
 	): Promise<PhotoPromptGenerationResponse> {
 		const promptId = this.PHOTO_PROMPT_GENERATION_IDS[locale];

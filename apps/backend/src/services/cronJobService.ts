@@ -183,31 +183,25 @@ export class CronJobService {
 		});
 
 		try {
-			// Use a transaction to ensure atomicity:
-			// Event cannot be ACTIVE without prompts, and prompts cannot exist without event being ACTIVE
-			await prisma.$transaction(async (tx) => {
-				// Step 1: Update event status to ACTIVE and mark prompts as generated
-				await tx.event.update({
-					where: { id: event.id },
-					data: {
-						status: 'ACTIVE',
-						promptsGenerated: true,
-					},
-				});
+			// Step 1: Generate and distribute prompts
+			const result = await photoPromptsService.generateAndDistributePhotoPrompts(event.id);
 
-				logger.info(`Updated event status to ACTIVE: ${event.id}`);
+			if (!result.success) {
+				throw new Error(`Failed to generate and distribute prompts: ${result.error}`);
+			}
 
-				// Step 2: Generate and distribute prompts
-				const result = await photoPromptsService.generateAndDistributePhotoPrompts(event.id);
+			logger.info(`Generated and distributed prompts for event: ${event.id}`, {
+				createdPromptsCount: result.createdPromptsCount,
+				createdNotificationsCount: result.createdNotificationsCount,
+			});
 
-				if (!result.success) {
-					throw new Error(`Failed to generate and distribute prompts: ${result.error}`);
-				}
-
-				logger.info(`Generated and distributed prompts for event: ${event.id}`, {
-					createdPromptsCount: result.createdPromptsCount,
-					createdNotificationsCount: result.createdNotificationsCount,
-				});
+			// Step 2: Update event status to ACTIVE and mark prompts as generated
+			await prisma.event.update({
+				where: { id: event.id },
+				data: {
+					status: 'ACTIVE',
+					promptsGenerated: true,
+				},
 			});
 
 			logger.info(`Successfully activated event and generated prompts: ${event.id}`);
@@ -216,7 +210,7 @@ export class CronJobService {
 				eventId: event.id,
 				error: error.message,
 			});
-			throw error; // Re-throw to be caught by the caller
+			throw error;
 		}
 	}
 

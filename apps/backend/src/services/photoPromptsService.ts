@@ -425,7 +425,7 @@ export class PhotoPromptsService {
 				city: variables.city,
 				venueType: variables.venueType,
 				weatherImpact: variables.weatherImpact,
-				description: variables.description ?? undefined,
+				description: variables.description,
 			});
 
 			// Validate response
@@ -483,7 +483,7 @@ export class PhotoPromptsService {
 				weekday: variables.weekday,
 				venueType: variables.venueType,
 				weatherCondition: variables.weatherCondition,
-				description: variables.description ?? undefined,
+				description: variables.description,
 			});
 
 			// Validate response
