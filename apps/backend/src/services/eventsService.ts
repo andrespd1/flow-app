@@ -821,12 +821,14 @@ export class EventsService {
 				}
 			}
 
-			// Convert to array and sort by endDateUtc DESC, id DESC
-			const allEvents = Array.from(eventMap.values()).sort((a, b) => {
-				const dateCompare = b.endDateUtc.getTime() - a.endDateUtc.getTime();
-				if (dateCompare !== 0) return dateCompare;
-				return b.id.localeCompare(a.id);
-			});
+			// Convert to array, filter out events without photos, and sort by endDateUtc DESC, id DESC
+			const allEvents = Array.from(eventMap.values())
+				.filter((event) => event.eventPhotos.length > 0)
+				.sort((a, b) => {
+					const dateCompare = b.endDateUtc.getTime() - a.endDateUtc.getTime();
+					if (dateCompare !== 0) return dateCompare;
+					return b.id.localeCompare(a.id);
+				});
 
 			// Apply cursor pagination if provided
 			let paginatedEvents = allEvents;
