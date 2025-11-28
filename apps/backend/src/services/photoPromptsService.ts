@@ -43,7 +43,7 @@ export class PhotoPromptsService {
 					},
 					invitations: {
 						where: {
-							status: 'ACCEPTED',
+							status: { in: ['ACCEPTED', 'HOST'] },
 						},
 					},
 					weatherCache: {
@@ -94,8 +94,8 @@ export class PhotoPromptsService {
 			const endDate = createInTimezone(event.endDateUtc.toISOString(), event.timezone);
 			const durationHours = Math.round((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60));
 
-			// Get participant count
-			const participantCount = event.invitations.length + 1;
+			// Get participant count (including HOST invitation)
+			const participantCount = event.invitations.length;
 
 			// Calculate time context from startDateUtc
 			const timePeriod = this.getTimePeriodFromDate(event.startDateUtc, event.timezone);
@@ -731,7 +731,7 @@ export class PhotoPromptsService {
 					},
 					invitations: {
 						where: {
-							status: 'ACCEPTED',
+							status: { in: ['ACCEPTED', 'HOST'] },
 						},
 						include: {
 							invitedUser: {
@@ -852,7 +852,7 @@ export class PhotoPromptsService {
 					invitations: {
 						where: {
 							invitedUserId: userId,
-							status: 'ACCEPTED',
+							status: { in: ['ACCEPTED', 'HOST'] },
 						},
 						select: { id: true },
 					},

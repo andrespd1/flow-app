@@ -326,6 +326,7 @@ enum InvitationStatus {
   PENDING
   ACCEPTED
   DECLINED
+  HOST
 
   @@map("invitation_status")
 }

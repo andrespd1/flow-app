@@ -173,6 +173,15 @@ export class EventsService {
 					timezone: timezone,
 					promptsGenerated: false,
 					creatorId: userId,
+					invitations: {
+						create: {
+							invitedUserId: userId,
+							inviterUserId: userId,
+							status: InvitationStatus.HOST,
+							lastAttemptSentAtUtc: getUtcNow(),
+							respondedAtUtc: getUtcNow(),
+						},
+					},
 				},
 				include: {
 					locationPlace: true,
@@ -435,7 +444,7 @@ export class EventsService {
 							invitations: {
 								where: {
 									status: {
-										not: 'DECLINED',
+										notIn: ['DECLINED', 'PENDING'],
 									},
 								},
 							},
@@ -460,7 +469,7 @@ export class EventsService {
 					},
 					status: event.status as EventStatus,
 					photosCount: event._count.eventPhotos,
-					attendeesCount: event._count.invitations + 1, // +1 for the creator/host
+					attendeesCount: event._count.invitations,
 				})),
 				pagination,
 			};
@@ -488,31 +497,30 @@ export class EventsService {
 			const QUERY_LIMIT = 50;
 			const requestedPageSize = pageSize;
 
-			// Get upcoming events where user is invited OR creator (parallel queries)
-			const [invitations, createdEvents] = await Promise.all([
-				// Query 1: Events where user is invited
-				prisma.invitation.findMany({
-					select: {
-						id: true,
-						status: true,
-						event: {
-							select: {
-								id: true,
-								title: true,
-								startDateUtc: true,
-								timezone: true,
-								locationPlace: {
-									select: {
-										displayName: true,
-									},
+			// Get upcoming events through invitations (including HOST status)
+			const invitations = await prisma.invitation.findMany({
+				select: {
+					id: true,
+					status: true,
+					event: {
+						select: {
+							id: true,
+							title: true,
+							startDateUtc: true,
+							timezone: true,
+							locationPlace: {
+								select: {
+									displayName: true,
 								},
-								eventType: true,
-								creatorId: true,
-								_count: {
-									select: {
-										invitations: {
-											where: {
-												status: { in: [InvitationStatus.ACCEPTED, InvitationStatus.PENDING] },
+							},
+							eventType: true,
+							creatorId: true,
+							_count: {
+								select: {
+									invitations: {
+										where: {
+											status: {
+												not: InvitationStatus.DECLINED,
 											},
 										},
 									},
@@ -520,96 +528,36 @@ export class EventsService {
 							},
 						},
 					},
-					where: {
-						invitedUserId: userId,
-						status: { in: [InvitationStatus.ACCEPTED, InvitationStatus.PENDING] },
-						event: {
-							status: EventStatus.UPCOMING,
-							deletedAtUtc: null,
-						},
-					},
-					orderBy: [{ event: { startDateUtc: 'asc' } }, { id: 'asc' }],
-					take: QUERY_LIMIT,
-				}),
-				// Query 2: Events where user is creator
-				prisma.event.findMany({
-					select: {
-						id: true,
-						title: true,
-						startDateUtc: true,
-						timezone: true,
-						locationPlace: {
-							select: {
-								displayName: true,
-							},
-						},
-						eventType: true,
-						creatorId: true,
-						_count: {
-							select: {
-								invitations: {
-									where: {
-										status: { in: [InvitationStatus.ACCEPTED, InvitationStatus.PENDING] },
-									},
-								},
-							},
-						},
-					},
-					where: {
-						creatorId: userId,
+				},
+				where: {
+					invitedUserId: userId,
+					status: { not: InvitationStatus.DECLINED },
+					event: {
 						status: EventStatus.UPCOMING,
 						deletedAtUtc: null,
 					},
-					orderBy: { startDateUtc: 'asc' },
-					take: QUERY_LIMIT,
-				}),
-			]);
-
-			// Merge and deduplicate results
-			const eventMap = new Map();
-
-			// Add invited events
-			for (const invitation of invitations) {
-				eventMap.set(invitation.event.id, {
-					id: invitation.event.id,
-					title: invitation.event.title,
-					startDateUtc: invitation.event.startDateUtc,
-					timezone: invitation.event.timezone,
-					locationPlace: invitation.event.locationPlace,
-					eventType: invitation.event.eventType,
-					attendeesCount: invitation.event._count.invitations + 1, // +1 for the creator/host
-					isAccepted: invitation.status === InvitationStatus.ACCEPTED,
-				});
-			}
-
-			// Add created events (only if not already in map from invitation)
-			for (const event of createdEvents) {
-				if (!eventMap.has(event.id)) {
-					eventMap.set(event.id, {
-						id: event.id,
-						title: event.title,
-						startDateUtc: event.startDateUtc,
-						timezone: event.timezone,
-						locationPlace: event.locationPlace,
-						eventType: event.eventType,
-						attendeesCount: event._count.invitations + 1, // +1 for the creator/host
-						isAccepted: true, // Creator is always "accepted"
-					});
-				}
-			}
-
-			// Convert to array and sort by startDateUtc
-			const allEvents = Array.from(eventMap.values()).sort((a, b) => {
-				const dateCompare = a.startDateUtc.getTime() - b.startDateUtc.getTime();
-				if (dateCompare !== 0) return dateCompare;
-				// Secondary sort by ID for stable ordering
-				return a.id.localeCompare(b.id);
+				},
+				orderBy: [{ event: { startDateUtc: 'asc' } }, { id: 'asc' }],
+				take: QUERY_LIMIT,
 			});
+
+			// Map events
+			const allEvents = invitations.map((invitation) => ({
+				id: invitation.event.id,
+				title: invitation.event.title,
+				startDateUtc: invitation.event.startDateUtc,
+				timezone: invitation.event.timezone,
+				locationPlace: invitation.event.locationPlace,
+				eventType: invitation.event.eventType,
+				attendeesCount: invitation.event._count.invitations,
+				isAccepted:
+					invitation.status === InvitationStatus.ACCEPTED || invitation.status === InvitationStatus.HOST,
+			}));
 
 			// Apply cursor pagination if provided
 			let paginatedEvents = allEvents;
 			if (cursor) {
-				const decodedCursor = cursor; // Assuming cursor is the event ID
+				const decodedCursor = cursor;
 				const cursorIndex = allEvents.findIndex((e) => e.id === decodedCursor);
 				if (cursorIndex !== -1) {
 					paginatedEvents = allEvents.slice(cursorIndex + 1);
@@ -624,7 +572,7 @@ export class EventsService {
 			let nextCursor: string | undefined;
 			if (hasNext && events.length > 0) {
 				const lastEvent = events.at(-1);
-				nextCursor = encodeCursor(lastEvent.id);
+				nextCursor = encodeCursor(lastEvent!.id);
 			}
 
 			return {
@@ -671,164 +619,81 @@ export class EventsService {
 			const requestedPageSize = pageSize;
 			const now = getUtcNow();
 
-			// Get user event removals to filter them out
-			const userRemovals = await prisma.userEventRemoval.findMany({
-				where: { userId },
-				select: { eventId: true },
-			});
-			const removedEventIds = new Set(userRemovals.map((r) => r.eventId));
-
-			// Get past events where user is invited OR creator (parallel queries)
-			const [invitations, createdEvents] = await Promise.all([
-				// Query 1: Events where user is invited
-				prisma.invitation.findMany({
-					select: {
-						id: true,
-						status: true,
-						event: {
-							select: {
-								id: true,
-								title: true,
-								endDateUtc: true,
-								timezone: true,
-								locationPlace: {
-									select: {
-										displayName: true,
-									},
+			// Get past events through invitations (including HOST status)
+			const invitations = await prisma.invitation.findMany({
+				select: {
+					id: true,
+					status: true,
+					event: {
+						select: {
+							id: true,
+							title: true,
+							endDateUtc: true,
+							timezone: true,
+							locationPlace: {
+								select: {
+									displayName: true,
 								},
-								creator: {
-									select: {
-										id: true,
-										name: true,
-										username: true,
-										profilePhotoUrl: true,
-									},
+							},
+							creator: {
+								select: {
+									id: true,
+									name: true,
+									username: true,
+									profilePhotoUrl: true,
 								},
-								invitations: {
-									where: {
-										status: InvitationStatus.ACCEPTED,
-									},
-									select: {
-										invitedUser: {
-											select: {
-												id: true,
-												name: true,
-												username: true,
-												profilePhotoUrl: true,
-											},
+							},
+							invitations: {
+								where: {
+									status: { in: [InvitationStatus.ACCEPTED, InvitationStatus.HOST] },
+								},
+								select: {
+									invitedUser: {
+										select: {
+											id: true,
+											name: true,
+											username: true,
+											profilePhotoUrl: true,
 										},
 									},
 								},
-								eventPhotos: {
-									select: {
-										frontImageUrl: true,
-										backImageUrl: true,
-										frontThumbnailUrl: true,
-										backThumbnailUrl: true,
-										isDualCamera: true,
-										takenAtUtc: true,
-									},
-									orderBy: { takenAtUtc: 'asc' },
+							},
+							eventPhotos: {
+								select: {
+									frontImageUrl: true,
+									backImageUrl: true,
+									frontThumbnailUrl: true,
+									backThumbnailUrl: true,
+									isDualCamera: true,
+									takenAtUtc: true,
 								},
+								orderBy: { takenAtUtc: 'asc' },
 							},
 						},
 					},
-					where: {
-						invitedUserId: userId,
-						status: InvitationStatus.ACCEPTED,
-						event: {
-							deletedAtUtc: null,
-							status: { not: EventStatus.CANCELLED },
-							OR: [{ endDateUtc: { lte: now } }, { status: EventStatus.COMPLETED }],
-						},
-					},
-					orderBy: [{ event: { endDateUtc: 'desc' } }, { id: 'desc' }],
-					take: QUERY_LIMIT,
-				}),
-				// Query 2: Events where user is creator
-				prisma.event.findMany({
-					select: {
-						id: true,
-						title: true,
-						endDateUtc: true,
-						timezone: true,
-						locationPlace: {
-							select: {
-								displayName: true,
-							},
-						},
-						creator: {
-							select: {
-								id: true,
-								name: true,
-								username: true,
-								profilePhotoUrl: true,
-							},
-						},
-						invitations: {
-							where: {
-								status: InvitationStatus.ACCEPTED,
-							},
-							select: {
-								invitedUser: {
-									select: {
-										id: true,
-										name: true,
-										username: true,
-										profilePhotoUrl: true,
-									},
-								},
-							},
-						},
-						eventPhotos: {
-							select: {
-								frontImageUrl: true,
-								backImageUrl: true,
-								frontThumbnailUrl: true,
-								backThumbnailUrl: true,
-								isDualCamera: true,
-								takenAtUtc: true,
-							},
-							orderBy: { takenAtUtc: 'asc' },
-						},
-					},
-					where: {
-						creatorId: userId,
+				},
+				where: {
+					invitedUserId: userId,
+					status: { in: [InvitationStatus.ACCEPTED, InvitationStatus.HOST] },
+					event: {
 						deletedAtUtc: null,
 						status: { not: EventStatus.CANCELLED },
 						OR: [{ endDateUtc: { lte: now } }, { status: EventStatus.COMPLETED }],
+						userRemovals: {
+							none: {
+								userId: userId,
+							},
+						},
 					},
-					orderBy: [{ endDateUtc: 'desc' }, { id: 'desc' }],
-					take: QUERY_LIMIT,
-				}),
-			]);
+				},
+				orderBy: [{ event: { endDateUtc: 'desc' } }, { id: 'desc' }],
+				take: QUERY_LIMIT,
+			});
 
-			// Merge and deduplicate results, filtering out removed events
-			const eventMap = new Map();
-
-			// Add invited events
-			for (const invitation of invitations) {
-				const event = invitation.event;
-				if (!removedEventIds.has(event.id)) {
-					eventMap.set(event.id, event);
-				}
-			}
-
-			// Add created events (only if not already in map from invitation)
-			for (const event of createdEvents) {
-				if (!removedEventIds.has(event.id) && !eventMap.has(event.id)) {
-					eventMap.set(event.id, event);
-				}
-			}
-
-			// Convert to array, filter out events without photos, and sort by endDateUtc DESC, id DESC
-			const allEvents = Array.from(eventMap.values())
-				.filter((event) => event.eventPhotos.length > 0)
-				.sort((a, b) => {
-					const dateCompare = b.endDateUtc.getTime() - a.endDateUtc.getTime();
-					if (dateCompare !== 0) return dateCompare;
-					return b.id.localeCompare(a.id);
-				});
+			// Filter out events without photos and convert to array
+			const allEvents = invitations
+				.map((invitation) => invitation.event)
+				.filter((event) => event.eventPhotos.length > 0);
 
 			// Apply cursor pagination if provided
 			let paginatedEvents = allEvents;
@@ -853,23 +718,15 @@ export class EventsService {
 
 			// Transform to PastFeedEvent format
 			const feedEvents = events.map((event) => {
-				// Combine creator and accepted invitees into users array
-				const users = [
-					{
-						id: event.creator.id,
-						name: event.creator.name,
-						username: event.creator.username,
-						profilePhotoUrl: event.creator.profilePhotoUrl,
-					},
-					...event.invitations
-						.map((inv: any) => ({
-							id: inv.invitedUser.id,
-							name: inv.invitedUser.name,
-							username: inv.invitedUser.username,
-							profilePhotoUrl: inv.invitedUser.profilePhotoUrl,
-						}))
-						.sort((a: any, b: any) => a.name.localeCompare(b.name)), // Sort alphabetically by name
-				];
+				// Get all users from invitations (ACCEPTED and HOST)
+				const users = event.invitations
+					.map((inv: any) => ({
+						id: inv.invitedUser.id,
+						name: inv.invitedUser.name,
+						username: inv.invitedUser.username,
+						profilePhotoUrl: inv.invitedUser.profilePhotoUrl,
+					}))
+					.sort((a: any, b: any) => a.name.localeCompare(b.name));
 
 				// Map event photos to pictures array
 				const pictures = event.eventPhotos.map((photo: any) => ({
@@ -923,150 +780,71 @@ export class EventsService {
 
 	async getActiveEvents(userId: string): Promise<GetActiveEventsResponse> {
 		try {
-			// Get active events where user is invited OR creator (parallel queries)
-			const [invitations, createdEvents] = await Promise.all([
-				// Query 1: Events where user is invited with ACCEPTED status
-				prisma.invitation.findMany({
-					select: {
-						id: true,
-						event: {
-							select: {
-								id: true,
-								title: true,
-								eventType: true,
-								startDateUtc: true,
-								timezone: true,
-								creatorId: true,
-								locationPlace: {
-									select: {
-										displayName: true,
-										city: true,
-									},
+			// Get active events through invitations (including HOST status)
+			const invitations = await prisma.invitation.findMany({
+				select: {
+					id: true,
+					event: {
+						select: {
+							id: true,
+							title: true,
+							eventType: true,
+							startDateUtc: true,
+							timezone: true,
+							creatorId: true,
+							locationPlace: {
+								select: {
+									displayName: true,
+									city: true,
 								},
-								creator: {
-									select: {
-										id: true,
-										profilePhotoUrl: true,
-									},
+							},
+							invitations: {
+								where: {
+									status: { in: [InvitationStatus.ACCEPTED, InvitationStatus.HOST] },
 								},
-								invitations: {
-									where: {
-										status: InvitationStatus.ACCEPTED,
-									},
-									select: {
-										invitedUser: {
-											select: {
-												id: true,
-												profilePhotoUrl: true,
-											},
+								select: {
+									invitedUser: {
+										select: {
+											id: true,
+											profilePhotoUrl: true,
 										},
 									},
 								},
-								_count: {
-									select: {
-										photoPrompts: {
-											where: {
-												deletedAtUtc: null,
-											},
+							},
+							_count: {
+								select: {
+									photoPrompts: {
+										where: {
+											deletedAtUtc: null,
 										},
 									},
 								},
 							},
 						},
 					},
-					where: {
-						invitedUserId: userId,
-						status: InvitationStatus.ACCEPTED,
-						event: {
-							status: EventStatus.ACTIVE,
-							deletedAtUtc: null,
-						},
-					},
-				}),
-				// Query 2: Events where user is creator
-				prisma.event.findMany({
-					select: {
-						id: true,
-						title: true,
-						eventType: true,
-						startDateUtc: true,
-						timezone: true,
-						creatorId: true,
-						locationPlace: {
-							select: {
-								displayName: true,
-								city: true,
-							},
-						},
-						creator: {
-							select: {
-								id: true,
-								profilePhotoUrl: true,
-							},
-						},
-						invitations: {
-							where: {
-								status: InvitationStatus.ACCEPTED,
-							},
-							select: {
-								invitedUser: {
-									select: {
-										id: true,
-										profilePhotoUrl: true,
-									},
-								},
-							},
-						},
-						_count: {
-							select: {
-								photoPrompts: {
-									where: {
-										deletedAtUtc: null,
-									},
-								},
-							},
-						},
-					},
-					where: {
-						creatorId: userId,
+				},
+				where: {
+					invitedUserId: userId,
+					status: { in: [InvitationStatus.ACCEPTED, InvitationStatus.HOST] },
+					event: {
 						status: EventStatus.ACTIVE,
 						deletedAtUtc: null,
 					},
-				}),
-			]);
-
-			// Merge and deduplicate results
-			const eventMap = new Map();
-
-			// Add invited events
-			for (const invitation of invitations) {
-				const event = invitation.event;
-				eventMap.set(event.id, event);
-			}
-
-			// Add created events (only if not already in map)
-			for (const event of createdEvents) {
-				if (!eventMap.has(event.id)) {
-					eventMap.set(event.id, event);
-				}
-			}
+				},
+			});
 
 			// Convert to array and sort by startDateUtc ascending
-			const allEvents = Array.from(eventMap.values()).sort((a, b) => {
-				return a.startDateUtc.getTime() - b.startDateUtc.getTime();
-			});
+			const allEvents = invitations
+				.map((invitation) => invitation.event)
+				.sort((a, b) => {
+					return a.startDateUtc.getTime() - b.startDateUtc.getTime();
+				});
 
 			// Transform to ActiveEvent format
 			const activeEvents = allEvents.map((event: any) => {
-				// Collect all attendee profile pictures (creator + accepted invitations)
+				// Collect all attendee profile pictures (excluding requesting user)
 				const attendeeProfilePictures: string[] = [];
 
-				// Add creator's profile picture if not the requesting user and if it exists
-				if (event.creator.id !== userId && event.creator.profilePhotoUrl) {
-					attendeeProfilePictures.push(event.creator.profilePhotoUrl);
-				}
-
-				// Add accepted invitees' profile pictures (excluding requesting user)
 				for (const invitation of event.invitations) {
 					if (invitation.invitedUser.id !== userId && invitation.invitedUser.profilePhotoUrl) {
 						attendeeProfilePictures.push(invitation.invitedUser.profilePhotoUrl);
@@ -1601,7 +1379,7 @@ export class EventsService {
 			const startDateUtc = new Date(year, month - 1, 1); // First day of month
 			const endDateUtc = new Date(year, month, 0, 23, 59, 59, 999); // Last day of month
 
-			// Get all events where user is creator or invited participant
+			// Get all events where user has an invitation (including HOST status)
 			// but exclude events where user has removed participation from that specific event
 			const events = await prisma.event.findMany({
 				where: {
@@ -1612,20 +1390,14 @@ export class EventsService {
 							userId: userId,
 						},
 					},
-					OR: [
-						// User is creator
-						{ creatorId: userId },
-						// User is invited and accepted/pending
-						{
-							invitations: {
-								some: {
-									invitedUserId: userId,
-									status: { in: [InvitationStatus.ACCEPTED, InvitationStatus.PENDING] },
-									revokedAtUtc: null,
-								},
-							},
+					// User has invitation (ACCEPTED, PENDING, or HOST)
+					invitations: {
+						some: {
+							invitedUserId: userId,
+							status: { in: [InvitationStatus.ACCEPTED, InvitationStatus.PENDING, InvitationStatus.HOST] },
+							revokedAtUtc: null,
 						},
-					],
+					},
 					// Event overlaps with requested month
 					AND: [{ startDateUtc: { lte: endDateUtc } }, { endDateUtc: { gte: startDateUtc } }],
 				},

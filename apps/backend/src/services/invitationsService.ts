@@ -205,6 +205,7 @@ export class InvitationsService {
 						where: {
 							eventId,
 							invitedUserId: userId,
+							status: { not: InvitationStatus.HOST }
 						},
 					});
 
@@ -345,6 +346,7 @@ export class InvitationsService {
 						where: {
 							eventId,
 							invitedUserId: user.id,
+							status: { not: InvitationStatus.HOST }
 						},
 					});
 
@@ -517,7 +519,10 @@ export class InvitationsService {
 				status,
 				includePast,
 			});
-			const whereClause: any = { invitedUserId: userId };
+			const whereClause: any = {
+				invitedUserId: userId,
+				status: { not: InvitationStatus.HOST }
+			};
 			if (status) {
 				whereClause.status = status;
 			}
@@ -647,6 +652,18 @@ export class InvitationsService {
 				return {
 					success: false,
 					error: INVITATION_ERRORS.NOT_FOUND,
+				};
+			}
+
+			// Business Rule: Cannot respond to HOST invitations
+			if (invitation.status === InvitationStatus.HOST) {
+				logger.warn('User attempted to respond to HOST invitation', {
+					invitationId,
+					userId,
+				});
+				return {
+					success: false,
+					error: INVITATION_ERRORS.CANNOT_RESPOND_TO_HOST,
 				};
 			}
 
@@ -793,6 +810,18 @@ export class InvitationsService {
 				return {
 					success: false,
 					error: INVITATION_ERRORS.NOT_FOUND,
+				};
+			}
+
+			// Business Rule: Cannot resend HOST invitations
+			if (invitation.status === InvitationStatus.HOST) {
+				logger.warn('Attempted to resend HOST invitation', {
+					invitationId,
+					userId,
+				});
+				return {
+					success: false,
+					error: INVITATION_ERRORS.CANNOT_RESEND_HOST,
 				};
 			}
 
@@ -1044,6 +1073,18 @@ export class InvitationsService {
 				return {
 					success: false,
 					error: INVITATION_ERRORS.NOT_FOUND,
+				};
+			}
+
+			// Business Rule: Cannot revoke HOST invitations
+			if (invitation.status === InvitationStatus.HOST) {
+				logger.warn('Attempted to revoke HOST invitation', {
+					invitationId,
+					userId,
+				});
+				return {
+					success: false,
+					error: INVITATION_ERRORS.CANNOT_REVOKE_HOST,
 				};
 			}
 

@@ -21,4 +21,7 @@ export const INVITATION_ERRORS = {
 	ALREADY_REVOKED: 'Invitation has already been revoked',
 	CANNOT_REVOKE_ACCEPTED: 'Cannot revoke invitation that has been accepted',
 	CANNOT_REVOKE_PAST_EVENT: 'Cannot revoke invitation for past events',
+	CANNOT_RESPOND_TO_HOST: 'Cannot respond to HOST invitations',
+	CANNOT_RESEND_HOST: 'Cannot resend HOST invitations',
+	CANNOT_REVOKE_HOST: 'Cannot revoke HOST invitations',
 } as const;
