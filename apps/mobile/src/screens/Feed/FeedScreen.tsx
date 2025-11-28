@@ -1,18 +1,19 @@
 import { Button, Container, Icon, Stack, Text } from '@src/components';
 import FeedItem from '@src/components/FeedItem';
-import UpcomingEventsCarousel from '@src/components/UpcomingEventsCarousel';
+import UpcomingEventsCarousel from '@src/screens/Feed/components/UpcomingEventsCarousel';
 import SkeletonFeedItem from '@src/skeletons/SkeletonFeedItem';
 import { useTheme } from '@src/theme';
 import { useNotificationState } from '@src/contexts/NotificationStateContext';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { FlatList } from 'react-native';
-import type { PastFeedEvent } from '@flow/shared/entities';
+import { ActiveEvent, type PastFeedEvent } from '@flow/shared/entities';
 import { eventsService } from '@src/services/eventsService';
 import { useIntl } from 'react-intl';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { MainTabParamList, FeedStackParamList } from '@src/navigation/types';
 import messages from './feedScreenMessages';
+import ActiveEventsCarousel from './components/ActiveEventsCarousel';
 
 const transformPastEventToFeedItem = (event: PastFeedEvent) => ({
 	id: event.id,
@@ -37,6 +38,7 @@ const FeedScreen = () => {
 	const navigation = useNavigation<BottomTabNavigationProp<MainTabParamList>>();
 	const route = useRoute<RouteProp<FeedStackParamList, 'FeedRoot'>>();
 	const [events, setEvents] = useState<any[]>([]);
+	const [activeEvents, setActiveEvents] = useState<ActiveEvent[]>([]);
 	const [isLoading, setIsLoading] = useState(true);
 	const [loadingMore, setLoadingMore] = useState(false);
 	const [refreshing, setRefreshing] = useState(false);
@@ -170,7 +172,15 @@ const FeedScreen = () => {
 	return (
 		<Container layout={{ flex: 1 }}>
 			<FlatList
-				ListHeaderComponent={<UpcomingEventsCarousel onRefresh={handleCarouselRefresh} />}
+				ListHeaderComponent={
+					<Stack gap={0}>
+						<ActiveEventsCarousel data={activeEvents} />
+						<UpcomingEventsCarousel
+							onRefresh={handleCarouselRefresh}
+							collapsed={Boolean(activeEvents.length)}
+						/>
+					</Stack>
+				}
 				ListEmptyComponent={getListEmptyComponent()}
 				data={events}
 				renderItem={(item) => <FeedItem data={item} />}

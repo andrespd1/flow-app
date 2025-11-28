@@ -379,3 +379,45 @@ export const formatWeatherDate = (dateString: string, intl: any): string => {
 		return 'Date unavailable';
 	}
 };
+
+/**
+ * Calculates elapsed time from a start date to now
+ * Format: "Xh Ym" (e.g., "2h 15m", "45m", "3h 0m")
+ *
+ * @param startDateUtc - ISO date string for when event started
+ * @returns Formatted elapsed time string
+ */
+export const calculateElapsedTime = (startDateUtc: string): string => {
+	try {
+		const startDate = new Date(startDateUtc);
+		const now = new Date();
+
+		// Validate date
+		if (Number.isNaN(startDate.getTime())) {
+			return '0m';
+		}
+
+		// Calculate difference in milliseconds
+		const diffMs = now.getTime() - startDate.getTime();
+
+		// Handle future dates or negative values
+		if (diffMs < 0) {
+			return '0m';
+		}
+
+		// Convert to minutes and hours
+		const totalMinutes = Math.floor(diffMs / (1000 * 60));
+		const hours = Math.floor(totalMinutes / 60);
+		const minutes = totalMinutes % 60;
+
+		// Format based on duration
+		if (hours === 0) {
+			return `${minutes}m`;
+		} else {
+			return `${hours}h ${minutes}m`;
+		}
+	} catch (error) {
+		console.warn('Error calculating elapsed time:', error);
+		return '0m';
+	}
+};

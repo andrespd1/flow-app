@@ -38,6 +38,20 @@ export type UpcomingEvent = Pick<Event, 'id' | 'title' | 'startDateUtc' | 'timez
 	isAccepted: boolean;
 };
 
+export interface ActiveEvent {
+	id: string;
+	title: string;
+	eventType: string | null;
+	startDateUtc: string;
+	timezone: string;
+	locationPlace: {
+		displayName: string;
+		city: string;
+	};
+	attendeeProfilePictures: string[];
+	photosCount: number;
+}
+
 export interface FeedEventUser {
 	id: string;
 	name: string;

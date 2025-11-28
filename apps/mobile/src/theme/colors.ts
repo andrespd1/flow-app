@@ -208,6 +208,16 @@ export const THEME_COLORS = {
 		confirmedStatusBadgeBg: BASE_COLORS.success600,
 	},
 
+	activeEventsCarousel: {
+		title: BASE_COLORS.white,
+		statusBadgeBg: BASE_COLORS.success600,
+		statusText: BASE_COLORS.white,
+		timeText: BASE_COLORS.white,
+		locationText: BASE_COLORS.neutral50,
+		photosBadgeBg: BASE_COLORS.blackTransparent,
+		photosText: BASE_COLORS.white,
+	},
+
 	segmentedControl: {
 		background: 'rgba(10, 10, 10, 0.7)',
 		backgroundActive: BASE_COLORS.primary600,

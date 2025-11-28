@@ -1,5 +1,5 @@
 import { FlatList, Pressable, ListRenderItem, View, StyleSheet } from 'react-native';
-import { Stack, Text } from './base';
+import { Stack, Text } from '../../../components/base';
 import { useTheme } from '@src/theme';
 import { LinearGradient } from 'expo-linear-gradient';
 import { UpcomingEvent } from '@flow/shared';
@@ -11,6 +11,7 @@ import { useNavigation, CommonActions } from '@react-navigation/native';
 
 const CARD_DIMENSIONS = {
 	width: 180,
+	collapsedWidth: 140,
 };
 
 interface EventDateInfo {
@@ -25,6 +26,10 @@ const messages = defineMessages({
 		id: `${SCOPE}.title`,
 		defaultMessage: 'Upcoming events',
 	},
+	titleCollapsed: {
+		id: `${SCOPE}.title`,
+		defaultMessage: 'Upcoming',
+	},
 	attendees: {
 		id: `${SCOPE}.attendees`,
 		defaultMessage: '{attendeesCount} attendees',
@@ -33,9 +38,10 @@ const messages = defineMessages({
 
 interface UpcomingEventsCarouselProps {
 	onRefresh?: (refreshFn: () => Promise<void>) => void;
+	collapsed?: boolean;
 }
 
-const UpcomingEventsCarousel = ({ onRefresh }: UpcomingEventsCarouselProps) => {
+const UpcomingEventsCarousel = ({ onRefresh, collapsed = false }: UpcomingEventsCarouselProps) => {
 	// State
 	const [events, setEvents] = useState<UpcomingEvent[]>([]);
 	const [loading, setLoading] = useState(true);
@@ -103,6 +109,15 @@ const UpcomingEventsCarousel = ({ onRefresh }: UpcomingEventsCarouselProps) => {
 					gap: 6,
 					marginRight: 12,
 				},
+				collapsedCard: {
+					width: CARD_DIMENSIONS.collapsedWidth,
+					borderRadius: 12,
+					padding: 10,
+					justifyContent: 'center',
+					gap: 4,
+					marginRight: 12,
+					backgroundColor: theme.colors.surface,
+				},
 				fullWidth: {
 					width: '100%',
 				},
@@ -149,7 +164,7 @@ const UpcomingEventsCarousel = ({ onRefresh }: UpcomingEventsCarouselProps) => {
 			const date = new Date(event.startDateUtc);
 			mapping.set(event.id, {
 				day: date.getDate(),
-				month: date.toLocaleString('default', { month: 'short' }).toLocaleUpperCase(),
+				month: date.toLocaleString('default', { month: 'short' }).toUpperCase(),
 				time: `${date.getHours().toString().padStart(2, '0')}:${date
 					.getUTCMinutes()
 					.toString()
@@ -168,8 +183,44 @@ const UpcomingEventsCarousel = ({ onRefresh }: UpcomingEventsCarouselProps) => {
 		[theme],
 	);
 
-	// Render functions
-	const renderItem: ListRenderItem<UpcomingEvent> = useCallback(
+	const renderCollapsedCard: ListRenderItem<UpcomingEvent> = useCallback(
+		({ item }) => {
+			const dateInfo = eventDateMap.get(item.id);
+			return (
+				<Pressable
+					key={item.id}
+					onPress={() => {
+						if (item.id) {
+							navigation.dispatch(
+								CommonActions.navigate({
+									name: 'FeedTab',
+									params: {
+										screen: 'EventDetails',
+										params: { eventId: item.id },
+									},
+								}),
+							);
+						}
+					}}
+				>
+					<View style={styles.collapsedCard}>
+						{/* Title */}
+						<Text weight="semibold" size="lg" numberOfLines={1} style={{ color: theme.colors.textOnSurface }}>
+							{item.title}
+						</Text>
+						{/* Date and Time */}
+						<Text weight="bold" size="xs2" style={{ color: theme.colors.textSecondary }}>
+							{dateInfo?.day} {dateInfo?.month} • {dateInfo?.time}
+						</Text>
+					</View>
+				</Pressable>
+			);
+		},
+		[eventDateMap, navigation, styles, theme],
+	);
+
+	// Render normal card (full version)
+	const renderNormalCard: ListRenderItem<UpcomingEvent> = useCallback(
 		({ item }) => (
 			<Pressable
 				key={item.id}
@@ -232,16 +283,20 @@ const UpcomingEventsCarousel = ({ onRefresh }: UpcomingEventsCarouselProps) => {
 				</LinearGradient>
 			</Pressable>
 		),
-		[eventDateMap, getGradientColor, navigation],
+		[eventDateMap, getGradientColor, navigation, styles],
 	);
+
+	// Select render function based on collapsed state
+	const renderItem = collapsed ? renderCollapsedCard : renderNormalCard;
+
 	if (loading) return <SkeletonUpcomingEventsCarousel />;
 	if (!events?.length) return null;
 
 	return (
 		// Container
-		<Stack spacing={{ paddingVertical: 'lg', paddingLeft: 'xl' }}>
-			<Text weight="semibold" size="2xl" style={styles.titleText}>
-				<FormattedMessage {...messages.title} />
+		<Stack spacing={{ paddingVertical: collapsed ? 'xxs' : 'lg', paddingLeft: 'xl' }}>
+			<Text weight="semibold" size={collapsed ? 'xl' : '2xl'} style={styles.titleText}>
+				<FormattedMessage {...(collapsed ? messages.titleCollapsed : messages.title)} />
 			</Text>
 			<FlatList
 				style={styles.flatList}
