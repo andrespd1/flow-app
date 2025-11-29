@@ -13,6 +13,7 @@ import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { IntlProvider } from 'react-intl';
 import { ThemeProvider, useTheme } from '@src/theme';
 import { AppNavigator } from '@src/navigation/AppNavigator';
+import { AuthProvider } from '@src/contexts/AuthContext';
 import { NotificationProvider } from '@src/contexts/NotificationContext';
 import { NotificationStateProvider } from '@src/contexts/NotificationStateContext';
 import NotificationRenderer from '@src/components/notifications/NotificationRenderer';
@@ -42,17 +43,19 @@ function AppContent() {
 	}, [theme]);
 
 	return (
-		<NavigationContainer theme={navigationTheme} fallback={<Text>Loading...</Text>}>
-			<IntlProvider locale="en" messages={{}}>
-				<NotificationStateProvider>
-					<NotificationProvider>
-						<StatusBar style="auto" />
-						<AppNavigator />
-						<NotificationRenderer />
-					</NotificationProvider>
-				</NotificationStateProvider>
-			</IntlProvider>
-		</NavigationContainer>
+		<AuthProvider>
+			<NavigationContainer theme={navigationTheme} fallback={<Text>Loading...</Text>}>
+				<IntlProvider locale="en" messages={{}}>
+					<NotificationStateProvider>
+						<NotificationProvider>
+							<StatusBar style="auto" />
+							<AppNavigator />
+							<NotificationRenderer />
+						</NotificationProvider>
+					</NotificationStateProvider>
+				</IntlProvider>
+			</NavigationContainer>
+		</AuthProvider>
 	);
 }
 

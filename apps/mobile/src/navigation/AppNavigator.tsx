@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { createStackNavigator } from '@react-navigation/stack';
-import * as SecureStore from 'expo-secure-store';
-import { JWT_TOKEN_KEY } from '@src/constants';
+import { useAuth } from '@src/contexts/AuthContext';
+import { userService } from '@src/services';
 import { AuthStackNavigator } from './AuthStackNavigator';
 import { MainTabNavigator } from './MainTabNavigator';
 
@@ -10,26 +10,46 @@ import type { RootStackParamList } from './types';
 const Stack = createStackNavigator<RootStackParamList>();
 
 export function AppNavigator() {
+	const { token, setUser, logout, isLoading: authLoading } = useAuth();
+	const [isValidating, setIsValidating] = useState(true);
 	const [initialRoute, setInitialRoute] = useState<keyof RootStackParamList>('Auth');
-	const [isLoading, setIsLoading] = useState(true);
 
 	useEffect(() => {
-		const checkAuthToken = async () => {
+		const validateToken = async () => {
+			if (!token) {
+				setIsValidating(false);
+				setInitialRoute('Auth');
+				return;
+			}
+
 			try {
-				const token = await SecureStore.getItemAsync(JWT_TOKEN_KEY);
-				setInitialRoute(token ? 'Main' : 'Auth');
+				const response = await userService.getCurrentUser();
+				if (response.success && response.user) {
+					setUser(response.user);
+					if (response.user.isProfileComplete && response.user.hasAcceptedTerms) {
+						setInitialRoute('Main');
+					} else {
+						setInitialRoute('Auth');
+					}
+				} else {
+					await logout();
+					setInitialRoute('Auth');
+				}
 			} catch (error) {
-				console.error('Error checking auth token:', error);
+				console.error('Error validating token:', error);
+				await logout();
 				setInitialRoute('Auth');
 			} finally {
-				setIsLoading(false);
+				setIsValidating(false);
 			}
 		};
 
-		checkAuthToken();
-	}, []);
+		if (!authLoading) {
+			validateToken();
+		}
+	}, [token, authLoading, setUser, logout]);
 
-	if (isLoading) {
+	if (authLoading || isValidating) {
 		return null;
 	}
 

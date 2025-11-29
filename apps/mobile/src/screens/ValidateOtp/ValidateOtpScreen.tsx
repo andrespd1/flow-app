@@ -5,8 +5,7 @@ import { useNavigation, useRoute, RouteProp, CommonActions } from '@react-naviga
 import { StackNavigationProp } from '@react-navigation/stack';
 import CodeVerification from '@src/components/CodeVerification';
 import { authService } from '@src/services';
-import * as SecureStore from 'expo-secure-store';
-import { JWT_TOKEN_KEY } from '@src/constants';
+import { useAuth } from '@src/contexts/AuthContext';
 import { AuthStackParamList } from '@src/navigation/types';
 
 type ValidateOtpScreenNavigationProp = StackNavigationProp<AuthStackParamList, 'ValidateOtp'>;
@@ -15,6 +14,7 @@ type ValidateOtpScreenRouteProp = RouteProp<AuthStackParamList, 'ValidateOtp'>;
 const ValidateOtpScreen = () => {
 	const navigation = useNavigation<ValidateOtpScreenNavigationProp>();
 	const route = useRoute<ValidateOtpScreenRouteProp>();
+	const { login } = useAuth();
 	const [otpCode, setOtpCode] = useState('');
 	const [isCodeValid, setIsCodeValid] = useState(false);
 	const [isLoading, setIsLoading] = useState(false);
@@ -39,9 +39,9 @@ const ValidateOtpScreen = () => {
 		setError('');
 		try {
 			const response = await authService.verifyOTP(phoneNumber.raw, otpCode);
-			if (response.success && response.token) {
-				await SecureStore.setItemAsync(JWT_TOKEN_KEY, response.token);
-				if (response.isProfileComplete && response.termsAcceptedAtUtc) {
+			if (response.success && response.token && response.user) {
+				await login(response.token, response.user);
+				if (response.isProfileComplete && response.hasAcceptedTerms) {
 					const rootNavigation = navigation.getParent();
 					if (rootNavigation) {
 						rootNavigation.dispatch(
@@ -67,7 +67,7 @@ const ValidateOtpScreen = () => {
 		} finally {
 			setIsLoading(false);
 		}
-	}, [isCodeValid, phoneNumber.raw, otpCode, isLoading]);
+	}, [isCodeValid, phoneNumber.raw, otpCode, isLoading, login, navigation]);
 
 	// Extract event handlers to prevent recreation
 	const handleCodeChange = useCallback(

@@ -6,6 +6,12 @@ import { Platform } from 'react-native';
 
 const API_BASE_URL = Platform.OS === 'ios' ? 'http://localhost:3000' : 'http://10.0.2.2:3000';
 
+let globalLogoutCallback: (() => void) | null = null;
+
+export const setGlobalLogoutCallback = (callback: () => void) => {
+	globalLogoutCallback = callback;
+};
+
 interface RequestOptions {
 	requireAuth?: boolean;
 	config?: AxiosRequestConfig;
@@ -70,6 +76,17 @@ class ApiService {
 						message: error.message,
 					});
 				}
+
+				// Handle 401/403 responses - trigger global logout
+				if (error.response?.status === 401 || error.response?.status === 403) {
+					if (__DEV__) {
+						console.warn('🚨 Unauthorized response detected - triggering logout');
+					}
+					if (globalLogoutCallback) {
+						globalLogoutCallback();
+					}
+				}
+
 				return Promise.reject(error);
 			},
 		);
