@@ -8,11 +8,7 @@ import type {
 	UpdateProfileResponse,
 	SearchUsersResponse,
 } from '@flow/shared/responses';
-import {
-	USER_ERRORS,
-	SUCCESS_MESSAGES,
-	OPERATION_ERRORS,
-} from '@constants/messages';
+import { USER_ERRORS, SUCCESS_MESSAGES, OPERATION_ERRORS } from '@constants/messages';
 import { uploadProfilePhoto } from '@config/gcp-storage';
 
 export class UsersService {
@@ -22,6 +18,7 @@ export class UsersService {
 				where: { id: userId },
 				select: {
 					id: true,
+					username: true,
 					phoneNumber: true,
 					name: true,
 					profilePhotoUrl: true,
@@ -56,6 +53,7 @@ export class UsersService {
 				success: true,
 				user: {
 					id: user.id,
+					username: user.username,
 					phoneNumber: user.phoneNumber,
 					name: user.name || '',
 					profilePhotoUrl: user.profilePhotoUrl,
@@ -219,7 +217,11 @@ export class UsersService {
 		}
 	}
 
-	async searchUsers(query: string, limit: number = 3, excludeUserIds?: string[]): Promise<SearchUsersResponse> {
+	async searchUsers(
+		query: string,
+		limit: number = 3,
+		excludeUserIds?: string[],
+	): Promise<SearchUsersResponse> {
 		try {
 			if (!query.trim()) {
 				return {
@@ -235,11 +237,12 @@ export class UsersService {
 						mode: 'insensitive',
 					},
 					deletedAtUtc: null,
-					...(excludeUserIds && excludeUserIds.length > 0 && {
-						id: {
-							notIn: excludeUserIds,
-						},
-					}),
+					...(excludeUserIds &&
+						excludeUserIds.length > 0 && {
+							id: {
+								notIn: excludeUserIds,
+							},
+						}),
 				},
 				select: {
 					id: true,

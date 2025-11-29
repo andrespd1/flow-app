@@ -6,6 +6,7 @@ export interface GetCurrentUserResponse extends BaseResponse {
 		User,
 		| 'id'
 		| 'phoneNumber'
+		| 'username'
 		| 'name'
 		| 'profilePhotoUrl'
 		| 'language'
@@ -17,10 +18,7 @@ export interface GetCurrentUserResponse extends BaseResponse {
 }
 
 export interface UpdateProfileResponse extends BaseResponse {
-	user?: Pick<
-		User,
-		'id' | 'phoneNumber' | 'name' | 'profilePhotoUrl' | 'language' | 'timezone'
-	>;
+	user?: Pick<User, 'id' | 'phoneNumber' | 'name' | 'profilePhotoUrl' | 'language' | 'timezone'>;
 }
 
 export interface DeleteAccountResponse extends BaseResponse {
