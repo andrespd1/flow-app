@@ -102,7 +102,7 @@ const InvitePeopleModal = ({ visible, onClose, onInvite, loading = false }: Invi
 				.filter((contact) => {
 					const nameMatch = contact.name?.toLowerCase().includes(lowerQuery);
 					const phoneMatch = contact.phoneNumbers?.some((phone: Contacts.PhoneNumber) =>
-						phone.number?.toLowerCase().includes(lowerQuery),
+						phone.digits?.toLowerCase().includes(lowerQuery),
 					);
 					return nameMatch || phoneMatch;
 				})
