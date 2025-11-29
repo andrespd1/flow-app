@@ -1,6 +1,18 @@
 import { Button, Stack } from '@src/components';
 import { FormattedMessage } from 'react-intl';
 import messages from '../createEventScreenMessages';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { View, StyleSheet } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useTheme } from '@src/theme';
+
+export const STICKY_FOOTER_CONFIG = {
+	GRADIENT_HEIGHT: 70,
+	BUTTON_AREA_HEIGHT: 140,
+	get TOTAL_SAFE_PADDING() {
+		return this.BUTTON_AREA_HEIGHT + this.GRADIENT_HEIGHT;
+	},
+};
 
 interface CreateEventActionsProps {
 	isEventCreated: boolean;
@@ -23,10 +35,18 @@ const CreateEventActions = ({
 	onPrimaryAction,
 	onSecondaryAction,
 }: CreateEventActionsProps) => {
+	const { bottom } = useSafeAreaInsets();
+	const { theme } = useTheme();
+
 	if (isEventCreated) {
 		return (
 			<Stack flex align="center" justify="end">
-				<Button icon={{ name: 'add' }} loading={isCreatingEvent} onPress={onPrimaryAction} iconDirection="left">
+				<Button
+					icon={{ name: 'add' }}
+					loading={isCreatingEvent}
+					onPress={onPrimaryAction}
+					iconDirection="left"
+				>
 					<FormattedMessage {...messages.invitePeopleButton} />
 				</Button>
 				<Button onPress={onSecondaryAction} variant="outline">
@@ -36,22 +56,44 @@ const CreateEventActions = ({
 		);
 	}
 
+	const styles = StyleSheet.create({
+		container: {
+			position: 'absolute',
+			bottom: 0,
+			right: 0,
+			left: 0,
+		},
+		gradient: {
+			paddingTop: STICKY_FOOTER_CONFIG.GRADIENT_HEIGHT,
+			paddingBottom: 16 + bottom,
+			paddingHorizontal: 32,
+		},
+	});
+
 	return (
-		<Stack flex align="center" justify="end">
-			<Button
-				icon={{ name: 'arrow-forward' }}
-				loading={isCreatingEvent}
-				onPress={onPrimaryAction}
-				iconDirection="right"
+		<View style={styles.container}>
+			<LinearGradient
+				colors={[`${theme.colors.background}00`, `${theme.colors.background}CC`, theme.colors.background]}
+				style={styles.gradient}
+				pointerEvents="box-none"
 			>
-				<FormattedMessage {...currentStep.primaryActionLabel} />
-			</Button>
-			{previousStep && (
-				<Button onPress={onSecondaryAction} variant="secondary">
-					<FormattedMessage {...messages.backTo} values={{ stepName: previousStep.stepName }} />
-				</Button>
-			)}
-		</Stack>
+				<Stack align="center" justify="center" gap="md">
+					<Button
+						icon={{ name: 'arrow-forward' }}
+						loading={isCreatingEvent}
+						onPress={onPrimaryAction}
+						iconDirection="right"
+					>
+						<FormattedMessage {...currentStep.primaryActionLabel} />
+					</Button>
+					{previousStep && (
+						<Button onPress={onSecondaryAction} variant="secondary">
+							<FormattedMessage {...messages.backTo} values={{ stepName: previousStep.stepName }} />
+						</Button>
+					)}
+				</Stack>
+			</LinearGradient>
+		</View>
 	);
 };
 

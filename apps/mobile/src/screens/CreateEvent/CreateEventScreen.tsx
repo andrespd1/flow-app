@@ -1,4 +1,4 @@
-import { View, Keyboard, Alert } from 'react-native';
+import { View, Keyboard, Alert, ScrollView } from 'react-native';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { FormattedMessage, useIntl } from 'react-intl';
@@ -16,7 +16,7 @@ import EventDateStep from './steps/EventDateStep';
 import EventLocationStep from './steps/EventLocationStep';
 import EventDetailsStep from './steps/EventDetailsStep';
 import EventCreatedSuccessView from './components/EventCreatedSuccessView';
-import CreateEventActions from './components/CreateEventActions';
+import CreateEventActions, { STICKY_FOOTER_CONFIG } from './components/CreateEventActions';
 import { CreateStackParamList } from '@src/navigation/types';
 import { Event } from '@flow/shared';
 
@@ -124,10 +124,7 @@ const CreateEventScreen = () => {
 
 					// Validate required description field
 					if (!formValues.description || formValues.description.trim() === '') {
-						Alert.alert(
-							intl.formatMessage(messages.createEventErrorTitle),
-							'Please provide a description',
-						);
+						Alert.alert(intl.formatMessage(messages.createEventErrorTitle), 'Please provide a description');
 						return;
 					}
 
@@ -295,17 +292,22 @@ const CreateEventScreen = () => {
 					locationDetails={locationDetails}
 				/>
 			) : (
-				<CreateEventProvider
-					currentStepIndex={currentStep.index}
-					onStepChange={(stepIndex) => {
-						const targetStep = FORM_STEPS[stepIndex];
-						if (targetStep) {
-							setCurrentStep(targetStep);
-						}
-					}}
+				<ScrollView
+					showsVerticalScrollIndicator={false}
+					contentContainerStyle={{ paddingBottom: STICKY_FOOTER_CONFIG.TOTAL_SAFE_PADDING }}
 				>
-					<FormProvider {...form}>{currentStep?.component}</FormProvider>
-				</CreateEventProvider>
+					<CreateEventProvider
+						currentStepIndex={currentStep.index}
+						onStepChange={(stepIndex) => {
+							const targetStep = FORM_STEPS[stepIndex];
+							if (targetStep) {
+								setCurrentStep(targetStep);
+							}
+						}}
+					>
+						<FormProvider {...form}>{currentStep?.component}</FormProvider>
+					</CreateEventProvider>
+				</ScrollView>
 			)}
 
 			<CreateEventActions
