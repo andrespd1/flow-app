@@ -1,6 +1,7 @@
 import { Button, Icon, Stack, Text } from '@src/components';
 import UserAvatarGroup from '@src/components/UserAvatarGroup';
 import { useTheme } from '@src/theme';
+import { useAuth } from '@src/contexts/AuthContext';
 import { useEventDetails } from '../EventDetailsContext';
 import { EventStatus } from '@flow/shared';
 import { View, StyleSheet } from 'react-native';
@@ -116,6 +117,7 @@ const UpcomingGalleryView = ({
 const GalleryTab = () => {
 	const { theme } = useTheme();
 	const intl = useIntl();
+	const { user: currentUser } = useAuth();
 	const { details, guests, refreshToken, setSelectedTab, setOpenInviteModal } = useEventDetails();
 
 	const handleSeeAllDetails = useCallback(() => {
@@ -127,8 +129,14 @@ const GalleryTab = () => {
 		setOpenInviteModal(true);
 	}, [setSelectedTab, setOpenInviteModal]);
 
-	// Get profile picture URLs from guests
-	const guestProfilePictures = guests?.users.map((user) => user.profilePhotoUrl).filter(Boolean) ?? [];
+	const guestProfilePictures = useMemo(() => {
+		if (!guests?.users) return [];
+
+		return guests.users
+			.filter((user) => user.id !== currentUser?.id)
+			.map((user) => user.profilePhotoUrl)
+			.filter(Boolean) as string[];
+	}, [guests?.users, currentUser?.id]);
 
 	// Determine people count message
 	const guestCount = guests?.totalCount ?? 0;
@@ -168,7 +176,7 @@ const GalleryTab = () => {
 					theme={theme}
 					countdownDisplay={countdownDisplay}
 					locationName={locationName}
-					guestProfilePictures={guestProfilePictures as string[]}
+					guestProfilePictures={guestProfilePictures}
 					peopleReadyMessage={peopleReadyMessage}
 					onSeeAllDetails={handleSeeAllDetails}
 					onInvitePeople={handleInvitePeople}
