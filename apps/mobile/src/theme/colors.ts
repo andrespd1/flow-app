@@ -348,4 +348,12 @@ export const THEME_COLORS = {
 		sectionHeaderText: BASE_COLORS.neutral300,
 		sectionHeaderBackground: BASE_COLORS.neutral800,
 	},
+
+	photoPromptItem: {
+		background: BASE_COLORS.black,
+		iconCircleCompleted: BASE_COLORS.success600,
+		iconCircleIncomplete: BASE_COLORS.neutral600,
+		placeholderBackground: BASE_COLORS.neutral600,
+		placeholderBorder: BASE_COLORS.neutral400,
+	},
 } as const;
