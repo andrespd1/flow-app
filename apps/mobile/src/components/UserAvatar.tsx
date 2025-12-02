@@ -1,6 +1,8 @@
 import { Image, StyleSheet } from 'react-native';
 import { Stack, Text } from './base';
 import { useMemo } from 'react';
+import { DEFAULT_PROFILE_PICTURE_URL } from '@src/constants/defaults';
+import { FontSize } from '@src/theme';
 
 type UserAvatarLayout = 'horizontal' | 'vertical';
 
@@ -8,11 +10,19 @@ interface UserAvatarProps {
 	profilePictureUrl: string;
 	name: string;
 	size?: number;
+	textSize?: FontSize;
 	layout?: UserAvatarLayout;
 	bold?: boolean;
 }
 
-const UserAvatar = ({ profilePictureUrl, name, size = 24, layout = 'horizontal', bold }: UserAvatarProps) => {
+const UserAvatar = ({
+	profilePictureUrl,
+	name,
+	size = 24,
+	textSize,
+	layout = 'horizontal',
+	bold,
+}: UserAvatarProps) => {
 	const styles = useMemo(
 		() =>
 			StyleSheet.create({
@@ -30,8 +40,10 @@ const UserAvatar = ({ profilePictureUrl, name, size = 24, layout = 'horizontal',
 
 	return (
 		<Stack gap="sm" direction={stackDirection} justify="center" align="center">
-			{Boolean(profilePictureUrl) && <Image style={styles.avatar} source={{ uri: profilePictureUrl }} />}
-			<Text weight={bold ? 'bold' : 'medium'}>{name}</Text>
+			<Image style={styles.avatar} source={{ uri: profilePictureUrl || DEFAULT_PROFILE_PICTURE_URL }} />
+			<Text weight={bold ? 'bold' : 'medium'} size={textSize}>
+				{name}
+			</Text>
 		</Stack>
 	);
 };
