@@ -87,7 +87,7 @@ const UserAvatarGroup = ({
 				wrapper: {
 					flexDirection: 'row',
 					alignItems: 'center',
-					gap: 8,
+					gap: 4,
 				},
 				container: {
 					flexDirection: 'row',
