@@ -350,10 +350,15 @@ export const THEME_COLORS = {
 	},
 
 	photoPromptItem: {
-		background: BASE_COLORS.black,
+		background: BASE_COLORS.neutral900,
 		iconCircleCompleted: BASE_COLORS.success600,
+		iconCirclePending: BASE_COLORS.primary500,
+		iconCircleError: BASE_COLORS.error600,
+		iconTextSuccess: BASE_COLORS.neutral50,
+		iconTextError: BASE_COLORS.neutral50,
 		iconCircleIncomplete: BASE_COLORS.neutral600,
 		placeholderBackground: BASE_COLORS.neutral600,
 		placeholderBorder: BASE_COLORS.neutral400,
+		usersListBackground: BASE_COLORS.neutral800,
 	},
 } as const;
