@@ -2,7 +2,7 @@ import { BaseResponse, Pagination, CursorPagination } from './base.responses';
 import { Event, UpcomingEvent, WeatherData, PastFeedEvent, ActiveEvent } from '../entities/event.entity';
 import { InvitationStatus } from '../enums';
 import { User } from 'src/entities/user.entity';
-import { EventPhoto, PhotoPrompt, LocationPlace } from 'src/entities';
+import { LocationPlace } from 'src/entities';
 
 export interface EventResponse extends BaseResponse {
 	event?: Event;
@@ -32,25 +32,33 @@ export interface GetEventDetailsResponse extends BaseResponse {
 		weather: WeatherData | null;
 	};
 	gallery?: {
-		photoCount: number;
-		photoPrompts: Array<
-			Pick<PhotoPrompt, 'description'> & {
-				photosPerUser: Array<
-					Pick<
-						EventPhoto,
-						| 'backImageUrl'
-						| 'backThumbnailUrl'
-						| 'frontImageUrl'
-						| 'frontThumbnailUrl'
-						| 'takenAtUtc'
-						| 'isDualCamera'
-					> & {
-						authorName: string; // user.name
-						authorProfilePicture: string | null; //user.profilePhotoUrl
-					}
-				>;
-			}
-		>;
+		submissions: Array<{
+			id: string;
+			photoPromptId: string;
+			photoPromptTitle: string;
+			photoPromptScheduledAt: string;
+			submittedBy: {
+				userId: string;
+				name: string;
+				profilePictureUrl: string | null;
+			};
+			submittedAt: string;
+			frontUrl: string;
+			rearUrl: string;
+			thumbnailUrl: string;
+		}>;
+		photoPrompts: Array<{
+			id: string;
+			title: string;
+			scheduledAt: string;
+			assignedUsers: Array<{
+				userId: string;
+				name: string;
+				profilePictureUrl: string | null;
+			}>;
+		}>;
+		totalPhotos: number;
+		totalMissions: number;
 	};
 	guests?: {
 		totalCount: number;

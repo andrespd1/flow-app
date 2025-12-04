@@ -286,10 +286,13 @@ export class EventsService {
 						select: {
 							id: true,
 							description: true,
+							scheduledAtUtc: true,
+							userId: true,
 							isShared: true,
 							sharedWith: true,
 							eventPhotos: {
 								select: {
+									id: true,
 									backImageUrl: true,
 									backThumbnailUrl: true,
 									frontImageUrl: true,
@@ -299,12 +302,22 @@ export class EventsService {
 									photoPromptId: true,
 									user: {
 										select: {
+											id: true,
 											name: true,
 											profilePhotoUrl: true,
 										},
 									},
 								},
+								orderBy: {
+									takenAtUtc: 'asc',
+								},
 							},
+						},
+						where: {
+							deletedAtUtc: null,
+						},
+						orderBy: {
+							scheduledAtUtc: 'asc',
 						},
 					},
 				},
@@ -337,11 +350,61 @@ export class EventsService {
 				);
 			}
 
-			// Calculate total photo count from all prompts
-			const photoCount =
-				event.photoPrompts?.reduce((total, prompt) => {
-					return total + prompt.eventPhotos.length;
-				}, 0) ?? 0;
+			// Build gallery data with denormalized structure
+			const submissions: Array<any> = [];
+			const photoPromptsMap = new Map<string, any>();
+
+			// Get all accepted/host users for building assignedUsers
+			const acceptedUsers = event.invitations
+				.filter(
+					(inv) =>
+						inv.status === InvitationStatus.ACCEPTED || inv.status === InvitationStatus.HOST,
+				)
+				.map((inv) => ({
+					userId: inv.invitedUser.id,
+					name: inv.invitedUser.name,
+					profilePictureUrl: inv.invitedUser.profilePhotoUrl,
+				}));
+
+			// Process photoPrompts
+			for (const prompt of event.photoPrompts || []) {
+				// Build assigned users list (prompt owner + sharedWith users)
+				const assignedUserIds = new Set([prompt.userId, ...(prompt.sharedWith || [])]);
+				const assignedUsers = acceptedUsers.filter((user) => assignedUserIds.has(user.userId));
+
+				// Store prompt info
+				photoPromptsMap.set(prompt.id, {
+					id: prompt.id,
+					title: prompt.description,
+					scheduledAt: prompt.scheduledAtUtc.toISOString(),
+					assignedUsers,
+				});
+
+				// Process submissions (eventPhotos)
+				for (const photo of prompt.eventPhotos || []) {
+					submissions.push({
+						id: photo.id,
+						photoPromptId: prompt.id,
+						photoPromptTitle: prompt.description,
+						photoPromptScheduledAt: prompt.scheduledAtUtc.toISOString(),
+						submittedBy: {
+							userId: photo.user.id,
+							name: photo.user.name,
+							profilePictureUrl: photo.user.profilePhotoUrl,
+						},
+						submittedAt: photo.takenAtUtc.toISOString(),
+						frontUrl: photo.frontImageUrl,
+						rearUrl: photo.backImageUrl,
+						thumbnailUrl: photo.frontThumbnailUrl, // Use front thumbnail as primary
+					});
+				}
+			}
+
+			// Sort submissions chronologically
+			submissions.sort((a, b) => new Date(a.submittedAt).getTime() - new Date(b.submittedAt).getTime());
+
+			// Convert photoPrompts map to array (already sorted by scheduledAtUtc from query)
+			const photoPrompts = Array.from(photoPromptsMap.values());
 
 			return {
 				success: true,
@@ -366,20 +429,10 @@ export class EventsService {
 					weather: weather ?? null,
 				},
 				gallery: {
-					photoCount: photoCount,
-					photoPrompts: event.photoPrompts?.map((prompt) => ({
-						description: prompt.description,
-						photosPerUser: prompt.eventPhotos?.map((photo) => ({
-							backImageUrl: photo.backImageUrl,
-							backThumbnailUrl: photo.backThumbnailUrl,
-							frontImageUrl: photo.frontImageUrl,
-							frontThumbnailUrl: photo.frontThumbnailUrl,
-							takenAtUtc: photo.takenAtUtc.toISOString(),
-							isDualCamera: photo.isDualCamera,
-							authorName: photo.user.name,
-							authorProfilePicture: photo.user.profilePhotoUrl,
-						})),
-					})),
+					submissions,
+					photoPrompts,
+					totalPhotos: submissions.length,
+					totalMissions: photoPrompts.length,
 				},
 				guests: {
 					totalCount: event.invitations?.length,
