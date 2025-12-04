@@ -356,10 +356,7 @@ export class EventsService {
 
 			// Get all accepted/host users for building assignedUsers
 			const acceptedUsers = event.invitations
-				.filter(
-					(inv) =>
-						inv.status === InvitationStatus.ACCEPTED || inv.status === InvitationStatus.HOST,
-				)
+				.filter((inv) => inv.status === InvitationStatus.ACCEPTED || inv.status === InvitationStatus.HOST)
 				.map((inv) => ({
 					userId: inv.invitedUser.id,
 					name: inv.invitedUser.name,
@@ -575,6 +572,7 @@ export class EventsService {
 											status: {
 												not: InvitationStatus.DECLINED,
 											},
+											revokedAtUtc: null,
 										},
 									},
 								},
@@ -589,6 +587,7 @@ export class EventsService {
 						status: EventStatus.UPCOMING,
 						deletedAtUtc: null,
 					},
+					revokedAtUtc: null,
 				},
 				orderBy: [{ event: { startDateUtc: 'asc' } }, { id: 'asc' }],
 				take: QUERY_LIMIT,
