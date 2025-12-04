@@ -84,6 +84,7 @@ const Header = ({ navigation, options, back }: StackHeaderProps) => {
 					{showNotifications && (
 						<Pressable
 							onPress={() => {
+								// Navigate to Notifications screen
 								navigation.navigate('Notifications' as never);
 							}}
 							hitSlop={8}

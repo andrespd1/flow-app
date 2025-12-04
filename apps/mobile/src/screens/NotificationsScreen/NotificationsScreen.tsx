@@ -8,7 +8,7 @@ import {
 	Alert,
 	Pressable,
 } from 'react-native';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { CommonActions, useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Container } from '@components/base/Container';
 import { Text } from '@components/base/Text';
 import { useTheme } from '@theme/context';
@@ -39,6 +39,15 @@ export function NotificationsScreen() {
 	const [error, setError] = useState<string | null>(null);
 
 	const hasUnreadNotifications = notifications.some((n) => !n.readAtUtc);
+
+	// Helper function to sort notifications by date (most recent first)
+	const sortNotificationsByDate = (notifications: Notification[]): Notification[] => {
+		return notifications.sort((a, b) => {
+			const dateA = new Date(a.sentAtUtc || a.createdAtUtc).getTime();
+			const dateB = new Date(b.sentAtUtc || b.createdAtUtc).getTime();
+			return dateB - dateA; // Descending order (most recent first)
+		});
+	};
 
 	const groupNotificationsByDate = (notifs: Notification[]): NotificationSection[] => {
 		const todayNotifs: Notification[] = [];
@@ -73,36 +82,37 @@ export function NotificationsScreen() {
 			}
 		});
 
+		// Sort each section by date (most recent first)
 		const result: NotificationSection[] = [];
 
 		if (todayNotifs.length > 0) {
 			result.push({
 				title: intl.formatMessage(NotificationsScreenMessages.today),
-				data: todayNotifs,
+				data: sortNotificationsByDate(todayNotifs),
 			});
 		}
 		if (yesterdayNotifs.length > 0) {
 			result.push({
 				title: intl.formatMessage(NotificationsScreenMessages.yesterday),
-				data: yesterdayNotifs,
+				data: sortNotificationsByDate(yesterdayNotifs),
 			});
 		}
 		if (thisWeekNotifs.length > 0) {
 			result.push({
 				title: intl.formatMessage(NotificationsScreenMessages.thisWeek),
-				data: thisWeekNotifs,
+				data: sortNotificationsByDate(thisWeekNotifs),
 			});
 		}
 		if (thisMonthNotifs.length > 0) {
 			result.push({
 				title: intl.formatMessage(NotificationsScreenMessages.thisMonth),
-				data: thisMonthNotifs,
+				data: sortNotificationsByDate(thisMonthNotifs),
 			});
 		}
 		if (olderNotifs.length > 0) {
 			result.push({
 				title: intl.formatMessage(NotificationsScreenMessages.older),
-				data: olderNotifs,
+				data: sortNotificationsByDate(olderNotifs),
 			});
 		}
 
@@ -133,26 +143,40 @@ export function NotificationsScreen() {
 		fetchNotifications(false);
 	};
 
-	const markNotificationAsRead = async (notification: Notification) => {
-		if (notification.readAtUtc) return;
+	const handleNotificationPress = async (notification: Notification) => {
+		// Mark as read if unread
+		if (!notification.readAtUtc) {
+			const optimisticNotifications = notifications.map((n) =>
+				n.id === notification.id ? { ...n, readAtUtc: new Date().toISOString() } : n,
+			);
+			setNotifications(optimisticNotifications);
+			setSections(groupNotificationsByDate(optimisticNotifications));
 
-		const optimisticNotifications = notifications.map((n) =>
-			n.id === notification.id ? { ...n, readAtUtc: new Date().toISOString() } : n,
-		);
-		setNotifications(optimisticNotifications);
-		setSections(groupNotificationsByDate(optimisticNotifications));
+			const response = await notificationsService.markNotificationsAsRead([notification.id]);
 
-		const response = await notificationsService.markNotificationsAsRead([notification.id]);
+			if (response.success) {
+				// Refresh the unread count from the server
+				await refreshUnreadCount();
+			} else {
+				setNotifications(notifications);
+				setSections(groupNotificationsByDate(notifications));
+				Alert.alert(
+					'Error',
+					response.error || intl.formatMessage(NotificationsScreenMessages.errorMarkingAsRead),
+				);
+			}
+		}
 
-		if (response.success) {
-			// Refresh the unread count from the server
-			await refreshUnreadCount();
-		} else {
-			setNotifications(notifications);
-			setSections(groupNotificationsByDate(notifications));
-			Alert.alert(
-				'Error',
-				response.error || intl.formatMessage(NotificationsScreenMessages.errorMarkingAsRead),
+		// Navigate to EventDetails if eventId exists
+		if (notification.eventId) {
+			navigation.dispatch(
+				CommonActions.navigate({
+					name: 'FeedTab',
+					params: {
+						screen: 'EventDetails',
+						params: { eventId: notification.eventId },
+					},
+				}),
 			);
 		}
 	};
@@ -230,7 +254,7 @@ export function NotificationsScreen() {
 	);
 
 	const renderItem = ({ item }: { item: Notification }) => (
-		<NotificationItem notification={item} onPress={markNotificationAsRead} />
+		<NotificationItem notification={item} onPress={handleNotificationPress} />
 	);
 
 	if (loading) {

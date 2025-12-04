@@ -21,6 +21,7 @@ export function CreateStackNavigator() {
 						title: 'Create event',
 						showBack: true,
 						back: { icon: 'close' },
+						showNotifications: false,
 					} as Partial<StackScreenOptions>
 				}
 			/>
