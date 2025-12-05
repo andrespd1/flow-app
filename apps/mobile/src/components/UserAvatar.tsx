@@ -8,7 +8,7 @@ type UserAvatarLayout = 'horizontal' | 'vertical';
 
 interface UserAvatarProps {
 	profilePictureUrl: string;
-	name: string;
+	name?: string;
 	size?: number;
 	textSize?: FontSize;
 	layout?: UserAvatarLayout;
@@ -41,9 +41,11 @@ const UserAvatar = ({
 	return (
 		<Stack gap="sm" direction={stackDirection} justify="center" align="center">
 			<Image style={styles.avatar} source={{ uri: profilePictureUrl || DEFAULT_PROFILE_PICTURE_URL }} />
-			<Text weight={bold ? 'bold' : 'medium'} size={textSize}>
-				{name}
-			</Text>
+			{name && (
+				<Text weight={bold ? 'bold' : 'medium'} size={textSize}>
+					{name}
+				</Text>
+			)}
 		</Stack>
 	);
 };
