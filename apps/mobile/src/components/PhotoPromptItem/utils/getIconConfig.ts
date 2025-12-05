@@ -38,6 +38,7 @@ export const getIconConfig = (
 	if (variant === 'others') {
 		return {
 			name: 'person-sharp',
+			backgroundColor: theme.colors.photoPromptItem.iconCircleIncomplete,
 		};
 	}
 

@@ -1,10 +1,8 @@
-import { useState } from 'react';
 import { Pressable } from 'react-native';
 import { useTheme } from '@src/theme';
 import { useIntl } from 'react-intl';
-import { Stack, Text } from '@src/components/base';
+import { Text } from '@src/components/base';
 import { PhotoPromptItemMessages } from '../PhotoPromptItemMessages';
-import UserAvatar from '@src/components/UserAvatar';
 import UserAvatarGroup from '@src/components/UserAvatarGroup';
 
 interface Participant {
@@ -17,10 +15,10 @@ interface PhotoPromptInfo {
 	participants: Participant[];
 	variant: 'pending' | 'others' | 'completed';
 	hasThumbnails: boolean;
+	onPressParticipants?: () => void;
 }
 
-const PhotoPromptInfo = ({ title, participants, variant, hasThumbnails }: PhotoPromptInfo) => {
-	const [openParticipantsList, setOpenParticipantsList] = useState(false);
+const PhotoPromptInfo = ({ title, participants, variant, hasThumbnails, onPressParticipants }: PhotoPromptInfo) => {
 	const { theme } = useTheme();
 	const intl = useIntl();
 
@@ -37,31 +35,15 @@ const PhotoPromptInfo = ({ title, participants, variant, hasThumbnails }: PhotoP
 				{title}
 			</Text>
 			{Boolean(participants?.length) && (
-				<Pressable
-					onPress={() => {
-						setOpenParticipantsList(!openParticipantsList);
-					}}
-				>
+				<Pressable onPress={onPressParticipants}>
 					<Text size="xs2" style={{ color: theme.colors.textPlaceholder, marginBottom: 4 }}>
-						{intl.formatMessage(PhotoPromptItemMessages.sharedWith)}
+						{variant === 'pending'
+							? intl.formatMessage(PhotoPromptItemMessages.sharedWith)
+							: intl.formatMessage(PhotoPromptItemMessages.assignedTo)}
 					</Text>
-					{openParticipantsList ? (
-						<Stack justify="start" align="start" spacing={{ padding: 'md' }} gap="sm">
-							{participants.map((participant, index) => (
-								<UserAvatar
-									key={participant.profilePictureUrl + index}
-									profilePictureUrl={participant.profilePictureUrl}
-									name={participant.name || ''}
-									size={20}
-									textSize="sm"
-								/>
-							))}
-						</Stack>
-					) : (
-						<UserAvatarGroup
-							users={participants.map((user) => ({ ...user, name: user.name?.split(' ')[0] }))}
-						/>
-					)}
+					<UserAvatarGroup
+						users={participants.map((user) => ({ ...user, name: user.name?.split(' ')[0] }))}
+					/>
 				</Pressable>
 			)}
 		</>

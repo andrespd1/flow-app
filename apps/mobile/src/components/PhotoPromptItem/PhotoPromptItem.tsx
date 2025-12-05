@@ -8,29 +8,66 @@ import RequestChangeForm from './components/RequestChangeForm';
 import PhotoPromptInfo from './components/PhotoPromptInfo';
 
 interface Participant {
+	userId?: string;
 	name?: string;
 	profilePictureUrl: string;
+}
+
+export interface Submission {
+	id: string;
+	userId: string;
+	userName: string;
+	userProfilePictureUrl: string | null;
+	thumbnailUrl: string;
+	submittedAt: string;
 }
 
 interface PhotoPromptItemProps {
 	title?: string;
 	participants?: Participant[];
-	thumbnails?: string[];
-	onPressThumbnails?: () => void;
+	submissions?: Submission[];
+	onOpenSubmissionPicker?: (submissions: Submission[]) => void;
+	onOpenCamera?: () => void;
 	variant: 'pending' | 'others' | 'completed';
+	currentUserId?: string;
+	hasCurrentUserSubmitted?: boolean;
 }
 
 const PhotoPromptItem = ({
 	title = '',
 	participants = [],
-	thumbnails = [],
-	onPressThumbnails,
+	submissions = [],
+	onOpenSubmissionPicker,
+	onOpenCamera,
 	variant,
+	currentUserId,
+	hasCurrentUserSubmitted = false,
 }: PhotoPromptItemProps) => {
 	const [isRequestingChange, setIsRequestingChange] = useState(false);
 	const { theme } = useTheme();
 
+	// Derive thumbnails from submissions
+	const thumbnails = useMemo(() => submissions.map((s) => s.thumbnailUrl), [submissions]);
 	const hasThumbnails = thumbnails.length > 0;
+
+	const shouldShowThumbnails = variant === 'pending' ? hasCurrentUserSubmitted : hasThumbnails;
+
+	// Handler for when user clicks thumbnails or participant group
+	const handleOpenPicker = () => {
+		if (submissions.length > 0) {
+			onOpenSubmissionPicker?.(submissions);
+		} else if (variant === 'pending' && !hasCurrentUserSubmitted) {
+			// Open camera if user hasn't submitted and it's their mission
+			onOpenCamera?.();
+		}
+	};
+
+	const filteredParticipants = useMemo(() => {
+		if ((variant === 'pending' || variant === 'others') && currentUserId) {
+			return participants.filter((p) => p.userId !== currentUserId);
+		}
+		return participants;
+	}, [participants, variant, currentUserId]);
 
 	const leftIconConfig = useMemo(
 		() => getIconConfig(variant, hasThumbnails, isRequestingChange, theme),
@@ -57,12 +94,14 @@ const PhotoPromptItem = ({
 			);
 		}
 		if (variant !== 'others') {
-			return <ThumbnailStack thumbnails={thumbnails} onPress={onPressThumbnails} />;
+			return (
+				<ThumbnailStack thumbnails={shouldShowThumbnails ? thumbnails : []} onPress={handleOpenPicker} />
+			);
 		}
-	}, [isRequestingChange, thumbnails, onPressThumbnails, variant, theme]);
+	}, [isRequestingChange, thumbnails, handleOpenPicker, variant, theme, shouldShowThumbnails]);
 
 	return (
-		<Pressable onPress={variant === 'others' ? undefined : onPressThumbnails}>
+		<Pressable onPress={handleOpenPicker}>
 			<Stack
 				direction="horizontal"
 				spacing={{ padding: 'xl' }}
@@ -95,9 +134,10 @@ const PhotoPromptItem = ({
 					) : (
 						<PhotoPromptInfo
 							title={title}
-							participants={participants}
+							participants={filteredParticipants}
 							variant={variant}
 							hasThumbnails={hasThumbnails}
+							onPressParticipants={handleOpenPicker}
 						/>
 					)}
 				</Stack>

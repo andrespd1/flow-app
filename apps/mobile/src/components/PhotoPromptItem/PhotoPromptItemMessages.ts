@@ -5,6 +5,10 @@ export const PhotoPromptItemMessages = defineMessages({
 		id: 'photoPromptItem.sharedWith',
 		defaultMessage: 'Shared with: ',
 	},
+	assignedTo: {
+		id: 'photoPromptItem.assignedTo',
+		defaultMessage: 'Assigned to: ',
+	},
 	changeRequestPrompt: {
 		id: 'photoPromptItem.changeRequestPrompt',
 		defaultMessage: "Don't like this photo mission? Tell us what you'd prefer!",

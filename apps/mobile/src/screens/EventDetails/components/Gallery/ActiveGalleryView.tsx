@@ -1,9 +1,10 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Stack, Text } from '@src/components';
-import PhotoPromptItem from '@src/components/PhotoPromptItem/PhotoPromptItem';
+import PhotoPromptItem, { Submission } from '@src/components/PhotoPromptItem/PhotoPromptItem';
+import SubmissionPickerBottomSheet from '@src/components/SubmissionPickerBottomSheet';
 import { useTheme } from '@src/theme';
 import { useIntl, defineMessages } from 'react-intl';
-import { mockActiveGalleryData, MOCK_CURRENT_USER_ID } from './mockActiveGalleryData';
+import { GetEventDetailsResponse } from '@flow/shared/responses';
 
 const ActiveGalleryViewMessages = defineMessages({
 	headerTitle: {
@@ -20,75 +21,196 @@ const ActiveGalleryViewMessages = defineMessages({
 	},
 });
 
-const ActiveGalleryView = () => {
+interface ActiveGalleryViewProps {
+	gallery: NonNullable<GetEventDetailsResponse['gallery']>;
+	currentUserId: string | undefined;
+}
+
+const ActiveGalleryView = ({ gallery, currentUserId }: ActiveGalleryViewProps) => {
 	const { theme } = useTheme();
 	const intl = useIntl();
 
-	// TODO: Replace with actual user ID from auth context
-	const currentUserId = MOCK_CURRENT_USER_ID;
+	// BottomSheet state
+	const [bottomSheetVisible, setBottomSheetVisible] = useState(false);
+	const [selectedPrompt, setSelectedPrompt] = useState<{
+		submissions: Submission[];
+		participants: { userId: string; name: string; profilePictureUrl: string | null }[];
+	} | null>(null);
+
+	// Current time state for filtering scheduled prompts
+	const [currentTime, setCurrentTime] = useState(new Date());
+
+	// Timer to update current time every minute
+	useEffect(() => {
+		const interval = setInterval(() => {
+			setCurrentTime(new Date());
+		}, 60000);
+
+		return () => clearInterval(interval);
+	}, []);
 
 	const { yourMissions, fromOthers } = useMemo(() => {
-		const prompts = mockActiveGalleryData.photoPrompts;
+		if (!currentUserId) {
+			return { yourMissions: [], fromOthers: [] };
+		}
+
+		// Filter prompts that are scheduled at or before current time
+		const visiblePrompts = gallery.photoPrompts.filter((prompt) => {
+			const scheduledAt = new Date(prompt.scheduledAt);
+			return scheduledAt <= currentTime;
+		});
+
 		return {
-			yourMissions: prompts.filter((p) => p.assignedToUserId === currentUserId),
-			fromOthers: prompts.filter((p) => p.assignedToUserId !== currentUserId),
+			yourMissions: visiblePrompts.filter((prompt) =>
+				prompt.assignedUsers.some((assignedUser) => assignedUser.userId === currentUserId),
+			),
+			fromOthers: visiblePrompts.filter(
+				(prompt) => !prompt.assignedUsers.some((assignedUser) => assignedUser.userId === currentUserId),
+			),
 		};
-	}, [currentUserId]);
+	}, [gallery.photoPrompts, currentUserId, currentTime]);
+
+	// Check if current user has submitted for a specific prompt
+	const hasCurrentUserSubmittedForPrompt = (promptId: string) => {
+		if (!gallery.submissions || !currentUserId) return false;
+
+		return gallery.submissions.some(
+			(submission) =>
+				submission.photoPromptId === promptId && submission.submittedBy.userId === currentUserId,
+		);
+	};
+
+	// Get submissions for a specific prompt in the format PhotoPromptItem expects
+	const getSubmissionsForPrompt = (promptId: string) => {
+		if (!gallery.submissions) return [];
+
+		return gallery.submissions
+			.filter((submission) => submission.photoPromptId === promptId)
+			.map((submission) => ({
+				id: submission.id,
+				userId: submission.submittedBy.userId,
+				userName: submission.submittedBy.name,
+				userProfilePictureUrl: submission.submittedBy.profilePictureUrl,
+				thumbnailUrl: submission.thumbnailUrl,
+				submittedAt: submission.submittedAt,
+			}));
+	};
+
+	// Handler for opening submission picker
+	const handleOpenSubmissionPicker = (
+		promptId: string,
+		submissions: Submission[],
+		participants: { userId: string; name: string; profilePictureUrl: string | null }[],
+	) => {
+		setSelectedPrompt({ submissions, participants });
+		setBottomSheetVisible(true);
+	};
+
+	// Handler for selecting a submission from the picker
+	const handleSelectSubmission = (submission: Submission, index: number) => {
+		console.log('Navigate to ImageCarousel at index:', index, submission);
+		// TODO: Navigate to ImageCarousel
+		setBottomSheetVisible(false);
+	};
 
 	return (
-		<Stack justify="center" align="center" gap="lg" spacing={{ paddingHorizontal: 'xl' }}>
-			<Text
-				size="4xl"
-				style={{ textAlign: 'center', color: theme.colors.textOnBackground, marginBottom: 12 }}
-				weight="bold"
-			>
-				{intl.formatMessage(ActiveGalleryViewMessages.headerTitle)}
-			</Text>
+		<>
+			<Stack justify="center" align="center" gap="lg" spacing={{ paddingHorizontal: 'xl' }}>
+				<Text
+					size="4xl"
+					style={{ textAlign: 'center', color: theme.colors.textOnBackground, marginBottom: 12 }}
+					weight="bold"
+				>
+					{intl.formatMessage(ActiveGalleryViewMessages.headerTitle)}
+				</Text>
 
-			{yourMissions.length > 0 && (
-				<Stack style={{ width: '100%' }} spacing={{ marginBottom: 'xl' }}>
-					<Text weight="semibold" style={{ color: theme.colors.textSecondary }}>
-						{intl.formatMessage(ActiveGalleryViewMessages.yourMissions)}
-					</Text>
-					<Stack gap="sm">
-						{yourMissions.map((mission) => (
-							<PhotoPromptItem
-								key={mission.id}
-								title={mission.title}
-								participants={mission.participants.map((p) => ({
-									name: p.name,
-									profilePictureUrl: p.profilePictureUrl,
-								}))}
-								thumbnails={mission.thumbnails?.map((t) => t.url)}
-								onPressThumbnails={() => console.log('Thumbnails pressed for mission:', mission.id)}
-								variant={'pending'}
-							/>
-						))}
+				{yourMissions.length > 0 && (
+					<Stack style={{ width: '100%' }} spacing={{ marginBottom: 'xl' }}>
+						<Text weight="semibold" style={{ color: theme.colors.textSecondary }}>
+							{intl.formatMessage(ActiveGalleryViewMessages.yourMissions)}
+						</Text>
+						<Stack gap="sm">
+							{yourMissions.map((mission) => (
+								<PhotoPromptItem
+									key={mission.id}
+									title={mission.title}
+									participants={mission.assignedUsers.map((user) => ({
+										userId: user.userId,
+										name: user.name,
+										profilePictureUrl: user.profilePictureUrl ?? '',
+									}))}
+									submissions={getSubmissionsForPrompt(mission.id)}
+									onOpenSubmissionPicker={(submissions) => {
+										handleOpenSubmissionPicker(
+											mission.id,
+											submissions,
+											mission.assignedUsers.map((u) => ({
+												userId: u.userId,
+												name: u.name,
+												profilePictureUrl: u.profilePictureUrl,
+											})),
+										);
+									}}
+									onOpenCamera={() => {
+										console.log('Open camera for mission:', mission.id);
+										// TODO: Open camera
+									}}
+									variant={'pending'}
+									currentUserId={currentUserId}
+									hasCurrentUserSubmitted={hasCurrentUserSubmittedForPrompt(mission.id)}
+								/>
+							))}
+						</Stack>
 					</Stack>
-				</Stack>
-			)}
+				)}
 
-			{fromOthers.length > 0 && (
-				<Stack>
-					<Text weight="semibold" style={{ color: theme.colors.textSecondary }}>
-						{intl.formatMessage(ActiveGalleryViewMessages.fromOthers)}
-					</Text>
-					<Stack gap="sm">
-						{fromOthers.map((mission) => (
-							<PhotoPromptItem
-								key={mission.id}
-								title={mission.title}
-								participants={mission.participants.map((p) => ({
-									name: p.name,
-									profilePictureUrl: p.profilePictureUrl,
-								}))}
-								variant="others"
-							/>
-						))}
+				{fromOthers.length > 0 && (
+					<Stack>
+						<Text weight="semibold" style={{ color: theme.colors.textSecondary }}>
+							{intl.formatMessage(ActiveGalleryViewMessages.fromOthers)}
+						</Text>
+						<Stack gap="sm">
+							{fromOthers.map((mission) => (
+								<PhotoPromptItem
+									key={mission.id}
+									title={mission.title}
+									participants={mission.assignedUsers.map((user) => ({
+										userId: user.userId,
+										name: user.name,
+										profilePictureUrl: user.profilePictureUrl ?? '',
+									}))}
+									submissions={getSubmissionsForPrompt(mission.id)}
+									onOpenSubmissionPicker={(submissions) => {
+										handleOpenSubmissionPicker(
+											mission.id,
+											submissions,
+											mission.assignedUsers.map((u) => ({
+												userId: u.userId,
+												name: u.name,
+												profilePictureUrl: u.profilePictureUrl,
+											})),
+										);
+									}}
+									variant="others"
+									currentUserId={currentUserId}
+								/>
+							))}
+						</Stack>
 					</Stack>
-				</Stack>
+				)}
+			</Stack>
+
+			{selectedPrompt && (
+				<SubmissionPickerBottomSheet
+					visible={bottomSheetVisible}
+					onClose={() => setBottomSheetVisible(false)}
+					submissions={selectedPrompt.submissions}
+					participants={selectedPrompt.participants}
+					currentUserId={currentUserId}
+					onSelectSubmission={handleSelectSubmission}
+				/>
 			)}
-		</Stack>
+		</>
 	);
 };
 
