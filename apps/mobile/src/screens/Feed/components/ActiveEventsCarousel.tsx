@@ -17,7 +17,7 @@ const SCOPE = 'flow.components.ActiveEventsCarousel';
 const messages = defineMessages({
 	photoPrompts: {
 		id: `${SCOPE}.photoPrompts`,
-		defaultMessage: '{photosCount} flows',
+		defaultMessage: '{photosCount} missions',
 	},
 	active: {
 		id: `${SCOPE}.active`,
