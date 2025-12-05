@@ -305,6 +305,14 @@ export const THEME_COLORS = {
 		itemBorder: BASE_COLORS.neutral200,
 	},
 
+	invitationManagement: {
+		titleText: BASE_COLORS.neutral50,
+		invitedTextGradient: BASE_COLORS.orangeGradient,
+		acceptButtonBackground: BASE_COLORS.primary600,
+		declineButtonBackground: BASE_COLORS.error500,
+		declineButtonBackgroundDisabled: BASE_COLORS.neutral600,
+	},
+
 	skeletonEventDetails: {
 		missionCardBackground: BASE_COLORS.neutral900,
 	},

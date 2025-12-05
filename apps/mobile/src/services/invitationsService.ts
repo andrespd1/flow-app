@@ -3,6 +3,7 @@ import {
 	SendInvitationsResponse,
 	ResendInvitationResponse,
 	RevokeInvitationResponse,
+	RespondToInvitationResponse,
 } from '@flow/shared/responses';
 import { apiService } from './api';
 
@@ -35,6 +36,17 @@ class InvitationsService {
 		return apiService.delete<RevokeInvitationResponse>(`/invitations/${invitationId}/revoke`, {
 			requireAuth: true,
 		});
+	}
+
+	async respondToInvitation(
+		invitationId: string,
+		response: 'accept' | 'decline',
+	): Promise<RespondToInvitationResponse> {
+		return apiService.put<RespondToInvitationResponse>(
+			`/invitations/${invitationId}/${response}`,
+			{},
+			{ requireAuth: true },
+		);
 	}
 }
 

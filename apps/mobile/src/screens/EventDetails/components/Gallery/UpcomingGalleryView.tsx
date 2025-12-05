@@ -1,14 +1,14 @@
 import { Button, Icon, Stack, Text } from '@src/components';
-import UserAvatarGroup from '@src/components/UserAvatarGroup';
 import { useTheme } from '@src/theme';
 import { useAuth } from '@src/contexts/AuthContext';
 import { useEventDetails } from '../../EventDetailsContext';
-import { StyleSheet } from 'react-native';
 import { FormattedMessage, useIntl } from 'react-intl';
 import messages from '../../eventDetailsMessage';
 import { useMemo, useCallback } from 'react';
 import { getStaticCountdownText } from '@src/utils/countdownUtils';
 import type { GetEventDetailsResponse } from '@flow/shared';
+import LocationCard from './components/LocationCard';
+import PeopleReadyCard from './components/PeopleReadyCard';
 
 interface UpcomingGalleryViewProps {
 	details: GetEventDetailsResponse['details'] | null;
@@ -70,15 +70,6 @@ const UpcomingGalleryView = ({ details, guests }: UpcomingGalleryViewProps) => {
 	const locationName =
 		details?.locationPlace?.displayName ?? intl.formatMessage(messages.galleryTab.locationNotAvailable);
 
-	const styles = StyleSheet.create({
-		cardContainer: {
-			backgroundColor: theme.colors.galleryTab.itemBackground,
-			borderRadius: 12,
-			borderWidth: 1,
-			borderColor: theme.colors.galleryTab.itemBorder,
-		},
-	});
-
 	return (
 		<Stack justify="center" align="center" gap="lg" spacing={{ paddingTop: 'lg', padding: 'xl' }}>
 			<Stack direction="horizontal" align="center" gap={'xs'}>
@@ -106,42 +97,8 @@ const UpcomingGalleryView = ({ details, guests }: UpcomingGalleryViewProps) => {
 				<FormattedMessage {...messages.galleryTab.photosWillAppear} />
 			</Text>
 			<Stack spacing={{ paddingTop: 'lg' }} gap={'lg'} style={{ width: '100%' }}>
-				<Stack
-					direction="horizontal"
-					spacing={{ padding: 'xl' }}
-					style={styles.cardContainer}
-					align="center"
-					justify="center"
-					gap={'xs'}
-				>
-					<Icon name="pin-outline" color={theme.colors.galleryTab.secondary} />
-					<Text style={{ color: theme.colors.galleryTab.secondary }} numberOfLines={1}>
-						{locationName}
-					</Text>
-				</Stack>
-				<Stack
-					direction="horizontal"
-					spacing={{ padding: 'xl' }}
-					style={styles.cardContainer}
-					align="center"
-					justify="center"
-					gap={'xs'}
-				>
-					{Boolean(guestProfilePictures.length) && (
-						<UserAvatarGroup profilePictureUrls={guestProfilePictures} />
-					)}
-					<Text
-						style={{
-							color: theme.colors.galleryTab.secondary,
-							flexShrink: 1,
-							textAlign: 'center',
-							height: 20,
-						}}
-						numberOfLines={1}
-					>
-						{peopleReadyMessage}
-					</Text>
-				</Stack>
+				<LocationCard locationName={locationName} />
+				<PeopleReadyCard guestProfilePictures={guestProfilePictures} peopleReadyMessage={peopleReadyMessage} />
 				<Stack gap={'xl'} spacing={{ padding: 'lg' }} align="center">
 					<Button icon={{ name: 'information-circle-outline' }} onPress={handleSeeAllDetails}>
 						<FormattedMessage {...messages.galleryTab.seeAllDetailsBtn} />
