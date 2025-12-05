@@ -5,6 +5,7 @@ import SubmissionPickerBottomSheet from '@src/components/SubmissionPickerBottomS
 import { useTheme } from '@src/theme';
 import { useIntl, defineMessages } from 'react-intl';
 import { GetEventDetailsResponse } from '@flow/shared/responses';
+import { useNavigation, CommonActions } from '@react-navigation/native';
 
 const ActiveGalleryViewMessages = defineMessages({
 	headerTitle: {
@@ -29,6 +30,7 @@ interface ActiveGalleryViewProps {
 const ActiveGalleryView = ({ gallery, currentUserId }: ActiveGalleryViewProps) => {
 	const { theme } = useTheme();
 	const intl = useIntl();
+	const navigation = useNavigation();
 
 	// BottomSheet state
 	const [bottomSheetVisible, setBottomSheetVisible] = useState(false);
@@ -129,7 +131,7 @@ const ActiveGalleryView = ({ gallery, currentUserId }: ActiveGalleryViewProps) =
 						<Text weight="semibold" style={{ color: theme.colors.textSecondary }}>
 							{intl.formatMessage(ActiveGalleryViewMessages.yourMissions)}
 						</Text>
-						<Stack gap="sm">
+						<Stack gap="sm" align="center">
 							{yourMissions.map((mission) => (
 								<PhotoPromptItem
 									key={mission.id}
@@ -152,8 +154,18 @@ const ActiveGalleryView = ({ gallery, currentUserId }: ActiveGalleryViewProps) =
 										);
 									}}
 									onOpenCamera={() => {
-										console.log('Open camera for mission:', mission.id);
-										// TODO: Open camera
+										navigation.dispatch(
+											CommonActions.navigate({
+												name: 'CameraStack',
+												params: {
+													screen: 'Camera',
+													params: {
+														promptId: mission.id,
+														promptTitle: mission.title,
+													},
+												},
+											}),
+										);
 									}}
 									variant={'pending'}
 									currentUserId={currentUserId}

@@ -46,6 +46,11 @@ export type FeedStackParamList = {
 	Notifications: undefined;
 };
 
+// Camera Stack Navigator (root level)
+export type CameraStackParamList = {
+	Camera: { promptId: string; promptTitle: string };
+};
+
 // Create Stack Navigator (nested inside CreateTab)
 export type CreateStackParamList = {
 	CreateRoot: undefined;
@@ -64,10 +69,11 @@ export type MainTabParamList = {
 	ProfileTab: NavigatorScreenParams<ProfileStackParamList>;
 };
 
-// Root Stack Navigator (top level - switches between Auth and Main)
+// Root Stack Navigator (top level - switches between Auth, Main, and Camera)
 export type RootStackParamList = {
 	Auth: NavigatorScreenParams<AuthStackParamList>;
 	Main: NavigatorScreenParams<MainTabParamList>;
+	CameraStack: NavigatorScreenParams<CameraStackParamList>;
 };
 
 // Re-export for backward compatibility during migration

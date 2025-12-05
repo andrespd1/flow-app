@@ -4,6 +4,7 @@ import { useAuth } from '@src/contexts/AuthContext';
 import { userService } from '@src/services';
 import { AuthStackNavigator } from './AuthStackNavigator';
 import { MainTabNavigator } from './MainTabNavigator';
+import { CameraStackNavigator } from './CameraStackNavigator';
 
 import type { RootStackParamList } from './types';
 
@@ -62,6 +63,7 @@ export function AppNavigator() {
 		>
 			<Stack.Screen name="Auth" component={AuthStackNavigator} />
 			<Stack.Screen name="Main" component={MainTabNavigator} />
+			<Stack.Screen name="CameraStack" component={CameraStackNavigator} />
 		</Stack.Navigator>
 	);
 }
