@@ -15,6 +15,7 @@ interface ImageCarouselProps {
 	images: ImageItem[];
 	onGridClick?: () => void;
 	onPictureClick?: () => void;
+	showPagination?: boolean;
 }
 
 // Constants
@@ -27,7 +28,12 @@ const IMAGE_ASPECT_RATIO = 3 / 4; // width / height
 const VIEW_CONFIG = { viewAreaCoveragePercentThreshold: 100 };
 const SCREEN_WIDTH = Dimensions.get('window').width;
 
-const ImageCarousel = ({ images, onGridClick, onPictureClick }: ImageCarouselProps) => {
+const ImageCarousel = ({
+	images,
+	onGridClick,
+	onPictureClick,
+	showPagination = true,
+}: ImageCarouselProps) => {
 	// Hooks must be called before any early returns
 	const { theme } = useTheme();
 	const [pov, setPov] = useState('front');
@@ -124,7 +130,9 @@ const ImageCarousel = ({ images, onGridClick, onPictureClick }: ImageCarouselPro
 					</Pressable>
 				)}
 			</View>
-			<PaginationDots totalItems={images.length} selectedIndex={selectedIndex} variant="listing" />
+			{showPagination && (
+				<PaginationDots totalItems={images.length} selectedIndex={selectedIndex} variant="listing" />
+			)}
 		</View>
 	);
 };

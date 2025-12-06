@@ -49,6 +49,7 @@ export type FeedStackParamList = {
 // Camera Stack Navigator (root level)
 export type CameraStackParamList = {
 	Camera: { promptId: string; promptTitle: string };
+	PhotoPreview: { photos: { backPhoto: string; frontPhoto: string }; promptId: string; promptTitle: string };
 };
 
 // Create Stack Navigator (nested inside CreateTab)

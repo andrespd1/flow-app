@@ -1,7 +1,7 @@
 import { useRef, useCallback } from 'react';
 import { View, StyleSheet, ActivityIndicator, Platform, Linking } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
+import { useNavigation, useRoute, RouteProp, useIsFocused } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { CameraStackParamList } from '@src/navigation/types';
 import { useTheme } from '@src/theme';
@@ -20,23 +20,21 @@ const CameraScreen = () => {
 	const { theme } = useTheme();
 	const navigation = useNavigation<CameraScreenNavigationProp>();
 	const route = useRoute<CameraScreenRouteProp>();
-	const { promptTitle } = route.params;
+	const isFocused = useIsFocused();
+	const { promptId, promptTitle } = route.params;
 
 	const cameraRef = useRef<CameraView>(null);
 	const [permission, requestPermission] = useCameraPermissions();
 
 	const handleCaptureComplete = useCallback(
 		(_photos: CapturedPhotos) => {
-			// TODO: Navigate to preview/confirmation screen or upload directly
-			// navigation.navigate('PhotoPreview', {
-			//   photos: _photos,
-			//   promptId,
-			//   promptTitle,
-			// });
-
-			navigation.goBack();
+			navigation.navigate('PhotoPreview', {
+				photos: _photos,
+				promptId,
+				promptTitle,
+			});
 		},
-		[navigation],
+		[navigation, promptId, promptTitle],
 	);
 
 	const { facing, isCameraReady, isCapturing, capturePhotos, toggleCamera, handleCameraReady } =
@@ -73,13 +71,15 @@ const CameraScreen = () => {
 
 	return (
 		<View style={styles.container}>
-			<CameraView
-				ref={cameraRef}
-				style={styles.camera}
-				facing={facing}
-				onCameraReady={handleCameraReady}
-				key={facing}
-			/>
+			{isFocused && (
+				<CameraView
+					ref={cameraRef}
+					style={styles.camera}
+					facing={facing}
+					onCameraReady={handleCameraReady}
+					key={facing}
+				/>
+			)}
 
 			<PromptCard promptTitle={promptTitle} />
 
