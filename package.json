@@ -25,7 +25,8 @@
 		"clean:web": "cd apps/web && rm -rf .next",
 		"start:backend": "cd apps/backend && npm run migrate && npm start",
 		"prisma:generate": "cd apps/backend && npx prisma generate",
-		"prisma:push": "cd apps/backend && npx prisma db push"
+		"prisma:push": "cd apps/backend && npx prisma db push",
+		"postinstall": "npm run build:shared"
 	},
 	"devDependencies": {
 		"concurrently": "^8.2.2",
