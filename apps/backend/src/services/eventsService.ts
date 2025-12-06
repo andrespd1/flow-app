@@ -12,6 +12,8 @@ import type {
 	GetUserCalendarResponse,
 	GetPastEventsResponse,
 	GetActiveEventsResponse,
+	GetNextEventDateResponse,
+	GetMonthlySummaryResponse,
 } from '@flow/shared/responses';
 import type { WeatherData } from '@flow/shared/entities';
 import { weatherService } from './weatherService';
@@ -1932,6 +1934,207 @@ export class EventsService {
 		}
 		if (newEndDate <= startDateUtc) {
 			throw new Error(EVENT_ERRORS.END_DATE_AFTER_START);
+		}
+	}
+
+	/**
+	 * Get the next upcoming event date for a user
+	 */
+	async getNextEventDate(userId: string): Promise<GetNextEventDateResponse> {
+		try {
+			logger.info('Getting next event date', { userId });
+
+			// Find the user's next upcoming event through invitations with status ACCEPTED or HOST
+			const invitation = await prisma.invitation.findFirst({
+				where: {
+					invitedUserId: userId,
+					status: {
+						in: [InvitationStatus.ACCEPTED, InvitationStatus.HOST],
+					},
+					revokedAtUtc: null,
+					event: {
+						deletedAtUtc: null,
+						status: EventStatus.UPCOMING,
+						startDateUtc: {
+							gt: new Date(),
+						},
+					},
+				},
+				include: {
+					event: {
+						select: {
+							startDateUtc: true,
+							timezone: true,
+						},
+					},
+				},
+				orderBy: {
+					event: {
+						startDateUtc: 'asc',
+					},
+				},
+			});
+
+			const nextEvent = invitation?.event ?? null;
+
+			const nextDate = nextEvent ? nextEvent.startDateUtc.toISOString() : null;
+
+			logger.info('Next event date retrieved', {
+				userId,
+				nextDate,
+			});
+
+			return {
+				success: true,
+				date: nextDate,
+			};
+		} catch (error: any) {
+			logger.error('Error getting next event date', {
+				error: error.message,
+				userId,
+			});
+
+			return {
+				success: false,
+				error: OPERATION_ERRORS.FAILED_TO_GET,
+			};
+		}
+	}
+
+	/**
+	 * Get monthly events summary for a user
+	 * Returns count of events and their IDs grouped by date
+	 */
+	async getMonthlySummary(
+		userId: string,
+		month: number,
+		year: number,
+	): Promise<GetMonthlySummaryResponse> {
+		try {
+			logger.info('Getting monthly summary', { userId, month, year });
+
+			// Validate month and year
+			if (month < 1 || month > 12) {
+				logger.warn('Invalid month provided', { month, year });
+				return {
+					success: false,
+					error: VALIDATION_ERRORS.INVALID_MONTH,
+				};
+			}
+
+			if (year < 2000 || year > 2100) {
+				logger.warn('Invalid year provided', { month, year });
+				return {
+					success: false,
+					error: VALIDATION_ERRORS.INVALID_YEAR,
+				};
+			}
+
+			// Calculate the start and end dates for the month in UTC
+			// Add buffer for timezone offsets (max UTC+14 to UTC-12 = 26 hours)
+			const startDate = new Date(Date.UTC(year, month - 1, 1, 0, 0, 0, 0));
+			startDate.setHours(startDate.getHours() - 14); // Buffer for UTC+14
+
+			const endDate = new Date(Date.UTC(year, month, 0, 23, 59, 59, 999));
+			endDate.setHours(endDate.getHours() + 12); // Buffer for UTC-12
+
+			logger.debug('Monthly summary date range with timezone buffer', {
+				startDate: startDate.toISOString(),
+				endDate: endDate.toISOString(),
+			});
+
+			// Get all events where the user is creator or accepted/pending invitee
+			// Fetch with a buffer to account for timezone differences
+			const events = await prisma.event.findMany({
+				where: {
+					deletedAtUtc: null,
+					startDateUtc: {
+						gte: startDate,
+						lte: endDate,
+					},
+					OR: [
+						{ creatorId: userId },
+						{
+							invitations: {
+								some: {
+									invitedUserId: userId,
+									status: {
+										in: [InvitationStatus.ACCEPTED, InvitationStatus.PENDING],
+									},
+								},
+							},
+						},
+					],
+				},
+				select: {
+					id: true,
+					startDateUtc: true,
+					timezone: true,
+				},
+				orderBy: { startDateUtc: 'asc' },
+			});
+
+			logger.debug('Events found for monthly summary', {
+				userId,
+				month,
+				year,
+				eventsCount: events.length,
+			});
+
+			// Group events by date (in their local timezone)
+			// Filter to only include events that fall in the requested month
+			const eventsByDate: { [date: string]: { count: number; eventIds: string[] } } = {};
+			let totalCount = 0;
+
+			for (const event of events) {
+				// Convert to the event's timezone
+				const eventDateTime = DateTime.fromJSDate(event.startDateUtc, { zone: event.timezone });
+				const eventMonth = eventDateTime.month;
+				const eventYear = eventDateTime.year;
+
+				// Only include events that fall in the requested month/year when converted to their timezone
+				if (eventMonth === month && eventYear === year) {
+					const eventDate = eventDateTime.toFormat('yyyy-MM-dd');
+
+					if (!eventsByDate[eventDate]) {
+						eventsByDate[eventDate] = {
+							count: 0,
+							eventIds: [],
+						};
+					}
+
+					eventsByDate[eventDate].count++;
+					eventsByDate[eventDate].eventIds.push(event.id);
+					totalCount++;
+				}
+			}
+
+			logger.info('Monthly summary retrieved', {
+				userId,
+				month,
+				year,
+				totalEvents: totalCount,
+				daysWithEvents: Object.keys(eventsByDate).length,
+				queriedEvents: events.length,
+			});
+
+			return {
+				success: true,
+				totalEventsCount: totalCount,
+				eventsByDate,
+			};
+		} catch (error: any) {
+			logger.error('Error getting monthly summary', {
+				error: error.message,
+				userId,
+				month,
+				year,
+			});
+
+			return {
+				success: false,
+				error: OPERATION_ERRORS.FAILED_TO_GET,
+			};
 		}
 	}
 }

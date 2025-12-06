@@ -1,24 +1,29 @@
 import { Pressable, Image, Alert, StyleSheet } from 'react-native';
 import { useState, useCallback, useMemo } from 'react';
 import * as ImagePicker from 'expo-image-picker';
-import { Icon, Text } from './base';
+import { Icon } from './base';
 import { useTheme } from '@src/theme';
 
 // Constants outside component to prevent recreation
-const CONTAINER_SIZE = 160;
-const BADGE_SIZE = 44;
+const DEFAULT_CONTAINER_SIZE = 160;
 const IMAGE_QUALITY = 0.8;
 
 // Types at the top
 interface UploadProfilePictureProps {
 	onImageSelected?: (uri: string) => void;
+	initialImageUrl?: string | null;
+	size?: number;
 }
 
-const UploadProfilePicture = ({ onImageSelected }: UploadProfilePictureProps) => {
+const UploadProfilePicture = ({ onImageSelected, initialImageUrl, size = DEFAULT_CONTAINER_SIZE }: UploadProfilePictureProps) => {
 	const { theme } = useTheme();
 
 	// State variables
-	const [selectedImage, setSelectedImage] = useState<string | null>(null);
+	const [selectedImage, setSelectedImage] = useState<string | null>(initialImageUrl || null);
+
+	// Calculate badge size relative to container
+	const badgeSize = size * 0.275; // Proportional to container size
+	const badgeIconSize = Math.round(badgeSize * 0.55); // Icon should be about 55% of badge size
 
 	// Event handlers
 	const handleImagePicker = useCallback(async () => {
@@ -57,12 +62,12 @@ const UploadProfilePicture = ({ onImageSelected }: UploadProfilePictureProps) =>
 		() =>
 			StyleSheet.create({
 				container: {
-					height: CONTAINER_SIZE,
-					width: CONTAINER_SIZE,
+					height: size,
+					width: size,
 					justifyContent: 'center',
 					alignItems: 'center',
 					backgroundColor: theme.colors.inputBackground,
-					borderRadius: CONTAINER_SIZE / 2,
+					borderRadius: size / 2,
 					borderWidth: 2,
 					borderColor: theme.colors.inputBorder,
 					position: 'relative',
@@ -74,16 +79,16 @@ const UploadProfilePicture = ({ onImageSelected }: UploadProfilePictureProps) =>
 				image: {
 					width: '100%',
 					height: '100%',
-					borderRadius: CONTAINER_SIZE / 2,
+					borderRadius: size / 2,
 					resizeMode: 'cover',
 				},
 				badge: {
 					position: 'absolute',
 					bottom: 0,
 					right: 0,
-					width: BADGE_SIZE,
-					height: BADGE_SIZE,
-					borderRadius: BADGE_SIZE / 2,
+					width: badgeSize,
+					height: badgeSize,
+					borderRadius: badgeSize / 2,
 					alignItems: 'center',
 					justifyContent: 'center',
 					borderWidth: 2,
@@ -98,18 +103,14 @@ const UploadProfilePicture = ({ onImageSelected }: UploadProfilePictureProps) =>
 					borderColor: theme.colors.borderFocus,
 					transform: [{ scale: 0.95 }],
 				},
-				placeholderText: {
-					textDecorationLine: 'underline',
-				},
 			}),
-		[theme],
+		[theme, size, badgeSize],
 	);
 
 	return (
 		<Pressable
 			onPress={handleImagePicker}
 			style={({ pressed }) => [styles.container, pressed && !selectedImage && styles.containerPressed]}
-			disabled={Boolean(selectedImage)}
 		>
 			{({ pressed }) =>
 				selectedImage ? (
@@ -119,25 +120,22 @@ const UploadProfilePicture = ({ onImageSelected }: UploadProfilePictureProps) =>
 							onPress={handleImagePicker}
 							style={({ pressed }) => [styles.badge, pressed && styles.badgePressed]}
 						>
-							<Icon name="camera-outline" size="md" color={theme.colors.textOnPrimary} />
+							<Icon name="camera-outline" size={badgeIconSize} color={theme.colors.textOnPrimary} />
 						</Pressable>
 					</>
 				) : (
 					<>
 						<Icon
-							name="camera-outline"
+							name="person-outline"
 							size="2xl"
 							color={pressed ? theme.colors.textOnPrimary : theme.colors.inputPlaceholder}
 						/>
-						<Text
-							weight="medium"
-							style={[
-								styles.placeholderText,
-								{ color: pressed ? theme.colors.textOnPrimary : theme.colors.inputPlaceholder },
-							]}
+						<Pressable
+							onPress={handleImagePicker}
+							style={({ pressed }) => [styles.badge, pressed && styles.badgePressed]}
 						>
-							Add photo
-						</Text>
+							<Icon name="camera-outline" size={badgeIconSize} color={theme.colors.textOnPrimary} />
+						</Pressable>
 					</>
 				)
 			}

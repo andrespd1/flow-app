@@ -380,6 +380,139 @@ router.get('/past', authenticateToken, EventsController.getPastEvents);
 
 /**
  * @swagger
+ * /api/events/getNextEventDate/{userId}:
+ *   get:
+ *     summary: Get next event date for a user
+ *     description: Retrieve the date of the next upcoming event for the specified user
+ *     tags: [Events]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: userId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: User ID to get next event date for
+ *     responses:
+ *       200:
+ *         description: Next event date retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 date:
+ *                   type: string
+ *                   format: date
+ *                   nullable: true
+ *                   description: Next event date in YYYY-MM-DD format, or null if no upcoming events
+ *                   example: "2024-12-15"
+ *       400:
+ *         description: Invalid request
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       401:
+ *         description: Authentication required
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+router.get('/getNextEventDate/:userId', authenticateToken, EventsController.getNextEventDate);
+
+/**
+ * @swagger
+ * /api/events/getMonthlySummary:
+ *   get:
+ *     summary: Get monthly events summary
+ *     description: Retrieve count of events and their IDs grouped by date for a specific month and year
+ *     tags: [Events]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: userId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: User ID to get monthly summary for
+ *       - in: query
+ *         name: month
+ *         required: true
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 12
+ *         description: Month (1-12)
+ *         example: 7
+ *       - in: query
+ *         name: year
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Year (e.g., 2024)
+ *         example: 2024
+ *     responses:
+ *       200:
+ *         description: Monthly summary retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 totalEventsCount:
+ *                   type: integer
+ *                   description: Total number of events in the month
+ *                   example: 5
+ *                 eventsByDate:
+ *                   type: object
+ *                   description: Events grouped by date
+ *                   additionalProperties:
+ *                     type: object
+ *                     properties:
+ *                       count:
+ *                         type: integer
+ *                         description: Number of events on this date
+ *                         example: 2
+ *                       eventIds:
+ *                         type: array
+ *                         items:
+ *                           type: string
+ *                         description: Array of event IDs
+ *                         example: ["evt_123", "evt_456"]
+ *                   example:
+ *                     "2024-12-15":
+ *                       count: 2
+ *                       eventIds: ["evt_123", "evt_456"]
+ *                     "2024-12-20":
+ *                       count: 1
+ *                       eventIds: ["evt_789"]
+ *       400:
+ *         description: Invalid request parameters
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       401:
+ *         description: Authentication required
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+router.get('/getMonthlySummary', authenticateToken, EventsController.getMonthlySummary);
+
+/**
+ * @swagger
  * /api/events/{eventId}:
  *   get:
  *     summary: Get event details

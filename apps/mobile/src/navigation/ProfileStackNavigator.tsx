@@ -1,68 +1,44 @@
-import { createStackNavigator, StackNavigationProp } from '@react-navigation/stack';
-import { ProfileStackParamList, StackScreenOptions, RootStackParamList } from './types';
+import { createStackNavigator } from '@react-navigation/stack';
+import { ProfileStackParamList, StackScreenOptions } from './types';
 import Header from '@src/components/Header';
-import { View } from 'react-native';
-import { Button, Text } from '@src/components';
-import * as SecureStore from 'expo-secure-store';
-import { JWT_TOKEN_KEY } from '@src/constants';
-import { CommonActions, useNavigation } from '@react-navigation/native';
+import { Text, Stack } from '@src/components';
+import ProfileScreen from '@screens/Profile/ProfileScreen';
+import { useAuth } from '@src/contexts/AuthContext';
 
-const Stack = createStackNavigator<ProfileStackParamList>();
+const ProfileStack = createStackNavigator<ProfileStackParamList>();
 
 // Placeholder components until actual screens are implemented
-const ProfileRootScreen = () => {
-	const navigation = useNavigation<StackNavigationProp<RootStackParamList>>();
-
-	const handleLogout = async () => {
-		await SecureStore.deleteItemAsync(JWT_TOKEN_KEY);
-		navigation.dispatch(
-			CommonActions.reset({
-				index: 0,
-				routes: [{ name: 'Auth', params: { screen: 'Welcome' } }],
-			}),
-		);
-	};
-
-	return (
-		<View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-			<Text size="2xl" weight="bold">
-				<Button onPress={handleLogout} icon={{ name: 'exit-outline' }} iconDirection="left">
-					Log out
-				</Button>
-			</Text>
-			{/* <Text size="lg">Coming soon...</Text> */}
-		</View>
-	);
-};
 
 const SettingsScreen = () => (
-	<View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+	<Stack justify="center" align="center" style={{ flex: 1 }}>
 		<Text size="2xl" weight="bold">
 			Settings Screen
 		</Text>
 		<Text size="lg">Coming soon...</Text>
-	</View>
+	</Stack>
 );
 
 export function ProfileStackNavigator() {
+	const { user } = useAuth();
+
 	return (
-		<Stack.Navigator
+		<ProfileStack.Navigator
 			screenOptions={{
 				headerShown: true,
 				header: Header,
 			}}
 		>
-			<Stack.Screen
+			<ProfileStack.Screen
 				name="ProfileRoot"
-				component={ProfileRootScreen}
+				component={ProfileScreen}
 				options={
 					{
-						title: 'Profile',
+						title: `@${user?.username}`,
 						showBack: false,
 					} as Partial<StackScreenOptions>
 				}
 			/>
-			<Stack.Screen
+			<ProfileStack.Screen
 				name="Settings"
 				component={SettingsScreen}
 				options={
@@ -71,6 +47,6 @@ export function ProfileStackNavigator() {
 					} as Partial<StackScreenOptions>
 				}
 			/>
-		</Stack.Navigator>
+		</ProfileStack.Navigator>
 	);
 }

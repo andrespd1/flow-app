@@ -134,3 +134,17 @@ export interface GetPastEventsResponse extends BaseResponse {
 export interface GetActiveEventsResponse extends BaseResponse {
 	events?: ActiveEvent[];
 }
+
+export interface GetNextEventDateResponse extends BaseResponse {
+	date?: string | null; // YYYY-MM-DD format or null if no upcoming events
+}
+
+export interface GetMonthlySummaryResponse extends BaseResponse {
+	totalEventsCount?: number;
+	eventsByDate?: {
+		[date: string]: {
+			count: number;
+			eventIds: string[];
+		};
+	};
+}

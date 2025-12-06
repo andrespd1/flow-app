@@ -439,4 +439,73 @@ export class EventsController {
 			next(error);
 		}
 	}
+
+	static async getNextEventDate(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+		try {
+			const { userId } = req.params;
+
+			if (!req.user) {
+				res.status(401).json({
+					success: false,
+					error: AUTH_ERRORS.USER_NOT_AUTHENTICATED,
+				});
+				return;
+			}
+
+			const result = await eventsService.getNextEventDate(userId);
+
+			if (result.success) {
+				res.status(200).json(result);
+			} else {
+				res.status(400).json(result);
+			}
+		} catch (error) {
+			next(error);
+		}
+	}
+
+	static async getMonthlySummary(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+		try {
+			const { userId, month, year } = req.query;
+
+			if (!req.user) {
+				res.status(401).json({
+					success: false,
+					error: AUTH_ERRORS.USER_NOT_AUTHENTICATED,
+				});
+				return;
+			}
+
+			// Validate required query params
+			if (!userId || !month || !year) {
+				res.status(400).json({
+					success: false,
+					error: VALIDATION_ERRORS.MONTH_AND_YEAR_REQUIRED,
+				});
+				return;
+			}
+
+			// Parse month and year
+			const parsedMonth = parseInt(month as string, 10);
+			const parsedYear = parseInt(year as string, 10);
+
+			if (isNaN(parsedMonth) || isNaN(parsedYear)) {
+				res.status(400).json({
+					success: false,
+					error: VALIDATION_ERRORS.INVALID_DATE_FORMAT,
+				});
+				return;
+			}
+
+			const result = await eventsService.getMonthlySummary(userId as string, parsedMonth, parsedYear);
+
+			if (result.success) {
+				res.status(200).json(result);
+			} else {
+				res.status(400).json(result);
+			}
+		} catch (error) {
+			next(error);
+		}
+	}
 }

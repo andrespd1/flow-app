@@ -271,6 +271,31 @@ class ApiService {
 		}
 	}
 
+	// Method for FormData uploads with PUT requests
+	async putFormData<T extends BaseResponse>(
+		endpoint: string,
+		formData: FormData,
+		options?: RequestOptions,
+	): Promise<T> {
+		try {
+			const { requireAuth = false, config } = options || {};
+			const authHeaders = await this.getAuthHeaders(requireAuth);
+
+			const response = await this.client.put<T>(endpoint, formData, {
+				...config,
+				headers: {
+					...config?.headers,
+					...authHeaders,
+					// Let axios set Content-Type automatically for FormData with proper boundary
+					'Content-Type': 'multipart/form-data',
+				},
+			});
+			return this.handleResponse<T>(response);
+		} catch (error) {
+			return this.handleError(error as AxiosError) as T;
+		}
+	}
+
 	// Method to clear auth token from storage only (no global headers to clear)
 	async clearAuthTokenFromStorage(): Promise<void> {
 		try {

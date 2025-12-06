@@ -2,6 +2,7 @@ import { Pressable, View, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, Stack, Text, SkeletonItem } from './base';
 import { StackHeaderProps } from '@react-navigation/stack';
+import { CommonActions } from '@react-navigation/native';
 import { useTheme } from '@src/theme';
 import type { StackScreenOptions } from '@src/navigation/types';
 import { useNotificationState } from '@src/contexts/NotificationStateContext';
@@ -84,8 +85,15 @@ const Header = ({ navigation, options, back }: StackHeaderProps) => {
 					{showNotifications && (
 						<Pressable
 							onPress={() => {
-								// Navigate to Notifications screen
-								navigation.navigate('Notifications' as never);
+								// Navigate to Notifications screen in FeedTab
+								navigation.dispatch(
+									CommonActions.navigate({
+										name: 'FeedTab',
+										params: {
+											screen: 'Notifications',
+										},
+									}),
+								);
 							}}
 							hitSlop={8}
 						>

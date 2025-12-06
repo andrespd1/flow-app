@@ -5,6 +5,8 @@ import {
 	GetEventDetailsResponse,
 	GetPastEventsResponse,
 	GetActiveEventsResponse,
+	GetNextEventDateResponse,
+	GetMonthlySummaryResponse,
 } from '@flow/shared/responses';
 import { ClassifyEventRequestBody, CreateEventRequestBody } from '@flow/shared/requests';
 import { apiService } from './api';
@@ -68,6 +70,28 @@ class EventsService {
 
 	async createEvent(eventData: CreateEventRequestBody): Promise<EventResponse> {
 		return apiService.post<EventResponse>('/events/create', eventData, {
+			requireAuth: true,
+		});
+	}
+
+	async getNextEventDate(userId: string): Promise<GetNextEventDateResponse> {
+		return apiService.get<GetNextEventDateResponse>(`/events/getNextEventDate/${userId}`, {
+			requireAuth: true,
+		});
+	}
+
+	async getMonthlySummary(
+		userId: string,
+		month: number,
+		year: number,
+	): Promise<GetMonthlySummaryResponse> {
+		const queryParams = new URLSearchParams({
+			userId,
+			month: month.toString(),
+			year: year.toString(),
+		});
+
+		return apiService.get<GetMonthlySummaryResponse>(`/events/getMonthlySummary?${queryParams}`, {
 			requireAuth: true,
 		});
 	}

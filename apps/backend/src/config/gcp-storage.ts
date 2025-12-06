@@ -89,9 +89,7 @@ export const uploadBufferToGCP = async (
 
 			stream.on('finish', async () => {
 				try {
-					// Make the file publicly readable
-					await file.makePublic();
-
+					// File is publicly accessible via bucket-level uniform permissions
 					const publicUrl = `https://storage.googleapis.com/${profilePicturesBucketName}/${fullPath}`;
 
 					logger.info('GCP Storage upload successful', {
@@ -107,7 +105,7 @@ export const uploadBufferToGCP = async (
 						size: buffer.length,
 					});
 				} catch (error: any) {
-					logger.error('Failed to make file public', { error: error.message });
+					logger.error('GCP Storage upload error', { error: error.message });
 					reject(error);
 				}
 			});

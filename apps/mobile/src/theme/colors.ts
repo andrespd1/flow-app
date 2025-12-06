@@ -369,4 +369,13 @@ export const THEME_COLORS = {
 		placeholderBorder: BASE_COLORS.neutral400,
 		usersListBackground: BASE_COLORS.neutral800,
 	},
+
+	calendarActivity: {
+		background: BASE_COLORS.neutral900,
+		weekDayText: BASE_COLORS.neutral300,
+		dayTextCurrentMonth: BASE_COLORS.neutral200,
+		dayTextOtherMonth: BASE_COLORS.neutral200,
+		textOnSelected: BASE_COLORS.white,
+		gradient: BASE_COLORS.orangeGradient,
+	},
 } as const;

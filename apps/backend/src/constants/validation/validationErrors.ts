@@ -45,7 +45,7 @@ export const VALIDATION_ERRORS = {
 	INVALID_NOTIFICATION_TYPE: 'Invalid notification type provided',
 	BOOLEAN_REQUIRED: 'Value must be a boolean',
 	INVALID_MONTH: 'Invalid month. Must be between 1 and 12',
-	INVALID_YEAR: 'Invalid year. Must be between 2020 and 2050',
+	INVALID_YEAR: 'Invalid year. Must be between 2000 and 2100',
 	MONTH_AND_YEAR_REQUIRED: 'Month and year are required',
 	INVALID_CURSOR_FORMAT: 'Invalid cursor format',
 	EMAIL_REQUIRED: 'Email is required',
