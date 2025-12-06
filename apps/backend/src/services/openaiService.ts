@@ -126,7 +126,8 @@ export class OpenAIService {
 			description?: string | null;
 		},
 	): Promise<PhotoPromptGenerationResponse> {
-		const promptId = this.PHOTO_PROMPT_GENERATION_IDS[locale];
+		// TODO: Remove hard-coded value for Locale afte adhoc test
+		const promptId = this.PHOTO_PROMPT_GENERATION_IDS[Locale.ES];
 
 		if (!promptId) {
 			throw new Error(`Unsupported locale: ${locale}`);
