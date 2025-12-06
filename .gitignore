@@ -3,3 +3,8 @@ dist/
 .env
 *.log
 *.tsbuildinfo
+
+# Expo
+apps/mobile/ios/
+apps/mobile/android/
+.expo/
