@@ -3,6 +3,12 @@ module.exports = {
 		name: 'Flow',
 		slug: 'flow-app',
 		version: '1.0.0',
+		updates: {
+			url: 'https://u.expo.dev/f29367ee-fbe9-4db9-8e4d-f9106ae4cc7d',
+		},
+		runtimeVersion: {
+			policy: 'appVersion',
+		},
 		extra: {
 			eas: {
 				projectId: 'f29367ee-fbe9-4db9-8e4d-f9106ae4cc7d',
