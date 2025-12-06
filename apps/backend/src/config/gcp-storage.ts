@@ -4,9 +4,20 @@ import logger from './logger';
 import type { GCPUploadResult } from '@app-types/upload';
 
 // Initialize GCP Storage
+// Support both file-based credentials (local dev) and JSON credentials (production)
+const getStorageCredentials = () => {
+	if (process.env.GCP_KEY_FILE) {
+		return { keyFilename: process.env.GCP_KEY_FILE };
+	}
+	if (process.env.GCP_SERVICE_ACCOUNT_KEY) {
+		return { credentials: JSON.parse(process.env.GCP_SERVICE_ACCOUNT_KEY) };
+	}
+	return {};
+};
+
 const storage = new Storage({
 	projectId: process.env.GCP_PROJECT_ID,
-	keyFilename: process.env.GCP_KEY_FILE,
+	...getStorageCredentials(),
 });
 
 // Validate configuration
