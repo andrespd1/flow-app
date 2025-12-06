@@ -392,7 +392,7 @@ export class EventsService {
 						submittedAt: photo.takenAtUtc.toISOString(),
 						frontUrl: photo.frontImageUrl,
 						rearUrl: photo.backImageUrl,
-						thumbnailUrl: photo.frontThumbnailUrl, // Use front thumbnail as primary
+						thumbnailUrl: photo.backThumbnailUrl, // Use front thumbnail as primary
 					});
 				}
 			}
