@@ -5,7 +5,7 @@ CREATE TYPE "public"."event_visibility" AS ENUM ('PRIVATE', 'FRIENDS', 'PUBLIC')
 CREATE TYPE "public"."event_status" AS ENUM ('DRAFT', 'UPCOMING', 'ACTIVE', 'COMPLETED', 'CANCELLED');
 
 -- CreateEnum
-CREATE TYPE "public"."invitation_status" AS ENUM ('PENDING', 'ACCEPTED', 'DECLINED');
+CREATE TYPE "public"."invitation_status" AS ENUM ('PENDING', 'ACCEPTED', 'DECLINED', 'HOST');
 
 -- CreateEnum
 CREATE TYPE "public"."notification_type" AS ENUM ('EVENT_UPDATES', 'PHOTO_PROMPT', 'INVITATIONS');
@@ -20,12 +20,15 @@ CREATE TYPE "public"."prompt_generation_status" AS ENUM ('DISTRIBUTION_PENDING',
 CREATE TABLE "public"."users" (
     "id" TEXT NOT NULL,
     "phone_number" TEXT NOT NULL,
+    "username" TEXT NOT NULL,
     "name" TEXT NOT NULL,
     "language" TEXT,
     "timezone" TEXT,
     "profile_photo_url" TEXT,
+    "is_profile_complete" BOOLEAN NOT NULL DEFAULT false,
     "terms_version" TEXT,
     "terms_accepted_at_utc" TIMESTAMP(3),
+    "has_accepted_terms" BOOLEAN NOT NULL DEFAULT false,
     "deleted_at_utc" TIMESTAMP(3),
     "created_at_utc" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at_utc" TIMESTAMP(3) NOT NULL,
@@ -248,6 +251,9 @@ CREATE TABLE "public"."waitlist" (
 
 -- CreateIndex
 CREATE UNIQUE INDEX "users_phone_number_key" ON "public"."users"("phone_number");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "users_username_key" ON "public"."users"("username");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "invitations_event_id_invited_user_id_key" ON "public"."invitations"("event_id", "invited_user_id");
