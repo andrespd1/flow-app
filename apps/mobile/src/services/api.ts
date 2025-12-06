@@ -3,8 +3,32 @@ import { BaseResponse } from '@flow/shared/responses';
 import * as SecureStore from 'expo-secure-store';
 import { JWT_TOKEN_KEY } from '@src/constants';
 import { Platform } from 'react-native';
+import Constants from 'expo-constants';
 
-const API_BASE_URL = Platform.OS === 'ios' ? 'http://localhost:3000' : 'http://10.0.2.2:3000';
+const getApiBaseUrl = (): string => {
+	// Check if we have an environment variable set (from EAS build)
+	const envApiUrl = Constants.expoConfig?.extra?.apiUrl;
+
+	// Check if envApiUrl is a non-empty string
+	if (envApiUrl && typeof envApiUrl === 'string') {
+		return envApiUrl;
+	}
+
+	// Development mode: use localhost based on platform
+	if (__DEV__) {
+		if (Platform.OS === 'ios') {
+			return 'http://localhost:3000';
+		} else {
+			return 'http://10.0.2.2:3000';
+		}
+	}
+
+	// Fallback (should not reach here if properly configured)
+	console.warn('No API URL configured, using production URL as fallback');
+	return 'https://api.joinflow.app';
+};
+
+const API_BASE_URL = getApiBaseUrl();
 
 let globalLogoutCallback: (() => void) | null = null;
 

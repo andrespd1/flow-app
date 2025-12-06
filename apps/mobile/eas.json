@@ -13,6 +13,9 @@
       "channel": "preview",
       "ios": {
         "buildConfiguration": "Release"
+      },
+      "env": {
+        "API_URL": "https://api.joinflow.app"
       }
     },
     "adhoc": {
@@ -21,10 +24,16 @@
       "ios": {
         "simulator": false,
         "buildConfiguration": "Release"
+      },
+      "env": {
+        "API_URL": "https://api.joinflow.app"
       }
     },
     "production": {
-      "autoIncrement": true
+      "autoIncrement": true,
+      "env": {
+        "API_URL": "https://api.joinflow.app"
+      }
     }
   },
   "submit": {
