@@ -18,6 +18,8 @@
 		"dev:web": "cd apps/web && npm run dev",
 		"debug:backend": "cd apps/backend && npm run debug",
 		"dev:mobile": "cd apps/mobile && npm start",
+		"dev:ios": "cd apps/mobile && npm run ios",
+		"dev:android": "cd apps/mobile && npm run android",
 		"build": "npm run build:shared && npm run build:backend",
 		"build:shared": "cd packages/shared && npm run build",
 		"build:backend": "cd apps/backend && npm run build",

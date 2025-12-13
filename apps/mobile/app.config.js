@@ -36,7 +36,7 @@ module.exports = {
 			config: {
 				googleMapsApiKey: process.env.GCP_MAPS_API_KEY,
 			},
-			bundleIdentifier: 'com.flow.app.flow',
+			bundleIdentifier: 'com.floweventsapp.flow',
 		},
 		android: {
 			adaptiveIcon: {
@@ -50,7 +50,7 @@ module.exports = {
 					apiKey: process.env.GCP_MAPS_API_KEY,
 				},
 			},
-			package: 'com.flow.app.flow',
+			package: 'com.floweventsapp.flow',
 		},
 		plugins: [
 			[
