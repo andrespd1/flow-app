@@ -2,6 +2,8 @@
  * Date utility functions for formatting and manipulating dates
  */
 
+import { IntlShape } from 'react-intl';
+
 /**
  * Converts a UTC date string to a relative time format
  * Examples: "30s ago", "5m ago", "2h ago", "3d ago", "1w ago", "2mo ago"
@@ -419,5 +421,47 @@ export const calculateElapsedTime = (startDateUtc: string): string => {
 	} catch (error) {
 		console.warn('Error calculating elapsed time:', error);
 		return '0m';
+	}
+};
+
+/**
+ * Formats a date/time intelligently based on whether it's today or not
+ * If same day as today: shows only time (e.g., "14:30" or "2:30 PM")
+ * If different day: shows short date with time (e.g., "Dec 3, 14:30" or "Oct 10, 2:30 PM")
+ *
+ * @param dateString - ISO date string to format
+ * @param intl - react-intl IntlShape for localized formatting
+ * @returns Formatted date-time string
+ */
+export const formatSmartDateTime = (dateString: string, intl: IntlShape): string => {
+	try {
+		const date = new Date(dateString);
+		const now = new Date();
+
+		// Validate date
+		if (Number.isNaN(date.getTime())) {
+			return 'Invalid date';
+		}
+
+		// Check if same day
+		const isSameDay =
+			date.getDate() === now.getDate() &&
+			date.getMonth() === now.getMonth() &&
+			date.getFullYear() === now.getFullYear();
+
+		const timeStr = formatTime(date);
+
+		if (isSameDay) {
+			// Same day: show only time
+			return timeStr;
+		} else {
+			// Different day: show "MMM D, HH:MM"
+			const month = intl.formatDate(date, { month: 'short' });
+			const day = date.getDate();
+			return `${month} ${day}, ${timeStr}`;
+		}
+	} catch (error) {
+		console.warn('Error formatting smart date-time:', error);
+		return 'Date unavailable';
 	}
 };

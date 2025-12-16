@@ -229,6 +229,8 @@ export const THEME_COLORS = {
 	imageCarousel: {
 		gridIcon: BASE_COLORS.neutral100,
 		gridIconBackground: 'rgba(10,10,10, 0.8)',
+		promptUserData: BASE_COLORS.neutral200,
+		promptInfo: BASE_COLORS.neutral300,
 	},
 
 	feedItem: {
