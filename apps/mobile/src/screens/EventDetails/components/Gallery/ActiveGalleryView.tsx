@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Stack, Text } from '@src/components';
 import PhotoPromptItem, { Submission } from '@src/components/PhotoPromptItem/PhotoPromptItem';
-import SubmissionPickerBottomSheet from '@src/components/SubmissionPickerBottomSheet';
+import SubmissionPickerBottomSheet from './components/SubmissionPickerBottomSheet';
 import { useTheme } from '@src/theme';
 import { useIntl, defineMessages } from 'react-intl';
 import { GetEventDetailsResponse } from '@flow/shared/responses';
@@ -25,9 +25,10 @@ const ActiveGalleryViewMessages = defineMessages({
 interface ActiveGalleryViewProps {
 	gallery: NonNullable<GetEventDetailsResponse['gallery']>;
 	currentUserId: string | undefined;
+	onSubmissionSelect?: (submissionId: string) => void;
 }
 
-const ActiveGalleryView = ({ gallery, currentUserId }: ActiveGalleryViewProps) => {
+const ActiveGalleryView = ({ gallery, currentUserId, onSubmissionSelect }: ActiveGalleryViewProps) => {
 	const { theme } = useTheme();
 	const intl = useIntl();
 	const navigation = useNavigation();
@@ -42,11 +43,11 @@ const ActiveGalleryView = ({ gallery, currentUserId }: ActiveGalleryViewProps) =
 	// Current time state for filtering scheduled prompts
 	const [currentTime, setCurrentTime] = useState(new Date());
 
-	// Timer to update current time every minute
+	// Timer to update current time
 	useEffect(() => {
 		const interval = setInterval(() => {
 			setCurrentTime(new Date());
-		}, 60000);
+		}, 5000);
 
 		return () => clearInterval(interval);
 	}, []);
@@ -82,20 +83,11 @@ const ActiveGalleryView = ({ gallery, currentUserId }: ActiveGalleryViewProps) =
 		);
 	};
 
-	// Get submissions for a specific prompt in the format PhotoPromptItem expects
-	const getSubmissionsForPrompt = (promptId: string) => {
+	// Get submissions for a specific prompt
+	const getSubmissionsForPrompt = (promptId: string): Submission[] => {
 		if (!gallery.submissions) return [];
 
-		return gallery.submissions
-			.filter((submission) => submission.photoPromptId === promptId)
-			.map((submission) => ({
-				id: submission.id,
-				userId: submission.submittedBy.userId,
-				userName: submission.submittedBy.name,
-				userProfilePictureUrl: submission.submittedBy.profilePictureUrl,
-				thumbnailUrl: submission.thumbnailUrl,
-				submittedAt: submission.submittedAt,
-			}));
+		return gallery.submissions.filter((submission) => submission.photoPromptId === promptId);
 	};
 
 	// Handler for opening submission picker
@@ -110,9 +102,10 @@ const ActiveGalleryView = ({ gallery, currentUserId }: ActiveGalleryViewProps) =
 
 	// Handler for selecting a submission from the picker
 	const handleSelectSubmission = (submission: Submission, index: number) => {
-		console.log('Navigate to ImageCarousel at index:', index, submission);
-		// TODO: Navigate to ImageCarousel
 		setBottomSheetVisible(false);
+		if (onSubmissionSelect) {
+			onSubmissionSelect(submission.id);
+		}
 	};
 
 	return (

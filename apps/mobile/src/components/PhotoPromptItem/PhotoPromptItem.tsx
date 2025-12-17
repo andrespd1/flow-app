@@ -6,6 +6,7 @@ import { getIconConfig } from './utils/getIconConfig';
 import ThumbnailStack from './components/ThumbnailStack';
 import RequestChangeForm from './components/RequestChangeForm';
 import PhotoPromptInfo from './components/PhotoPromptInfo';
+import { GetEventDetailsResponse } from '@flow/shared';
 
 interface Participant {
 	userId?: string;
@@ -13,14 +14,9 @@ interface Participant {
 	profilePictureUrl: string;
 }
 
-export interface Submission {
-	id: string;
-	userId: string;
-	userName: string;
-	userProfilePictureUrl: string | null;
-	thumbnailUrl: string;
-	submittedAt: string;
-}
+type Gallery = NonNullable<GetEventDetailsResponse['gallery']>;
+type Submissions = NonNullable<Gallery['submissions']>;
+export type Submission = Submissions[number];
 
 interface PhotoPromptItemProps {
 	title?: string;
