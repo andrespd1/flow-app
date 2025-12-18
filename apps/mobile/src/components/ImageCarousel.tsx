@@ -26,6 +26,7 @@ export interface ImageItem {
 export interface ImageCarouselProps {
 	images: ImageItem[];
 	initialIndex?: number;
+	initialPov?: 'front' | 'rear';
 	onGridClick?: () => void;
 	onPictureClick?: () => void;
 	onPromptPress?: () => void;
@@ -46,15 +47,15 @@ const PROMPT_CARD_WIDTH = 300;
 const ImageCarousel = ({
 	images,
 	initialIndex = 0,
+	initialPov = 'front',
 	onGridClick,
 	onPictureClick,
 	onPromptPress,
 	showPagination = true,
 }: ImageCarouselProps) => {
-	
 	const { theme } = useTheme();
 	const intl = useIntl();
-	const [pov, setPov] = useState('front');
+	const [pov, setPov] = useState(initialPov);
 	const [selectedIndex, setSelectedIndex] = useState(initialIndex);
 	const flatListRef = useRef<FlatList>(null);
 
@@ -70,6 +71,12 @@ const ImageCarousel = ({
 			}, LAYOUT_DELAY_MS);
 		}
 	}, [initialIndex]);
+
+	useEffect(() => {
+		if (initialPov) {
+			setPov(initialPov);
+		}
+	}, [initialPov]);
 
 	// Handler for viewable items changed
 	const handleViewableItemsChanged = useCallback(({ viewableItems }: any) => {
@@ -170,7 +177,11 @@ const ImageCarousel = ({
 					onViewableItemsChanged={handleViewableItemsChanged}
 				/>
 				<View style={styles.controlsContainer}>
-					<SegmentedControl items={POV_OPTIONS} selectedValue={pov} setSelectedValue={setPov} />
+					<SegmentedControl
+						items={POV_OPTIONS}
+						selectedValue={pov}
+						setSelectedValue={(value) => setPov(value as 'front' | 'rear')}
+					/>
 				</View>
 				{onGridClick && (
 					<Pressable style={styles.gridButtonContainer} onPress={onGridClick}>
@@ -200,7 +211,7 @@ const ImageCarousel = ({
 					]}
 				>
 					<Stack direction="horizontal" align="center" gap="xxs">
-						<Icon name="list-outline" size={'xs'} color={theme.colors.imageCarousel.promptInfo} />
+						<Icon name="route" library="material" size={'xs'} color={theme.colors.imageCarousel.promptInfo} />
 						<Text size="xs" style={{ color: theme.colors.imageCarousel.promptInfo }}>
 							{intl.formatMessage(ImageCarouselMessages.seeAllMissions)}
 						</Text>
