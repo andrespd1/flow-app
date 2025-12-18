@@ -5,14 +5,15 @@ import { View } from 'react-native';
 import UpcomingGalleryView from '../components/Gallery/UpcomingGalleryView';
 import ActiveGalleryView from '../components/Gallery/ActiveGalleryView';
 import InvitationManagementView from '../components/Gallery/InvitationManagementView';
+import GridView from '../components/Gallery/GridView';
+import MissionsBottomSheet from '../components/Gallery/MissionsBottomSheet';
 import ImageCarousel from '@src/components/ImageCarousel';
 import { useAuth } from '@src/contexts/AuthContext';
+import { useGalleryNavigation } from '../hooks/useGalleryNavigation';
 
 const GalleryTab = () => {
 	const { details, guests, gallery } = useEventDetails();
 	const { user: currentUser } = useAuth();
-
-	const [selectedSubmissionId, setSelectedSubmissionId] = useState<string | null>(null);
 
 	const currentUserGuest = useMemo(() => {
 		if (!guests?.users || !currentUser?.id) return null;
@@ -21,37 +22,19 @@ const GalleryTab = () => {
 
 	const isPendingInvitation = currentUserGuest?.invitationStatus === InvitationStatus.PENDING;
 
-	// Find selected submission and its index
-	const selectedSubmissionData = useMemo(() => {
-		if (!selectedSubmissionId || !gallery?.submissions) return null;
+	const { currentView, submissionIndex, pov, navigateToCarousel, navigateToGrid, navigateToMissions } =
+		useGalleryNavigation({
+			eventStatus: details?.status,
+			hasSubmissions: (gallery?.submissions?.length ?? 0) > 0,
+			isPendingInvitation,
+		});
 
-		const index = gallery.submissions.findIndex((s) => s.id === selectedSubmissionId);
-		if (index === -1) return null;
+	const [isMissionsSheetOpen, setIsMissionsSheetOpen] = useState(false);
 
-		const submission = gallery.submissions[index];
-		return { submission, index };
-	}, [selectedSubmissionId, gallery?.submissions]);
-
-	// Handler to close carousel and return to missions
-	const handleCloseCarousel = useCallback(() => {
-		setSelectedSubmissionId(null);
-	}, []);
-
-	const handleGridClick = useCallback(() => {
-		console.log('Grid view not yet implemented');
-	}, []);
-
-	// Determine what to show
-	const shouldShowCarousel =
-		selectedSubmissionData && details?.status !== EventStatus.UPCOMING && !isPendingInvitation;
-
-	const shouldShowCompletedCarousel =
-		details?.status === EventStatus.COMPLETED &&
-		!isPendingInvitation &&
-		gallery?.submissions &&
-		gallery.submissions.length > 0;
-
-	const showCarouselView = shouldShowCarousel || shouldShowCompletedCarousel;
+	// Determine what to show based on current view
+	const showMissionsView = currentView === 'missions';
+	const showCarouselView = currentView === 'carousel';
+	const showGridView = currentView === 'grid';
 
 	// Memoize carousel images to prevent recreation on every render
 	const carouselImages = useMemo(() => {
@@ -60,23 +43,26 @@ const GalleryTab = () => {
 		return gallery.submissions.map((submission) => ({
 			front: submission.frontUrl,
 			rear: submission.rearUrl,
-			prompt: shouldShowCarousel
-				? {
-						profilePictureUrl: submission.submittedBy.profilePictureUrl,
-						takenBy: submission.submittedBy.name,
-						takenAt: submission.submittedAt,
-						description: submission.photoPromptTitle,
-					}
-				: undefined,
+			prompt:
+				currentView === 'carousel'
+					? {
+							profilePictureUrl: submission.submittedBy.profilePictureUrl,
+							takenBy: submission.submittedBy.name,
+							takenAt: submission.submittedAt,
+							description: submission.photoPromptTitle,
+						}
+					: undefined,
 		}));
-	}, [gallery?.submissions, shouldShowCarousel]);
+	}, [gallery?.submissions, currentView]);
 
-	// Calculate carousel index and prompt press handler
-	const carouselIndex = useMemo(() => {
-		return shouldShowCarousel && selectedSubmissionData ? selectedSubmissionData.index : 0;
-	}, [shouldShowCarousel, selectedSubmissionData]);
-
-	const carouselOnPromptPress = shouldShowCarousel ? handleCloseCarousel : undefined;
+	// Handler for carousel prompt press based on event status
+	const handlePromptPress = useCallback(() => {
+		if (details?.status === EventStatus.ACTIVE) {
+			navigateToMissions();
+		} else {
+			setIsMissionsSheetOpen(true);
+		}
+	}, [details?.status, navigateToMissions]);
 
 	// Render invitation management view (this is the only exclusive view)
 	if (isPendingInvitation && currentUserGuest) {
@@ -90,14 +76,14 @@ const GalleryTab = () => {
 	// Render all views but toggle visibility to keep components mounted
 	return (
 		<View style={{ flex: 1, position: 'relative' }}>
-			{/* Gallery views - positioned behind carousel when hidden */}
+			{/* Gallery views (Missions) - positioned behind when hidden */}
 			<View
 				style={{
 					flex: 1,
-					opacity: showCarouselView ? 0 : 1,
-					zIndex: showCarouselView ? 0 : 1,
+					opacity: showMissionsView ? 1 : 0,
+					zIndex: showMissionsView ? 1 : 0,
 				}}
-				pointerEvents={showCarouselView ? 'none' : 'auto'}
+				pointerEvents={showMissionsView ? 'auto' : 'none'}
 			>
 				{details?.status === EventStatus.UPCOMING && (
 					<UpcomingGalleryView details={details} guests={guests} />
@@ -106,7 +92,12 @@ const GalleryTab = () => {
 					<ActiveGalleryView
 						gallery={gallery}
 						currentUserId={currentUser?.id}
-						onSubmissionSelect={setSelectedSubmissionId}
+						onSubmissionSelect={(submissionId) => {
+							const index = gallery.submissions?.findIndex((s) => s.id === submissionId);
+							if (index !== undefined && index !== -1) {
+								navigateToCarousel(index, 'front');
+							}
+						}}
 					/>
 				)}
 			</View>
@@ -127,12 +118,42 @@ const GalleryTab = () => {
 				>
 					<ImageCarousel
 						images={carouselImages}
-						initialIndex={carouselIndex}
-						onPromptPress={carouselOnPromptPress}
-						onGridClick={handleGridClick}
+						initialIndex={submissionIndex}
+						initialPov={pov}
+						onPromptPress={handlePromptPress}
+						onGridClick={navigateToGrid}
 					/>
 				</View>
 			)}
+
+			{/* Grid View - positioned on top when visible */}
+			{gallery && (
+				<View
+					style={{
+						position: 'absolute',
+						top: 0,
+						left: 0,
+						right: 0,
+						bottom: 0,
+						opacity: showGridView ? 1 : 0,
+						zIndex: showGridView ? 1 : 0,
+					}}
+					pointerEvents={showGridView ? 'auto' : 'none'}
+				>
+					<GridView
+						gallery={gallery}
+						onNavigateToCarousel={navigateToCarousel}
+						onOpenMissions={() => setIsMissionsSheetOpen(true)}
+					/>
+				</View>
+			)}
+
+			{/* Missions Bottom Sheet */}
+			<MissionsBottomSheet
+				visible={isMissionsSheetOpen}
+				onClose={() => setIsMissionsSheetOpen(false)}
+				eventName={details?.title ?? ''}
+			/>
 		</View>
 	);
 };
