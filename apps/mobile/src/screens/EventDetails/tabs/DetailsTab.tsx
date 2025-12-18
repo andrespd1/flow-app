@@ -23,7 +23,7 @@ const DetailsTab = () => {
 
 	return (
 		<Stack justify="center" align="center" gap="2xl" spacing={{ paddingTop: 'lg', padding: 'xl' }}>
-			<Stack>
+			<Stack style={{ width: '100%' }}>
 				{/* Host badge */}
 				<Stack direction="horizontal" gap="sm" justify="center" align="center">
 					<Text>
