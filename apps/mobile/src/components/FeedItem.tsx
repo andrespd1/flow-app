@@ -1,10 +1,11 @@
-import { StyleSheet } from 'react-native';
+import { StyleSheet, Pressable } from 'react-native';
 import { defineMessages, FormattedMessage } from 'react-intl';
 import { Icon, Stack, Text } from './base';
 import ImageCarousel, { ImageItem } from './ImageCarousel';
 import UserAvatar from './UserAvatar';
 import { useTheme } from '@src/theme';
 import { formatRelativeTime } from '@utils/dateUtils';
+import { useState } from 'react';
 
 // Types and Interfaces
 interface FeedItemUser {
@@ -27,6 +28,7 @@ interface FeedItemProps {
 	data: {
 		item: FeedItemData;
 	};
+	onPress?: (imageIndex: number, pov: 'front' | 'rear') => void;
 }
 
 // Constants
@@ -46,8 +48,10 @@ const messages = defineMessages({
 	},
 });
 
-const FeedItem = ({ data: { item } }: FeedItemProps) => {
+const FeedItem = ({ data: { item }, onPress }: FeedItemProps) => {
 	const { theme } = useTheme();
+	const [currentImageIndex, setCurrentImageIndex] = useState(0);
+	const [currentPov, setCurrentPov] = useState<'front' | 'rear'>('front');
 
 	// Extract only essential repeated styles
 	const styles = StyleSheet.create({
@@ -70,34 +74,48 @@ const FeedItem = ({ data: { item } }: FeedItemProps) => {
 		},
 	});
 
-	return (
-		<Stack style={styles.container} gap={0} spacing={{ marginTop: 'xl' }}>
-			{/* Header */}
-			<Stack
-				direction="horizontal"
-				justify="space-between"
-				spacing={{ paddingHorizontal: 'lg', paddingVertical: 'sm' }}
-				align="center"
-			>
-				{/* User's data */}
-				<UserAvatar
-					profilePictureUrl={item.user.profilePictureUrl}
-					name={item.user.name}
-					size={24}
-					layout="horizontal"
-				/>
-				<Stack gap={0}>
-					<Text size="base" weight="medium" align="right">
-						{item.title}
-					</Text>
-					<Text size="sm" weight="medium" align="right">
-						{formatRelativeTime(item.finalizedAtUtc)}
-					</Text>
-				</Stack>
-			</Stack>
+	const handlePicturePress = () => {
+		onPress?.(currentImageIndex, currentPov);
+	};
 
-			{/* Image carousel */}
-			<ImageCarousel images={item.pictures} />
+	const handleContainerPress = () => {
+		onPress?.(currentImageIndex, currentPov);
+	};
+
+	return (
+		<Pressable onPress={handleContainerPress}>
+			<Stack style={styles.container} gap={0} spacing={{ marginTop: 'xl' }}>
+				{/* Header */}
+				<Stack
+					direction="horizontal"
+					justify="space-between"
+					spacing={{ paddingHorizontal: 'lg', paddingVertical: 'sm' }}
+					align="center"
+				>
+					{/* User's data */}
+					<UserAvatar
+						profilePictureUrl={item.user.profilePictureUrl}
+						name={item.user.name}
+						size={24}
+						layout="horizontal"
+					/>
+					<Stack gap={0}>
+						<Text size="base" weight="medium" align="right">
+							{item.title}
+						</Text>
+						<Text size="sm" weight="medium" align="right">
+							{formatRelativeTime(item.finalizedAtUtc)}
+						</Text>
+					</Stack>
+				</Stack>
+
+				{/* Image carousel */}
+				<ImageCarousel
+					images={item.pictures}
+					onPictureClick={handlePicturePress}
+					onIndexChange={setCurrentImageIndex}
+					onPovChange={setCurrentPov}
+				/>
 
 			{/* Footer */}
 			<Stack
@@ -144,6 +162,7 @@ const FeedItem = ({ data: { item } }: FeedItemProps) => {
 				</Stack>
 			</Stack>
 		</Stack>
+		</Pressable>
 	);
 };
 export default FeedItem;

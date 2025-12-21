@@ -8,6 +8,8 @@ interface UseGalleryNavigationParams {
 	eventStatus?: EventStatus;
 	hasSubmissions: boolean;
 	isPendingInvitation: boolean;
+	initialIndex?: number;
+	initialPov?: POV;
 }
 
 interface NavigationState {
@@ -20,27 +22,34 @@ export const useGalleryNavigation = ({
 	eventStatus,
 	hasSubmissions,
 	isPendingInvitation,
+	initialIndex,
+	initialPov,
 }: UseGalleryNavigationParams) => {
 	// Determine initial view based on event status and conditions
 	const initialView = useMemo((): GalleryView => {
-		// Priority 1: Pending invitation always shows missions
+		// Priority 1: If initial index/pov provided, start on carousel
+		if (initialIndex !== undefined) {
+			return 'carousel';
+		}
+
+		// Priority 2: Pending invitation always shows missions
 		if (isPendingInvitation) {
 			return 'missions';
 		}
 
-		// Priority 2: Completed events with submissions start on carousel
+		// Priority 3: Completed events with submissions start on carousel
 		if (eventStatus === EventStatus.COMPLETED && hasSubmissions) {
 			return 'carousel';
 		}
 
 		// Default: All other cases show missions
 		return 'missions';
-	}, [eventStatus, hasSubmissions, isPendingInvitation]);
+	}, [eventStatus, hasSubmissions, isPendingInvitation, initialIndex]);
 
 	const [navigationState, setNavigationState] = useState<NavigationState>({
 		currentView: initialView,
-		submissionIndex: 0,
-		pov: 'front',
+		submissionIndex: initialIndex ?? 0,
+		pov: initialPov ?? 'front',
 	});
 
 	const navigateToCarousel = useCallback((submissionIndex: number, pov: POV) => {

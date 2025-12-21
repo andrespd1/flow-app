@@ -13,6 +13,8 @@ export interface EventDetailsContextType {
 	setSelectedTab: (tab: string) => void;
 	openInviteModal: boolean;
 	setOpenInviteModal: (open: boolean) => void;
+	initialIndex?: number;
+	initialPov?: 'front' | 'rear';
 }
 
 interface EventDetailsProviderProps {

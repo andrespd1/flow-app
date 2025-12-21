@@ -30,7 +30,7 @@ const EventDetailsScreen = () => {
 
 	const route = useRoute<ScreenRouteProp>();
 	const navigation = useNavigation<ScreenNavigationProp>();
-	const { eventId, openInviteModal: shouldOpenInviteModal } = route.params;
+	const { eventId, openInviteModal: shouldOpenInviteModal, initialIndex, initialPov } = route.params;
 
 	const TABS_OPTIONS: SegmentedControlItem[] = useMemo(
 		() => [
@@ -153,6 +153,8 @@ const EventDetailsScreen = () => {
 						setSelectedTab,
 						openInviteModal,
 						setOpenInviteModal,
+						initialIndex,
+						initialPov,
 					}}
 				>
 					<View style={{ flex: 1, width: '100%', paddingTop: 24 }}>{tabToRender}</View>

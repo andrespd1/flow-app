@@ -31,6 +31,8 @@ export interface ImageCarouselProps {
 	onPictureClick?: () => void;
 	onPromptPress?: () => void;
 	showPagination?: boolean;
+	onIndexChange?: (index: number) => void;
+	onPovChange?: (pov: 'front' | 'rear') => void;
 }
 
 // Constants
@@ -52,6 +54,8 @@ const ImageCarousel = ({
 	onPictureClick,
 	onPromptPress,
 	showPagination = true,
+	onIndexChange,
+	onPovChange,
 }: ImageCarouselProps) => {
 	const { theme } = useTheme();
 	const intl = useIntl();
@@ -64,7 +68,7 @@ const ImageCarousel = ({
 	const currentPrompt = useMemo(() => images[selectedIndex]?.prompt, [images, selectedIndex]);
 
 	useEffect(() => {
-		if (initialIndex > 0 && flatListRef.current) {
+		if (initialIndex >= 0 && flatListRef.current) {
 			const LAYOUT_DELAY_MS = 100;
 			setTimeout(() => {
 				flatListRef.current?.scrollToIndex({ index: initialIndex, animated: false });
@@ -79,11 +83,16 @@ const ImageCarousel = ({
 	}, [initialPov]);
 
 	// Handler for viewable items changed
-	const handleViewableItemsChanged = useCallback(({ viewableItems }: any) => {
-		if (viewableItems.length > 0) {
-			setSelectedIndex(viewableItems[0].index ?? 0);
-		}
-	}, []);
+	const handleViewableItemsChanged = useCallback(
+		({ viewableItems }: any) => {
+			if (viewableItems.length > 0) {
+				const newIndex = viewableItems[0].index ?? 0;
+				setSelectedIndex(newIndex);
+				onIndexChange?.(newIndex);
+			}
+		},
+		[onIndexChange],
+	);
 
 	// Preload all images on mount to eliminate loading delays
 	useEffect(() => {
@@ -180,7 +189,11 @@ const ImageCarousel = ({
 					<SegmentedControl
 						items={POV_OPTIONS}
 						selectedValue={pov}
-						setSelectedValue={(value) => setPov(value as 'front' | 'rear')}
+						setSelectedValue={(value) => {
+							const newPov = value as 'front' | 'rear';
+							setPov(newPov);
+							onPovChange?.(newPov);
+						}}
 					/>
 				</View>
 				{onGridClick && (

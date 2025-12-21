@@ -12,7 +12,7 @@ import { useAuth } from '@src/contexts/AuthContext';
 import { useGalleryNavigation } from '../hooks/useGalleryNavigation';
 
 const GalleryTab = () => {
-	const { details, guests, gallery } = useEventDetails();
+	const { details, guests, gallery, initialIndex, initialPov } = useEventDetails();
 	const { user: currentUser } = useAuth();
 
 	const currentUserGuest = useMemo(() => {
@@ -27,6 +27,8 @@ const GalleryTab = () => {
 			eventStatus: details?.status,
 			hasSubmissions: (gallery?.submissions?.length ?? 0) > 0,
 			isPendingInvitation,
+			initialIndex,
+			initialPov,
 		});
 
 	const [isMissionsSheetOpen, setIsMissionsSheetOpen] = useState(false);

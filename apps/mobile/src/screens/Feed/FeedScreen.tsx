@@ -9,9 +9,15 @@ import { FlatList } from 'react-native';
 import { type PastFeedEvent } from '@flow/shared/entities';
 import { eventsService } from '@src/services/eventsService';
 import { useIntl } from 'react-intl';
-import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
+import { useNavigation, useRoute, RouteProp, CompositeNavigationProp } from '@react-navigation/native';
+import { StackNavigationProp } from '@react-navigation/stack';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
-import { MainTabParamList, FeedStackParamList } from '@src/navigation/types';
+import { FeedStackParamList, MainTabParamList } from '@src/navigation/types';
+
+type FeedScreenNavigationProp = CompositeNavigationProp<
+	StackNavigationProp<FeedStackParamList, 'FeedRoot'>,
+	BottomTabNavigationProp<MainTabParamList>
+>;
 import messages from './feedScreenMessages';
 import ActiveEventsCarousel from './components/ActiveEventsCarousel';
 
@@ -35,7 +41,7 @@ const FeedScreen = () => {
 	const { theme } = useTheme();
 	const { refreshUnreadCount } = useNotificationState();
 	const intl = useIntl();
-	const navigation = useNavigation<BottomTabNavigationProp<MainTabParamList>>();
+	const navigation = useNavigation<FeedScreenNavigationProp>();
 	const route = useRoute<RouteProp<FeedStackParamList, 'FeedRoot'>>();
 	const [events, setEvents] = useState<any[]>([]);
 	const [hasActiveEvents, setHasActiveEvents] = useState<boolean>(false);
@@ -144,6 +150,17 @@ const FeedScreen = () => {
 		navigation.navigate('CreateTab', { screen: 'CreateRoot' });
 	}, [navigation]);
 
+	const handleFeedItemPress = useCallback(
+		(eventId: string, imageIndex: number, pov: 'front' | 'rear') => {
+			navigation.navigate('EventDetails', {
+				eventId,
+				initialIndex: imageIndex,
+				initialPov: pov,
+			});
+		},
+		[navigation],
+	);
+
 	const renderErrorState = () => (
 		<Stack align="center" justify="center" gap="xl" flex spacing={{ padding: 'xl' }}>
 			<Icon name="alert-circle-outline" library="ionicons" size="4xl" color={theme.colors.error} />
@@ -196,7 +213,9 @@ const FeedScreen = () => {
 				}
 				ListEmptyComponent={getListEmptyComponent()}
 				data={events}
-				renderItem={(item) => <FeedItem data={item} />}
+				renderItem={(item) => (
+					<FeedItem data={item} onPress={(imageIndex, pov) => handleFeedItemPress(item.item.id, imageIndex, pov)} />
+				)}
 				showsVerticalScrollIndicator={false}
 				contentContainerStyle={{ flexGrow: 1 }}
 				refreshing={refreshing}
