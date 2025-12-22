@@ -17,7 +17,7 @@ import { IconLibrary } from './base/Icon';
 
 interface BottomSheetProps {
 	title?: string;
-	description?: string;
+	description?: string | React.ReactElement;
 	visible: boolean;
 	onClose: () => void;
 	children: React.ReactNode;
@@ -305,7 +305,8 @@ const BottomSheet = ({
 								</Text>
 							)}
 
-							{description && <Text>{description}</Text>}
+							{description &&
+								(typeof description === 'string' ? <Text>{description}</Text> : description)}
 
 							<View>
 								{isScrollable ? (
