@@ -1,4 +1,4 @@
-import { Container } from '@src/components';
+import { BottomSheet, Container } from '@src/components';
 import SegmentedControl, { SegmentedControlItem } from '@src/components/SegmentedControl';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, ScrollView, RefreshControl } from 'react-native';
@@ -14,12 +14,16 @@ import { useIntl } from 'react-intl';
 import messages from './eventDetailsMessage';
 import DetailsTab from './tabs/DetailsTab';
 import GuestsTab from './tabs/GuestsTab';
+import EventDetailsOptionsView from './options/EventDetailsOptionsView';
+import { useAuth } from '@src/contexts/AuthContext';
+import { useModalReducer } from './options/useModalReducer';
 
 type ScreenRouteProp = RouteProp<FeedStackParamList, 'EventDetails'>;
 type ScreenNavigationProp = StackNavigationProp<FeedStackParamList, 'EventDetails'>;
 
 const EventDetailsScreen = () => {
 	const intl = useIntl();
+	const { user } = useAuth();
 	const [selectedTab, setSelectedTab] = useState('gallery');
 	const [openInviteModal, setOpenInviteModal] = useState(false);
 	const [eventDetails, setEventDetails] = useState<GetEventDetailsResponse | null>(null);
@@ -27,10 +31,16 @@ const EventDetailsScreen = () => {
 	const [refreshing, setRefreshing] = useState<boolean>(false);
 	const [error, setError] = useState<string | null>(null);
 	const [refreshToken, setRefreshToken] = useState<number>(0);
+	const [isOpenOptionsModal, setIsOpenOptionsModal] = useState(false);
+	const [modalState, dispatchModalAction] = useModalReducer();
 
 	const route = useRoute<ScreenRouteProp>();
 	const navigation = useNavigation<ScreenNavigationProp>();
 	const { eventId, openInviteModal: shouldOpenInviteModal, initialIndex, initialPov } = route.params;
+
+	const isHost = useMemo(() => {
+		return user?.id === eventDetails?.details?.creator?.id;
+	}, [user?.id, eventDetails?.details?.creator?.id]);
 
 	const TABS_OPTIONS: SegmentedControlItem[] = useMemo(
 		() => [
@@ -118,6 +128,8 @@ const EventDetailsScreen = () => {
 			navigation.setOptions({
 				title: eventDetails?.details?.title,
 				titleLoading: isLoading,
+				actions: [{ icon: 'ellipsis-vertical', onPress: () => setIsOpenOptionsModal(true) }],
+				showNotifications: false,
 			} as Partial<StackScreenOptions>);
 		}, [navigation, isLoading, eventDetails?.details?.title]),
 	);
@@ -133,6 +145,24 @@ const EventDetailsScreen = () => {
 			refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}
 		>
 			<Container centerHorizontal spacing={{ paddingTop: '2xl' }}>
+				<BottomSheet
+					visible={isOpenOptionsModal}
+					onClose={() => {
+						setIsOpenOptionsModal(false);
+					}}
+					minHeight={modalState.height}
+					isExpandable={false}
+					icon={modalState.icon}
+					title={modalState.title}
+					description={modalState.description}
+					closeButton={modalState.showCloseButton}
+				>
+					<EventDetailsOptionsView
+						eventStatus={eventDetails?.details?.status}
+						isHost={isHost}
+						dispatchModalAction={dispatchModalAction}
+					/>
+				</BottomSheet>
 				<View>
 					<SegmentedControl
 						items={TABS_OPTIONS}

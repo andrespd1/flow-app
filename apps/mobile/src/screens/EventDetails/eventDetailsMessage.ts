@@ -117,8 +117,109 @@ const detailsTabMessages = defineMessages({
 	},
 });
 
+// Options Menu Messages
+const optionsMenuMessages = defineMessages({
+	editDetails: {
+		id: `${scope}.optionsMenu.editDetails`,
+		defaultMessage: 'Edit details',
+	},
+	cancelEvent: {
+		id: `${scope}.optionsMenu.cancelEvent`,
+		defaultMessage: 'Cancel event',
+	},
+	leaveEvent: {
+		id: `${scope}.optionsMenu.leaveEvent`,
+		defaultMessage: 'Leave event',
+	},
+	deleteParticipation: {
+		id: `${scope}.optionsMenu.deleteParticipation`,
+		defaultMessage: 'Delete my participation',
+	},
+	// Cancel Event Confirmation
+	cancelEventTitle: {
+		id: `${scope}.optionsMenu.cancelEventTitle`,
+		defaultMessage: 'Cancel this event?',
+	},
+	cancelEventDescription: {
+		id: `${scope}.optionsMenu.cancelEventDescription`,
+		defaultMessage:
+			'This will permanently cancel the event for everyone. All guests will be notified immediately.',
+	},
+	cancelEventAction: {
+		id: `${scope}.optionsMenu.cancelEventAction`,
+		defaultMessage: 'This action will:',
+	},
+	cancelEventActionItem1: {
+		id: `${scope}.optionsMenu.cancelEventActionItem1`,
+		defaultMessage: 'Send cancellation notifications to all {guestsNumber} guests',
+	},
+	cancelEventActionItem2: {
+		id: `${scope}.optionsMenu.cancelEventActionItem2`,
+		defaultMessage: "Remove the event from everyone's calendar",
+	},
+	cancelEventActionItem3: {
+		id: `${scope}.optionsMenu.cancelEventActionItem3`,
+		defaultMessage: 'Cannot be undone',
+	},
+	cancelEventNote: {
+		id: `${scope}.optionsMenu.cancelEventNote`,
+		defaultMessage: 'Consider rescheduling instead if plans just changed.',
+	},
+	cancelEventButton: {
+		id: `${scope}.optionsMenu.cancelEventButton`,
+		defaultMessage: 'Cancel event',
+	},
+	// Leave Event Confirmation
+	leaveEventTitle: {
+		id: `${scope}.optionsMenu.leaveEventTitle`,
+		defaultMessage: 'Leave this event?',
+	},
+	leaveEventDescription: {
+		id: `${scope}.optionsMenu.leaveEventDescription`,
+		defaultMessage: 'You will no longer receive updates and your photo missions will be removed.',
+	},
+	leaveEventButton: {
+		id: `${scope}.optionsMenu.leaveEventButton`,
+		defaultMessage: 'Leave event',
+	},
+	// Delete Participation Confirmation
+	deleteParticipationTitle: {
+		id: `${scope}.optionsMenu.deleteParticipationTitle`,
+		defaultMessage: 'Delete your participation?',
+	},
+	deleteParticipationDescription: {
+		id: `${scope}.optionsMenu.deleteParticipationDescription`,
+		defaultMessage: 'This will remove:',
+	},
+	deleteParticipationItem1: {
+		id: `${scope}.optionsMenu.deleteParticipationItem1`,
+		defaultMessage: 'Your photos from this event',
+	},
+	deleteParticipationItem2: {
+		id: `${scope}.optionsMenu.deleteParticipationItem2`,
+		defaultMessage: 'Your name from the guest list',
+	},
+	deleteParticipationItem3: {
+		id: `${scope}.optionsMenu.deleteParticipationItem3`,
+		defaultMessage: 'This event from your history',
+	},
+	deleteParticipationNote: {
+		id: `${scope}.optionsMenu.deleteParticipationNote`,
+		defaultMessage: 'Other participants will still see the event and their photos. ',
+	},
+	deleteParticipationNote2: {
+		id: `${scope}.optionsMenu.deleteParticipationNote2`,
+		defaultMessage: 'This action cannot be undone. ',
+	},
+	deleteParticipationButton: {
+		id: `${scope}.optionsMenu.deleteParticipationButton`,
+		defaultMessage: 'Delete my participation',
+	},
+});
+
 export default {
 	tabs: tabsMessages,
 	galleryTab: galleryTabMessages,
 	detailsTab: detailsTabMessages,
+	optionsMenu: optionsMenuMessages,
 };
