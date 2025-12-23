@@ -105,7 +105,7 @@ const GalleryTab = () => {
 			</View>
 
 			{/* Image Carousel - positioned on top when visible */}
-			{gallery?.submissions && (
+			{Boolean(gallery?.submissions?.length) && (
 				<View
 					style={{
 						position: 'absolute',
