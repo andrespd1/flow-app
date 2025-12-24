@@ -68,6 +68,38 @@ export class EventsController {
 		}
 	}
 
+	static async getBasicEventInfo(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+		try {
+			const { eventId } = req.params;
+
+			if (!req.user) {
+				res.status(401).json({
+					success: false,
+					error: AUTH_ERRORS.USER_NOT_AUTHENTICATED,
+				});
+				return;
+			}
+
+			if (!eventId) {
+				res.status(400).json({
+					success: false,
+					error: VALIDATION_ERRORS.EVENT_ID_REQUIRED,
+				});
+				return;
+			}
+
+			const result = await eventsService.getBasicEventInfo(eventId);
+
+			if (result.success) {
+				res.status(200).json(result);
+			} else {
+				res.status(404).json(result);
+			}
+		} catch (error) {
+			next(error);
+		}
+	}
+
 	static async getHostedEvents(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
 		try {
 			if (!req.user) {

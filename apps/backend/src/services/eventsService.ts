@@ -14,6 +14,7 @@ import type {
 	GetActiveEventsResponse,
 	GetNextEventDateResponse,
 	GetMonthlySummaryResponse,
+	GetBasicEventInfoResponse,
 } from '@flow/shared/responses';
 import type { WeatherData } from '@flow/shared/entities';
 import { weatherService } from './weatherService';
@@ -454,6 +455,86 @@ export class EventsService {
 			return {
 				success: false,
 				error: OPERATION_ERRORS.FAILED_TO_GET_EVENT_DETAILS,
+			};
+		}
+	}
+
+	async getBasicEventInfo(eventId: string): Promise<GetBasicEventInfoResponse> {
+		try {
+			const event = await prisma.event.findUnique({
+				where: {
+					id: eventId,
+					deletedAtUtc: {
+						equals: null,
+					},
+				},
+				select: {
+					id: true,
+					title: true,
+					description: true,
+					startDateUtc: true,
+					endDateUtc: true,
+					timezone: true,
+					locationDetails: true,
+					eventType: true,
+					status: true,
+					creatorId: true,
+					locationPlace: true,
+				},
+			});
+
+			if (!event) {
+				return {
+					success: false,
+					error: EVENT_ERRORS.NOT_FOUND,
+				};
+			}
+
+			logger.info('Basic event info retrieved successfully', {
+				eventId,
+			});
+
+			return {
+				success: true,
+				basicInfo: {
+					id: event.id,
+					title: event.title,
+					description: event.description,
+					startDateUtc: event.startDateUtc.toISOString(),
+					endDateUtc: event.endDateUtc?.toISOString() ?? null,
+					timezone: event.timezone,
+					locationPlace: {
+						id: event.locationPlace.id,
+						displayName: event.locationPlace.displayName,
+						formattedAddress: event.locationPlace.formattedAddress,
+						shortFormattedAddress: event.locationPlace.shortFormattedAddress,
+						latitude: Number(event.locationPlace.latitude),
+						longitude: Number(event.locationPlace.longitude),
+						city: event.locationPlace.city,
+						state: event.locationPlace.state,
+						country: event.locationPlace.country,
+						countryCode: event.locationPlace.countryCode,
+						neighborhood: event.locationPlace.neighborhood,
+						placeTypes: event.locationPlace.placeTypes,
+						primaryType: event.locationPlace.primaryType,
+						fetchedAtUtc: event.locationPlace.fetchedAtUtc.toISOString(),
+						updatedAtUtc: event.locationPlace.updatedAtUtc.toISOString(),
+					},
+					locationDetails: event.locationDetails,
+					eventType: event.eventType,
+					status: event.status as EventStatus,
+					creatorId: event.creatorId,
+				},
+			};
+		} catch (error: any) {
+			logger.error('Error getting basic event info', {
+				error: error.message,
+				eventId,
+			});
+
+			return {
+				success: false,
+				error: OPERATION_ERRORS.FAILED_TO_GET,
 			};
 		}
 	}

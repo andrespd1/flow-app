@@ -148,3 +148,21 @@ export interface GetMonthlySummaryResponse extends BaseResponse {
 		};
 	};
 }
+
+export interface GetBasicEventInfoResponse extends BaseResponse {
+	basicInfo?: Pick<
+		Event,
+		| 'id'
+		| 'title'
+		| 'description'
+		| 'startDateUtc'
+		| 'endDateUtc'
+		| 'timezone'
+		| 'locationDetails'
+		| 'eventType'
+		| 'status'
+		| 'creatorId'
+	> & {
+		locationPlace: LocationPlace;
+	};
+}

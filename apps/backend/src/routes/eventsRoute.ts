@@ -561,6 +561,16 @@ router.get('/getMonthlySummary', authenticateToken, EventsController.getMonthlyS
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
+router.get('/:eventId/basic-info', authenticateToken, EventsController.getBasicEventInfo);
+
+/**
+ * @swagger
+ * /api/events/{eventId}:
+ *   get:
+ *     summary: Get event details
+ *     description: Retrieve detailed information about a specific event including guests, gallery, and submissions
+ *     tags: [Events]
+ */
 router.get('/:eventId', authenticateToken, EventsController.getEventDetails);
 
 /**
