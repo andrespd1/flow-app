@@ -7,8 +7,9 @@ import {
 	GetActiveEventsResponse,
 	GetNextEventDateResponse,
 	GetMonthlySummaryResponse,
+	GetBasicEventInfoResponse,
 } from '@flow/shared/responses';
-import { ClassifyEventRequestBody, CreateEventRequestBody } from '@flow/shared/requests';
+import { ClassifyEventRequestBody, CreateEventRequestBody, UpdateEventRequestBody } from '@flow/shared/requests';
 import { apiService } from './api';
 
 class EventsService {
@@ -92,6 +93,18 @@ class EventsService {
 		});
 
 		return apiService.get<GetMonthlySummaryResponse>(`/events/getMonthlySummary?${queryParams}`, {
+			requireAuth: true,
+		});
+	}
+
+	async getBasicEventInfo(eventId: string): Promise<GetBasicEventInfoResponse> {
+		return apiService.get<GetBasicEventInfoResponse>(`/events/${eventId}/basic-info`, {
+			requireAuth: true,
+		});
+	}
+
+	async updateEvent(eventId: string, eventData: UpdateEventRequestBody): Promise<EventResponse> {
+		return apiService.patch<EventResponse>(`/events/${eventId}`, eventData, {
 			requireAuth: true,
 		});
 	}
