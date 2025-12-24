@@ -1060,6 +1060,18 @@ export class EventsService {
 				};
 			}
 
+			if (existingEvent.status === EventStatus.COMPLETED) {
+				logger.warn('Attempted to update COMPLETED event', {
+					eventId,
+					userId,
+					status: existingEvent.status,
+				});
+				return {
+					success: false,
+					error: 'Cannot update COMPLETED events',
+				};
+			}
+
 			const notificationFields: string[] = [];
 			const shouldNotify =
 				existingEvent.status === EventStatus.UPCOMING || existingEvent.status === EventStatus.ACTIVE;
@@ -1187,7 +1199,11 @@ export class EventsService {
 				validFieldsToUpdate.timezone = dataToUpdate.timezone;
 			}
 
-			if (requiresEventTypeUpdate) {
+			if (!isNullOrUndefined(dataToUpdate?.eventType)) {
+				if (dataToUpdate.eventType !== existingEvent.eventType) {
+					validFieldsToUpdate.eventType = dataToUpdate.eventType;
+				}
+			} else if (requiresEventTypeUpdate) {
 				const title = validFieldsToUpdate?.title ?? existingEvent?.title;
 				const startDateUtc = validFieldsToUpdate?.startDateUtc ?? existingEvent?.startDateUtc;
 				const description = validFieldsToUpdate?.description ?? existingEvent?.description;

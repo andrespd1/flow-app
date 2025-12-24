@@ -18,6 +18,7 @@ export interface UpdateEventRequestBody
 			| 'locationDetails'
 			| 'visibility'
 			| 'status'
+			| 'eventType'
 		>
 	> {
 	locationPlace?: LocationPlace;
