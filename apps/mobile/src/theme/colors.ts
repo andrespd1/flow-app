@@ -380,4 +380,8 @@ export const THEME_COLORS = {
 		textOnSelected: BASE_COLORS.white,
 		gradient: BASE_COLORS.orangeGradient,
 	},
+
+	editEvent: {
+		cardBackround: BASE_COLORS.neutral900,
+	},
 } as const;

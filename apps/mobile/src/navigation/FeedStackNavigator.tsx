@@ -4,6 +4,7 @@ import Header from '@src/components/Header';
 import FeedScreen from '@screens/Feed/FeedScreen';
 import EventDetailsScreen from '@screens/EventDetails/EventDetailsScreen';
 import { NotificationsScreen } from '@screens/NotificationsScreen/NotificationsScreen';
+import EditEventScreen from '@src/screens/EditEvent/EditEventScreen';
 
 const Stack = createStackNavigator<FeedStackParamList>();
 
@@ -32,6 +33,17 @@ export function FeedStackNavigator() {
 				options={
 					{
 						title: 'Notifications',
+						showBack: true,
+						showNotifications: false,
+					} as Partial<StackScreenOptions>
+				}
+			/>
+			<Stack.Screen
+				name="EditEvent"
+				component={EditEventScreen}
+				options={
+					{
+						title: 'Edit Event',
 						showBack: true,
 						showNotifications: false,
 					} as Partial<StackScreenOptions>

@@ -36,7 +36,7 @@ const EventDetailsScreen = () => {
 
 	const route = useRoute<ScreenRouteProp>();
 	const navigation = useNavigation<ScreenNavigationProp>();
-	const { eventId, openInviteModal: shouldOpenInviteModal, initialIndex, initialPov } = route.params;
+	const { eventId, openInviteModal: shouldOpenInviteModal, initialIndex, initialPov, refresh } = route.params;
 
 	const isHost = useMemo(() => {
 		return user?.id === eventDetails?.details?.creator?.id;
@@ -123,6 +123,12 @@ const EventDetailsScreen = () => {
 		}
 	}, [shouldOpenInviteModal, isLoading, eventDetails]);
 
+	useEffect(() => {
+		if (refresh) {
+			fetchEventDetails();
+		}
+	}, [refresh, fetchEventDetails]);
+
 	useFocusEffect(
 		useCallback(() => {
 			navigation.setOptions({
@@ -158,9 +164,11 @@ const EventDetailsScreen = () => {
 					closeButton={modalState.showCloseButton}
 				>
 					<EventDetailsOptionsView
+						eventId={eventDetails?.details?.id}
 						eventStatus={eventDetails?.details?.status}
 						isHost={isHost}
 						dispatchModalAction={dispatchModalAction}
+						setIsOpenOptionsModal={setIsOpenOptionsModal}
 					/>
 				</BottomSheet>
 				<View>

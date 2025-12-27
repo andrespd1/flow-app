@@ -47,8 +47,10 @@ export type FeedStackParamList = {
 		openInviteModal?: boolean;
 		initialIndex?: number;
 		initialPov?: 'front' | 'rear';
+		refresh?: number;
 	};
 	Notifications: undefined;
+	EditEvent: { eventId: string };
 };
 
 // Camera Stack Navigator (root level)

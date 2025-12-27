@@ -5,6 +5,9 @@ import { Dispatch, ReactElement, useEffect, useMemo, useState } from 'react';
 import { useIntl } from 'react-intl';
 import { ModalAction } from './useModalReducer';
 import messages from '../eventDetailsMessage';
+import { useNavigation } from '@react-navigation/native';
+import { FeedStackParamList } from '@src/navigation/types';
+import { StackNavigationProp } from '@react-navigation/stack';
 
 interface ModalPropsConfig {
 	title: string;
@@ -16,39 +19,50 @@ interface ModalPropsConfig {
 interface OptionConfig {
 	icon: { name: string; library?: IconLibrary };
 	label: string;
-	component: ReactElement;
+	children?: ReactElement;
 	visible: boolean;
 	preventAction?: boolean;
 	modalProps?: ModalPropsConfig;
+	action?: () => void;
 }
 
 interface EventDetailsOptionsViewProps {
+	eventId?: string;
 	eventStatus?: EventStatus;
 	isHost: boolean;
 	dispatchModalAction: Dispatch<ModalAction>;
+	setIsOpenOptionsModal: (value: boolean) => void;
 }
 
+type ScreenNavigationProp = StackNavigationProp<FeedStackParamList, 'EventDetails'>;
 const EventDetailsOptionsView = ({
+	eventId,
 	eventStatus,
 	isHost,
 	dispatchModalAction,
+	setIsOpenOptionsModal,
 }: EventDetailsOptionsViewProps) => {
 	const [activeView, setActiveView] = useState<ReactElement | null>(null);
 	const intl = useIntl();
 	const { theme } = useTheme();
+	const navigation = useNavigation<ScreenNavigationProp>();
 
 	const OPTIONS: OptionConfig[] = useMemo(
 		() => [
 			{
 				icon: { name: 'edit' },
 				label: intl.formatMessage(messages.optionsMenu.editDetails),
-				component: <></>,
+				children: <></>,
 				visible: eventStatus === EventStatus.UPCOMING || eventStatus === EventStatus.ACTIVE,
+				action: () => {
+					setIsOpenOptionsModal(false);
+					if (eventId) navigation.navigate('EditEvent', { eventId });
+				},
 			},
 			{
 				icon: { name: 'person-remove-outline', library: 'ionicons' },
 				label: intl.formatMessage(messages.optionsMenu.deleteParticipation),
-				component: <></>, //TODO: Missing component for performing action
+				children: <></>, //TODO: Missing component for performing action
 				preventAction: true,
 				visible: eventStatus === EventStatus.COMPLETED,
 				modalProps: {
@@ -74,7 +88,7 @@ const EventDetailsOptionsView = ({
 			{
 				icon: { name: 'cancel', library: 'material-community' },
 				label: intl.formatMessage(messages.optionsMenu.cancelEvent),
-				component: <></>, //TODO: Missing component for performing action
+				children: <></>, //TODO: Missing component for performing action
 				preventAction: true,
 				visible: eventStatus === EventStatus.UPCOMING && isHost,
 				modalProps: {
@@ -104,7 +118,7 @@ const EventDetailsOptionsView = ({
 			{
 				icon: { name: 'exit-run', library: 'material-community' },
 				label: intl.formatMessage(messages.optionsMenu.leaveEvent),
-				component: <></>, //TODO: Missing component for performing action
+				children: <></>, //TODO: Missing component for performing action
 				preventAction: true,
 				visible: (eventStatus === EventStatus.UPCOMING || eventStatus === EventStatus.ACTIVE) && !isHost,
 				modalProps: {
@@ -140,7 +154,6 @@ const EventDetailsOptionsView = ({
 						label={option.label}
 						icon={option.icon}
 						onPress={() => {
-							setActiveView(option.component);
 							if (option?.modalProps) {
 								dispatchModalAction({
 									type: 'SET_ALL',
@@ -151,6 +164,12 @@ const EventDetailsOptionsView = ({
 										showCloseButton: option.modalProps.showCloseButton,
 									},
 								});
+							}
+							if (option?.children) {
+								setActiveView(option?.children);
+							}
+							if (option?.action) {
+								option.action();
 							}
 						}}
 						color={option?.preventAction ? theme.colors.error : undefined}
