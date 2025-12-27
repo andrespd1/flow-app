@@ -1075,7 +1075,6 @@ export class EventsService {
 			const notificationFields: string[] = [];
 			const shouldNotify =
 				existingEvent.status === EventStatus.UPCOMING || existingEvent.status === EventStatus.ACTIVE;
-			let requiresEventTypeUpdate = false;
 
 			// Status update
 			if (!isNullOrUndefined(dataToUpdate?.status) && existingEvent?.status !== dataToUpdate?.status) {
@@ -1086,7 +1085,6 @@ export class EventsService {
 			// Title update
 			if (!isNullOrUndefined(dataToUpdate?.title)) {
 				this.validateTitleToUpdateEvent(dataToUpdate.title, existingEvent, userId);
-				requiresEventTypeUpdate = true;
 				const newTitle = dataToUpdate.title.trim();
 				if (existingEvent?.title !== newTitle) validFieldsToUpdate.title = newTitle;
 			}
@@ -1096,16 +1094,28 @@ export class EventsService {
 				const newDescription = dataToUpdate.description.trim();
 				if (existingEvent?.description !== newDescription) {
 					validFieldsToUpdate.description = newDescription;
-					requiresEventTypeUpdate = true;
 				}
 			}
 
 			// Date update
 			if (dataToUpdate?.startDateUtc || dataToUpdate?.endDateUtc) {
 				const areBothDatesUpdated = Boolean(dataToUpdate?.startDateUtc && dataToUpdate?.endDateUtc);
+
+				if (!isNullOrUndefined(dataToUpdate?.startDateUtc) && existingEvent.status === EventStatus.ACTIVE) {
+					logger.warn('Attempted to change start date for ACTIVE event', {
+						eventId,
+						userId,
+						status: existingEvent.status,
+					});
+					return {
+						success: false,
+						error: 'Cannot change start date for active events',
+					};
+				}
+
 				if (!isNullOrUndefined(dataToUpdate?.startDateUtc)) {
 					const newStartDate = new Date(dataToUpdate.startDateUtc);
-					if (existingEvent?.startDateUtc?.getTime() == newStartDate.getTime()) {
+					if (existingEvent?.startDateUtc?.getTime() !== newStartDate.getTime()) {
 						this.validateStartDateToUpdateEvent(newStartDate, existingEvent, areBothDatesUpdated);
 						validFieldsToUpdate.startDateUtc = newStartDate;
 					}
@@ -1123,7 +1133,6 @@ export class EventsService {
 				}
 				if (shouldNotify && (validFieldsToUpdate?.startDateUtc || validFieldsToUpdate?.endDateUtc)) {
 					notificationFields.push('date');
-					requiresEventTypeUpdate = true;
 				}
 			}
 
@@ -1199,16 +1208,11 @@ export class EventsService {
 				validFieldsToUpdate.timezone = dataToUpdate.timezone;
 			}
 
+			// Event type update - only if explicitly provided
 			if (!isNullOrUndefined(dataToUpdate?.eventType)) {
 				if (dataToUpdate.eventType !== existingEvent.eventType) {
 					validFieldsToUpdate.eventType = dataToUpdate.eventType;
 				}
-			} else if (requiresEventTypeUpdate) {
-				const title = validFieldsToUpdate?.title ?? existingEvent?.title;
-				const startDateUtc = validFieldsToUpdate?.startDateUtc ?? existingEvent?.startDateUtc;
-				const description = validFieldsToUpdate?.description ?? existingEvent?.description;
-
-				validFieldsToUpdate.eventType = openaiService.classifyEvent(title, startDateUtc, description);
 			}
 
 			if (Object.keys(validFieldsToUpdate).length === 0) {
@@ -2102,11 +2106,7 @@ export class EventsService {
 	 * Get monthly events summary for a user
 	 * Returns count of events and their IDs grouped by date
 	 */
-	async getMonthlySummary(
-		userId: string,
-		month: number,
-		year: number,
-	): Promise<GetMonthlySummaryResponse> {
+	async getMonthlySummary(userId: string, month: number, year: number): Promise<GetMonthlySummaryResponse> {
 		try {
 			logger.info('Getting monthly summary', { userId, month, year });
 
