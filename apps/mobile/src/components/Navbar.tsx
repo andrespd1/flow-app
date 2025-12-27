@@ -78,7 +78,6 @@ const NavItem = React.memo<NavItemProps>(({ id, icon, label, primaryAction, isAc
 			accessibilityLabel={accessibilityLabel}
 			accessibilityState={accessibilityState}
 			testID={`navbar-${id}`}
-			hitSlop={32}
 		>
 			<Icon name={iconName} library={icon.library} size={iconSize} color={color} />
 			{label && (
