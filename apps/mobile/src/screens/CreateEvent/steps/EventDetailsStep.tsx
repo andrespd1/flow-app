@@ -1,19 +1,19 @@
-import { Stack, Text, TextArea } from '@src/components';
-import { Controller, useFormContext } from 'react-hook-form';
+import { Stack, Text } from '@src/components';
+import { useFormContext } from 'react-hook-form';
 import messages from '../createEventScreenMessages';
-import { FormattedMessage, useIntl } from 'react-intl';
+import { FormattedMessage } from 'react-intl';
 import { useTheme } from '@src/theme';
 import { useState, useEffect } from 'react';
 import { eventsService } from '@src/services/eventsService';
 import { useCreateEvent } from '@src/hooks/useCreateEvent';
 import EventPreviewCard from '../components/EventPreviewCard';
+import { DescriptionField } from '@src/formFields';
 
 const EventDetailsStep = () => {
 	const [localEventType, setLocalEventType] = useState<string | null>(null);
 	const [isClassifying, setIsClassifying] = useState(false);
 
-	const intl = useIntl();
-	const { control, watch, setValue } = useFormContext();
+	const { watch, setValue } = useFormContext();
 	const { theme } = useTheme();
 	const { goToStep } = useCreateEvent();
 	const {
@@ -71,23 +71,7 @@ const EventDetailsStep = () => {
 				<FormattedMessage {...messages.eventDetailsStep.description} />
 			</Text>
 			<Stack gap="2xl">
-				<Controller
-					control={control}
-					name="description"
-					rules={{
-						required: intl.formatMessage(messages.eventDetailsStep.descriptionRequired),
-					}}
-					render={({ field: { onChange, value }, fieldState: { error } }) => (
-						<TextArea
-							label={intl.formatMessage(messages.eventDetailsStep.descriptionLabel)}
-							placeholder={intl.formatMessage(messages.eventDetailsStep.descriptionPlaceholder)}
-							value={value}
-							onChangeText={onChange}
-							showDoneButton
-							error={error?.message}
-						/>
-					)}
-				/>
+				<DescriptionField required />
 				<Stack>
 					<Text size="3xl" style={{ color: theme.colors.textTertiary, marginBottom: 24 }} weight="semibold">
 						<FormattedMessage {...messages.eventDetailsStep.previewDescription} />
