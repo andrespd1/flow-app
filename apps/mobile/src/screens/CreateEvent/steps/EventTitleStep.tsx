@@ -1,11 +1,12 @@
 import { Stack, Text } from '@src/components';
 import { useTheme } from '@src/theme';
-import { FormattedMessage } from 'react-intl';
+import { FormattedMessage, useIntl } from 'react-intl';
 import messages from '../createEventScreenMessages';
 import { TitleField, TypeField } from '@src/formFields';
 
 const EventTitleStep = () => {
 	const { theme } = useTheme();
+	const intl = useIntl();
 
 	return (
 		<>
@@ -20,6 +21,9 @@ const EventTitleStep = () => {
 			<Stack style={{ marginTop: 32 }} gap={'2xl'}>
 				<TitleField />
 				<TypeField />
+				<Text size="md" style={{ color: theme.colors.textTertiary }}>
+					{intl.formatMessage(messages.eventTitleStep.eventTypeDisclaimer)}
+				</Text>
 			</Stack>
 		</>
 	);
