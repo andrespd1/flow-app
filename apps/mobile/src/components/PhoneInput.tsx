@@ -1,9 +1,9 @@
 import { useState, useCallback, useMemo, useRef, useEffect } from 'react';
-import { TextInput, StyleSheet, TextInputProps, View, Pressable } from 'react-native';
+import { TextInput, StyleSheet, TextInputProps, Pressable } from 'react-native';
 import { Text } from './base/Text';
 import { useTheme } from '@src/theme';
 import { Container, Icon, Stack } from './base';
-import ModalOption from './ModalOption';
+import ActionOption from './ActionOption';
 import { defineMessages, FormattedMessage, useIntl } from 'react-intl';
 import BottomSheet from './BottomSheet';
 import { AsYouType, parseDigits, isValidPhoneNumber, CountryCode } from 'libphonenumber-js';
@@ -232,17 +232,13 @@ const PhoneInput = ({
 	const renderCountryItem = useCallback(
 		(country: CountryCodeData) => {
 			return (
-				<ModalOption
+				<ActionOption
 					key={country.id}
+					label={`${country.icon}  ${country.name}  ${country.code}`}
 					selected={country.id === selectedCountry.id}
 					onPress={() => handleCountrySelect(country)}
-				>
-					<View style={styles.countryInfo}>
-						<Text>{country.icon}</Text>
-						<Text>{country.name}</Text>
-					</View>
-					<Text>{country.code}</Text>
-				</ModalOption>
+					marginBottom={8}
+				/>
 			);
 		},
 		[selectedCountry.id, handleCountrySelect],
@@ -297,11 +293,6 @@ const PhoneInput = ({
 					color: theme.colors.error,
 					marginTop: 4,
 					paddingLeft: 16,
-				},
-				countryInfo: {
-					flexDirection: 'row',
-					alignItems: 'center',
-					gap: 8,
 				},
 			}),
 		[theme, borderColor, shadowStyle],

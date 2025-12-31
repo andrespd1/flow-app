@@ -1,4 +1,4 @@
-import { StyleSheet, TextInput, TouchableOpacity, View, Dimensions, Platform } from 'react-native';
+import { StyleSheet, TextInput, TouchableOpacity, Dimensions } from 'react-native';
 import { Stack, Text } from './base';
 import { useMemo, useRef, useEffect, useState } from 'react';
 import { useTheme } from '@src/theme';
@@ -6,7 +6,7 @@ import { defineMessages, FormattedMessage, MessageDescriptor, useIntl } from 're
 import { OTPChannel } from '@flow/shared';
 import { useNavigation } from '@react-navigation/native';
 import BottomSheet from './BottomSheet';
-import ModalOption from './ModalOption';
+import ActionOption from './ActionOption';
 import { useNotification } from '@src/hooks/useNotification';
 import { authService } from '@src/services';
 
@@ -115,14 +115,14 @@ const formatTime = (seconds: number) => {
 const renderResendMethodOptions = (
 	{ label, value }: ResendItemProps,
 	handleResend: (method: OTPChannel) => Promise<void>,
+	intl: ReturnType<typeof useIntl>,
 ) => (
-	<ModalOption key={value} onPress={() => handleResend(value)}>
-		<View>
-			<Text>
-				<FormattedMessage {...label} />
-			</Text>
-		</View>
-	</ModalOption>
+	<ActionOption
+		key={value}
+		label={intl.formatMessage(label)}
+		onPress={() => handleResend(value)}
+		marginBottom={8}
+	/>
 );
 
 const CodeVerification = ({
@@ -331,7 +331,7 @@ const CodeVerification = ({
 				onClose={() => setIsResendListOpen(false)}
 				isExpandable={false}
 			>
-				{resendMethods.map((method) => renderResendMethodOptions(method, handleResend))}
+				{resendMethods.map((method) => renderResendMethodOptions(method, handleResend, intl))}
 			</BottomSheet>
 			<Stack gap={0}>
 				<Stack direction="horizontal" gap="md">

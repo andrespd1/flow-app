@@ -32,6 +32,7 @@ export default function ProfileScreen() {
 	// Configure header with settings button
 	useLayoutEffect(() => {
 		navigation.setOptions({
+			showNotifications: false,
 			actions: [
 				{
 					icon: 'settings-outline',
@@ -164,32 +165,13 @@ export default function ProfileScreen() {
 				</Stack>
 
 				{/* My Activity Section */}
-				<Stack spacing={{ paddingHorizontal: 'xl', paddingTop: '3xl' }} gap="lg">
+				<Stack spacing={{ paddingHorizontal: 'xl', paddingTop: '3xl', paddingBottom: '2xl' }} gap="lg">
 					<Text size="3xl" weight="semibold" style={{ color: theme.colors.textOnBackground }}>
 						{intl.formatMessage(ProfileScreenMessages.myActivity)}
 					</Text>
 
 					{/* Calendar Component */}
 					<CalendarActivity userId={user.id} />
-				</Stack>
-
-				{/* Event Preview Section */}
-				{/* TODO: Implement Event Preview Card */}
-				<Stack spacing={{ paddingHorizontal: 'xl', paddingTop: 'xl', paddingBottom: '2xl' }}>
-					<Stack
-						spacing={{ padding: 'lg' }}
-						style={{
-							backgroundColor: theme.colors.surface,
-							borderRadius: 12,
-							minHeight: 200,
-						}}
-						align="center"
-						justify="center"
-					>
-						<Text size="lg" style={{ color: theme.colors.textSecondary }}>
-							Event preview coming soon...
-						</Text>
-					</Stack>
 				</Stack>
 			</ScrollView>
 		</Container>

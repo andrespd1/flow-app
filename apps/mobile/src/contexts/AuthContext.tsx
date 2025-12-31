@@ -2,7 +2,8 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import * as SecureStore from 'expo-secure-store';
 import { JWT_TOKEN_KEY } from '@src/constants';
 import { UserBasicData } from '@flow/shared';
-import { setGlobalLogoutCallback } from '@src/services/api';
+import { setGlobalLogoutCallback, resetLogoutFlag } from '@src/services/api';
+import { authService } from '@src/services/authService';
 
 // Flexible user type that accepts partial user data
 
@@ -51,11 +52,25 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 
 	const logout = useCallback(async () => {
 		try {
+			// Call logout endpoint to invalidate token on backend
+			await authService.logout();
+
+			// Clear token from local storage
 			await SecureStore.deleteItemAsync(JWT_TOKEN_KEY);
 			setToken(null);
 			setUser(null);
 		} catch (error) {
-			console.error('Failed to clear auth token:', error);
+			console.error('Failed to logout:', error);
+			// Even if API call fails, clear local storage
+			try {
+				await SecureStore.deleteItemAsync(JWT_TOKEN_KEY);
+				setToken(null);
+				setUser(null);
+			} catch (storageError) {
+				console.error('Failed to clear auth token:', storageError);
+			}
+		} finally {
+			resetLogoutFlag();
 		}
 	}, []);
 

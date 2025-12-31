@@ -9,3 +9,4 @@ export { default as TextArea } from './TextArea';
 export { default as LocationPill } from './LocationPill';
 export { default as UserAvatar } from './UserAvatar';
 export { default as UserAvatarGroup } from './UserAvatarGroup';
+export { default as SlideToConfirm } from './SlideToConfirm';

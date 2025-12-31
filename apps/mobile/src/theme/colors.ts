@@ -40,6 +40,7 @@ export const BASE_COLORS = {
 	warning500: '#F59E0B',
 	error600: '#DC2626',
 	error500: '#EF4444',
+	errorDarker: '#531818',
 	info600: '#1D4ED8',
 	info500: '#3B82F6',
 
@@ -129,6 +130,7 @@ export const THEME_COLORS = {
 	warningText: BASE_COLORS.black,
 	error: BASE_COLORS.error500,
 	errorDark: BASE_COLORS.error600,
+	errorDarker: BASE_COLORS.errorDarker,
 	errorText: BASE_COLORS.white,
 	info: BASE_COLORS.info500,
 	infoDark: BASE_COLORS.info600,
@@ -383,5 +385,13 @@ export const THEME_COLORS = {
 
 	editEvent: {
 		cardBackround: BASE_COLORS.neutral900,
+	},
+	actionOption: {
+		backgroundSheet: BASE_COLORS.neutral800,
+		backgroundSheetPressed: BASE_COLORS.neutral600,
+		backgroundSurface: BASE_COLORS.neutral700,
+		backgroundSurfacePressed: BASE_COLORS.neutral600,
+		backgroundSelected: BASE_COLORS.primary500,
+		textSelected: BASE_COLORS.neutral50,
 	},
 } as const;

@@ -1,5 +1,6 @@
 import { createContext, useState, useContext, useCallback, useEffect, ReactNode } from 'react';
 import { notificationsService } from '@services/notificationsService';
+import { useAuth } from './AuthContext';
 
 interface NotificationStateContextType {
 	unreadCount: number;
@@ -10,18 +11,19 @@ interface NotificationStateContextType {
 	refreshUnreadCount: () => Promise<void>;
 }
 
-const NotificationStateContext = createContext<NotificationStateContextType | undefined>(
-	undefined,
-);
+const NotificationStateContext = createContext<NotificationStateContextType | undefined>(undefined);
 
 interface NotificationStateProviderProps {
 	children: ReactNode;
 }
 
-export function NotificationStateProvider({ children }: NotificationStateProviderProps) {
+export function NotificationStateProvider({ children }: Readonly<NotificationStateProviderProps>) {
+	const { isAuthenticated } = useAuth();
 	const [unreadCount, setUnreadCount] = useState(0);
 
 	const refreshUnreadCount = useCallback(async () => {
+		if (!isAuthenticated) return;
+
 		try {
 			const response = await notificationsService.getUnreadCount();
 			if (response.success && response.unreadCount !== undefined) {
@@ -30,11 +32,17 @@ export function NotificationStateProvider({ children }: NotificationStateProvide
 		} catch (error) {
 			console.error('Failed to fetch unread count:', error);
 		}
-	}, []);
+	}, [isAuthenticated]);
 
 	useEffect(() => {
 		refreshUnreadCount();
 	}, [refreshUnreadCount]);
+
+	useEffect(() => {
+		if (!isAuthenticated) {
+			setUnreadCount(0);
+		}
+	}, [isAuthenticated]);
 
 	const incrementUnreadCount = useCallback(() => {
 		setUnreadCount((prev) => prev + 1);

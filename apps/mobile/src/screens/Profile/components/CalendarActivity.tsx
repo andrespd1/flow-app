@@ -1,7 +1,6 @@
 import { useState, useMemo, useCallback, useEffect } from 'react';
 import { View, StyleSheet, ActivityIndicator, Pressable } from 'react-native';
 import { Stack, Text, Icon } from '@src/components/base';
-import Button from '@src/components/Button';
 import { useTheme } from '@src/theme';
 import { LinearGradient } from 'expo-linear-gradient';
 import MaskedView from '@react-native-masked-view/masked-view';
@@ -22,7 +21,7 @@ import {
 import { eventsService } from '@src/services/eventsService';
 
 interface CalendarActivityProps {
-	userId: string;
+	readonly userId: string;
 }
 
 interface DayInfo {
@@ -33,7 +32,15 @@ interface DayInfo {
 	eventCount: number;
 }
 
-const DAYS_OF_WEEK = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+const DAYS_OF_WEEK = [
+	{ key: 'sun', label: 'S' },
+	{ key: 'mon', label: 'M' },
+	{ key: 'tue', label: 'T' },
+	{ key: 'wed', label: 'W' },
+	{ key: 'thu', label: 'T' },
+	{ key: 'fri', label: 'F' },
+	{ key: 'sat', label: 'S' },
+];
 
 export default function CalendarActivity({ userId }: CalendarActivityProps) {
 	const { theme } = useTheme();
@@ -123,6 +130,22 @@ export default function CalendarActivity({ userId }: CalendarActivityProps) {
 		}
 	}, []);
 
+	const getDayTextColor = useCallback(
+		(day: DayInfo, isSelected: boolean) => {
+			if (isSelected) {
+				return theme.colors.calendarActivity.textOnSelected;
+			}
+			if (!day.isCurrentMonth) {
+				return theme.colors.calendarActivity.dayTextOtherMonth;
+			}
+			if (day.isToday) {
+				return theme.colors.primary;
+			}
+			return theme.colors.calendarActivity.dayTextCurrentMonth;
+		},
+		[theme],
+	);
+
 	if (loading) {
 		return (
 			<Stack spacing={{ padding: 'lg' }} align="center" justify="center" style={{ minHeight: 300 }}>
@@ -137,25 +160,25 @@ export default function CalendarActivity({ userId }: CalendarActivityProps) {
 			<View style={[styles.calendar, { backgroundColor: theme.colors.calendarActivity.background }]}>
 				{/* Navigation Arrows - Positioned Absolutely */}
 				<View style={styles.leftArrow}>
-					<Button
-						onPress={handlePreviousMonth}
-						variant="secondary"
-						size="small"
-						icon={{ name: 'chevron-back' }}
-					/>
+					<Pressable onPress={handlePreviousMonth} hitSlop={15}>
+						<Icon name="chevron-back" />
+					</Pressable>
 				</View>
 
 				<View style={styles.rightArrow}>
-					<Button
-						onPress={handleNextMonth}
-						variant="secondary"
-						size="small"
-						icon={{ name: 'chevron-forward' }}
-					/>
+					<Pressable onPress={handleNextMonth} hitSlop={15}>
+						<Icon name="chevron-forward" />
+					</Pressable>
 				</View>
 
 				{/* Calendar Header - Month and Event Count */}
-				<Stack direction="horizontal" align="center" justify="center" gap="sm" spacing={{ paddingBottom: 'md' }}>
+				<Stack
+					direction="horizontal"
+					align="center"
+					justify="center"
+					gap="sm"
+					spacing={{ paddingBottom: 'md' }}
+				>
 					<MaskedView
 						maskElement={
 							<Text size="md" weight="semibold">
@@ -163,7 +186,11 @@ export default function CalendarActivity({ userId }: CalendarActivityProps) {
 							</Text>
 						}
 					>
-						<LinearGradient colors={theme.colors.calendarActivity.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}>
+						<LinearGradient
+							colors={theme.colors.calendarActivity.gradient}
+							start={{ x: 0, y: 0 }}
+							end={{ x: 1, y: 0 }}
+						>
 							<Text size="md" weight="semibold" style={{ opacity: 0 }}>
 								{format(currentMonth, 'MMMM yyyy')}
 							</Text>
@@ -176,7 +203,11 @@ export default function CalendarActivity({ userId }: CalendarActivityProps) {
 							</Text>
 						}
 					>
-						<LinearGradient colors={theme.colors.calendarActivity.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}>
+						<LinearGradient
+							colors={theme.colors.calendarActivity.gradient}
+							start={{ x: 0, y: 0 }}
+							end={{ x: 1, y: 0 }}
+						>
 							<Text size="md" weight="semibold" style={{ opacity: 0 }}>
 								•
 							</Text>
@@ -189,7 +220,11 @@ export default function CalendarActivity({ userId }: CalendarActivityProps) {
 							</Text>
 						}
 					>
-						<LinearGradient colors={theme.colors.calendarActivity.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}>
+						<LinearGradient
+							colors={theme.colors.calendarActivity.gradient}
+							start={{ x: 0, y: 0 }}
+							end={{ x: 1, y: 0 }}
+						>
 							<Text size="md" weight="semibold" style={{ opacity: 0 }}>
 								{totalEventsCount} {totalEventsCount === 1 ? 'event' : 'events'}
 							</Text>
@@ -198,132 +233,142 @@ export default function CalendarActivity({ userId }: CalendarActivityProps) {
 				</Stack>
 
 				{/* Days of Week Header */}
-				<View style={styles.weekDaysRow}>
-					{DAYS_OF_WEEK.map((day, index) => (
-						<View key={`weekday-${index}`} style={styles.weekDayCell}>
-							<Text size="sm" weight="semibold" style={{ color: theme.colors.calendarActivity.weekDayText }}>
-								{day}
-							</Text>
-						</View>
-					))}
-				</View>
-
-				{/* Calendar Days */}
-				<View style={styles.daysGrid}>
-					{calendarDays.map((day, index) => {
-						const isSelected = selectedDate && isSameDay(day.date, selectedDate);
-
-						return (
-							<Pressable
-								key={`day-${index}`}
-								style={styles.dayCell}
-								onPress={() => handleDayPress(day)}
-								disabled={!day.isCurrentMonth}
-							>
-								<View
-									style={[
-										styles.dayContent,
-										isSelected && {
-											backgroundColor: theme.colors.primary,
-											borderRadius: 20,
-										},
-									]}
+				<View style={styles.gridContainer}>
+					<View style={styles.weekDaysRow}>
+						{DAYS_OF_WEEK.map((day) => (
+							<View key={day.key} style={styles.weekDayCell}>
+								<Text
+									size="sm"
+									weight="semibold"
+									style={{ color: theme.colors.calendarActivity.weekDayText }}
 								>
-									<Text
-										size="base"
-										weight="regular"
-										style={{
-											color: isSelected
-												? theme.colors.calendarActivity.textOnSelected
-												: day.isCurrentMonth
-													? day.isToday
-														? theme.colors.primary
-														: theme.colors.calendarActivity.dayTextCurrentMonth
-													: theme.colors.calendarActivity.dayTextOtherMonth,
-											opacity: day.isCurrentMonth ? 1 : 0.3,
-											textDecorationLine: day.isToday && !isSelected ? 'underline' : 'none',
-											textDecorationColor: theme.colors.primary,
-										}}
-									>
-										{format(day.date, 'd')}
-									</Text>
+									{day.label}
+								</Text>
+							</View>
+						))}
+					</View>
 
-									{/* Activity Indicator - Always present but invisible when no events */}
-									<Stack
-										direction="horizontal"
-										align="center"
-										gap="xxs"
-										style={{
-											...styles.activityBadge,
-											opacity: day.isCurrentMonth && day.eventCount > 0 ? 1 : 0,
-										}}
-									>
-										{isSelected || day.isPast ? (
-											<>
-												<Icon
-													name="flame"
-													library="ionicons"
-													size="sm"
-													color={isSelected ? theme.colors.calendarActivity.textOnSelected : theme.colors.success}
-												/>
-												{day.eventCount > 1 && (
-													<Text
-														size="sm"
-														weight="bold"
-														style={{
-															color: isSelected ? theme.colors.calendarActivity.textOnSelected : theme.colors.success,
-														}}
-													>
-														{day.eventCount}
-													</Text>
-												)}
-											</>
-										) : (
-											<>
-												<MaskedView
-													maskElement={
-														<Icon name="flame" library="ionicons" size="sm" color={theme.colors.calendarActivity.textOnSelected} />
-													}
-												>
-													<LinearGradient
-														colors={theme.colors.calendarActivity.gradient}
-														start={{ x: 0, y: 0 }}
-														end={{ x: 1, y: 0 }}
-													>
+					{/* Calendar Days */}
+					<View style={styles.daysGrid}>
+						{calendarDays.map((day) => {
+							const isSelected = selectedDate && isSameDay(day.date, selectedDate);
+
+							return (
+								<Pressable
+									key={format(day.date, 'yyyy-MM-dd')}
+									style={styles.dayCell}
+									onPress={() => handleDayPress(day)}
+									disabled={!day.isCurrentMonth}
+								>
+									<View style={styles.dayContent}>
+										{/* Selection circle background */}
+										{isSelected && day.eventCount === 0 && (
+											<View
+												style={[styles.selectionCircleSmall, { backgroundColor: theme.colors.primary }]}
+											/>
+										)}
+										{isSelected && day.eventCount > 0 && (
+											<View
+												style={[styles.selectionCircleLarge, { backgroundColor: theme.colors.primary }]}
+											/>
+										)}
+
+										<Text
+											size="base"
+											weight="regular"
+											style={{
+												color: getDayTextColor(day, !!isSelected),
+												opacity: day.isCurrentMonth ? 1 : 0.3,
+												textDecorationLine: day.isToday && !isSelected ? 'underline' : 'none',
+												textDecorationColor: theme.colors.primary,
+												zIndex: 1,
+											}}
+										>
+											{format(day.date, 'd')}
+										</Text>
+
+										{/* Activity Indicator - Only render when there are events */}
+										{day.isCurrentMonth && day.eventCount > 0 && (
+											<Stack
+												direction="horizontal"
+												align="center"
+												gap="xxs"
+												style={{ ...styles.activityBadge, zIndex: 1 }}
+											>
+												{isSelected || day.isPast ? (
+													<>
 														<Icon
 															name="flame"
 															library="ionicons"
 															size="sm"
-															color="transparent"
+															color={
+																isSelected
+																	? theme.colors.calendarActivity.textOnSelected
+																	: theme.colors.success
+															}
 														/>
-													</LinearGradient>
-												</MaskedView>
-												{day.eventCount > 1 && (
-													<MaskedView
-														maskElement={
-															<Text size="sm" weight="bold">
+														{day.eventCount > 1 && (
+															<Text
+																size="sm"
+																weight="bold"
+																style={{
+																	color: isSelected
+																		? theme.colors.calendarActivity.textOnSelected
+																		: theme.colors.success,
+																}}
+															>
 																{day.eventCount}
 															</Text>
-														}
-													>
-														<LinearGradient
-															colors={theme.colors.calendarActivity.gradient}
-															start={{ x: 0, y: 0 }}
-															end={{ x: 1, y: 0 }}
+														)}
+													</>
+												) : (
+													<>
+														<MaskedView
+															maskElement={
+																<Icon
+																	name="flame"
+																	library="ionicons"
+																	size="sm"
+																	color={theme.colors.calendarActivity.textOnSelected}
+																/>
+															}
 														>
-															<Text size="sm" weight="bold" style={{ opacity: 0 }}>
-																{day.eventCount}
-															</Text>
-														</LinearGradient>
-													</MaskedView>
+															<LinearGradient
+																colors={theme.colors.calendarActivity.gradient}
+																start={{ x: 0, y: 0 }}
+																end={{ x: 1, y: 0 }}
+															>
+																<Icon name="flame" library="ionicons" size="sm" color="transparent" />
+															</LinearGradient>
+														</MaskedView>
+														{day.eventCount > 1 && (
+															<MaskedView
+																maskElement={
+																	<Text size="sm" weight="bold">
+																		{day.eventCount}
+																	</Text>
+																}
+															>
+																<LinearGradient
+																	colors={theme.colors.calendarActivity.gradient}
+																	start={{ x: 0, y: 0 }}
+																	end={{ x: 1, y: 0 }}
+																>
+																	<Text size="sm" weight="bold" style={{ opacity: 0 }}>
+																		{day.eventCount}
+																	</Text>
+																</LinearGradient>
+															</MaskedView>
+														)}
+													</>
 												)}
-											</>
+											</Stack>
 										)}
-									</Stack>
-								</View>
-							</Pressable>
-						);
-					})}
+									</View>
+								</Pressable>
+							);
+						})}
+					</View>
 				</View>
 			</View>
 		</Stack>
@@ -337,6 +382,10 @@ const styles = StyleSheet.create({
 		paddingVertical: 16,
 		paddingHorizontal: 24,
 		width: 378,
+	},
+	gridContainer: {
+		width: 280,
+		alignSelf: 'center',
 	},
 	leftArrow: {
 		position: 'absolute',
@@ -377,6 +426,24 @@ const styles = StyleSheet.create({
 		justifyContent: 'center',
 		alignItems: 'center',
 		gap: 1,
+		position: 'relative',
+	},
+	selectionCircleSmall: {
+		position: 'absolute',
+		borderRadius: 16,
+		width: 30,
+		height: 30,
+		top: '50%',
+		left: '50%',
+		transform: [{ translateX: -15 }, { translateY: -15 }],
+	},
+	selectionCircleLarge: {
+		position: 'absolute',
+		borderRadius: 20,
+		top: 0,
+		left: 0,
+		right: 0,
+		bottom: 0,
 	},
 	activityBadge: {
 		marginTop: 2,

@@ -31,9 +31,14 @@ const getApiBaseUrl = (): string => {
 const API_BASE_URL = getApiBaseUrl();
 
 let globalLogoutCallback: (() => void) | null = null;
+let isLoggingOut = false;
 
 export const setGlobalLogoutCallback = (callback: () => void) => {
 	globalLogoutCallback = callback;
+};
+
+export const resetLogoutFlag = () => {
+	isLoggingOut = false;
 };
 
 interface RequestOptions {
@@ -102,10 +107,19 @@ class ApiService {
 				}
 
 				// Handle 401/403 responses - trigger global logout
-				if (error.response?.status === 401 || error.response?.status === 403) {
+				const url = error.config?.url || '';
+				const excludedEndpoints = ['/auth/logout', '/auth/send-otp', '/auth/verify-otp'];
+				const shouldExclude = excludedEndpoints.some((endpoint) => url.includes(endpoint));
+
+				if (
+					(error.response?.status === 401 || error.response?.status === 403) &&
+					!shouldExclude &&
+					!isLoggingOut
+				) {
 					if (__DEV__) {
 						console.warn('🚨 Unauthorized response detected - triggering logout');
 					}
+					isLoggingOut = true;
 					if (globalLogoutCallback) {
 						globalLogoutCallback();
 					}

@@ -12,7 +12,10 @@ interface ActionOptionProps {
 		size?: IconSize | number;
 	};
 	color?: string;
+	backgroundColor?: string;
+	selected?: boolean;
 	disabled?: boolean;
+	marginBottom?: number;
 	style?: ViewStyle;
 	testID?: string;
 }
@@ -22,14 +25,39 @@ const ActionOption = ({
 	onPress,
 	icon,
 	color,
+	backgroundColor,
+	selected = false,
 	disabled = false,
+	marginBottom = 0,
 	style,
 	testID,
-}: ActionOptionProps) => {
+}: Readonly<ActionOptionProps>) => {
 	const { theme } = useTheme();
 
-	const textColor = color || theme.colors.textOnSurface;
-	const iconColor = color || theme.colors.textOnSurface;
+	const getTextColor = () => {
+		if (selected) return theme.colors.actionOption.textSelected;
+		return color || theme.colors.textOnSurface;
+	};
+
+	const getIconColor = () => {
+		if (selected) return theme.colors.actionOption.textSelected;
+		return color || theme.colors.textOnSurface;
+	};
+
+	const getBackgroundColor = (pressed: boolean) => {
+		if (selected) return theme.colors.actionOption.backgroundSelected;
+		if (pressed) {
+			// Determine which pressed color to use based on the background
+			if (backgroundColor === theme.colors.surface) {
+				return theme.colors.actionOption.backgroundSurfacePressed;
+			}
+			return theme.colors.actionOption.backgroundSheetPressed;
+		}
+		return backgroundColor || theme.colors.actionOption.backgroundSheet;
+	};
+
+	const textColor = getTextColor();
+	const iconColor = getIconColor();
 
 	return (
 		<Pressable
@@ -39,8 +67,9 @@ const ActionOption = ({
 			style={({ pressed }) => [
 				styles.container,
 				{
-					backgroundColor: pressed ? theme.colors.primaryHover : theme.colors.optionInSheetBg,
+					backgroundColor: getBackgroundColor(pressed),
 					opacity: disabled ? 0.5 : 1,
+					marginBottom,
 				},
 				style,
 			]}
@@ -64,6 +93,8 @@ const ActionOption = ({
 
 const styles = StyleSheet.create({
 	container: {
+		width: '100%',
+		minHeight: 48,
 		borderRadius: 12,
 		padding: 16,
 	},

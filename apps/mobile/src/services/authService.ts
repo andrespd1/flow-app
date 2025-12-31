@@ -81,6 +81,10 @@ class AuthService {
 
 		return apiService.post<SimpleResponse>('/auth/terms-acceptance', requestBody, { requireAuth: true });
 	}
+
+	async logout(): Promise<SimpleResponse> {
+		return apiService.post<SimpleResponse>('/auth/logout', undefined, { requireAuth: true });
+	}
 }
 
 export const authService = new AuthService();
