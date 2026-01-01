@@ -5,7 +5,7 @@ import LogoutBottomSheet from './LogoutBottomSheet';
 import DeleteAccountBottomSheet from './DeleteAccountBottomSheet';
 import { THEME_COLORS } from '@src/theme/colors';
 
-type SettingActionType = 'bottomSheet' | 'navigation' | 'alert';
+type SettingActionType = 'bottomSheet' | 'navigation' | 'alert' | 'action';
 
 interface BaseSettingItem {
 	key: string;
@@ -38,7 +38,12 @@ interface AlertSettingItem extends BaseSettingItem {
 	alertMessage: string;
 }
 
-export type SettingItem = BottomSheetSettingItem | NavigationSettingItem | AlertSettingItem;
+interface ActionSettingItem extends BaseSettingItem {
+	type: 'action';
+	actionKey: string;
+}
+
+export type SettingItem = BottomSheetSettingItem | NavigationSettingItem | AlertSettingItem | ActionSettingItem;
 
 export interface SettingSection {
 	key: string;
@@ -67,11 +72,10 @@ export const settingsSections: SettingSection[] = [
 		items: [
 			{
 				key: 'reportBug',
-				type: 'alert',
+				type: 'action',
 				labelMessage: settingsMessages.reportBug,
-				icon: { name: 'help-circle-outline', library: 'ionicons', size: 'md' },
-				alertTitle: 'Report Bug',
-				alertMessage: 'Bug reporting coming soon',
+				icon: { name: 'bug-outline', library: 'ionicons', size: 'md' },
+				actionKey: 'reportBug',
 			},
 			{
 				key: 'termsPrivacy',

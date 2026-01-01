@@ -2,6 +2,7 @@ import { useState, useCallback } from 'react';
 import { ScrollView, StyleSheet, View, Alert, Pressable, useWindowDimensions } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
+import * as Sentry from '@sentry/react-native';
 import { Container, Stack, Text, Icon } from '@src/components';
 import ActionOption from '@src/components/ActionOption';
 import { useTheme } from '@src/theme';
@@ -48,6 +49,11 @@ export default function SettingsScreen() {
 					break;
 				case 'alert':
 					Alert.alert(item.alertTitle, item.alertMessage);
+					break;
+				case 'action':
+					if (item.actionKey === 'reportBug') {
+						Sentry.showFeedbackWidget();
+					}
 					break;
 			}
 		},

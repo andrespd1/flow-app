@@ -15,6 +15,8 @@ module.exports = {
 			},
 			// API URL from environment (used in production/preview builds)
 			apiUrl: process.env.API_URL || null,
+			// Sentry DSN from environment
+			sentryDsn: process.env.SENTRY_DSN || null,
 		},
 		owner: 'flow-app',
 		orientation: 'portrait',
@@ -62,6 +64,14 @@ module.exports = {
 			],
 			'expo-font',
 			'expo-localization',
+			[
+				'@sentry/react-native/expo',
+				{
+					url: 'https://sentry.io/',
+					project: 'react-native',
+					organization: 'flow-app',
+				},
+			],
 		],
 	},
 };

@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import * as SecureStore from 'expo-secure-store';
+import * as Sentry from '@sentry/react-native';
 import { JWT_TOKEN_KEY } from '@src/constants';
 import { UserBasicData } from '@flow/shared';
 import { setGlobalLogoutCallback, resetLogoutFlag } from '@src/services/api';
@@ -78,6 +79,15 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 	useEffect(() => {
 		setGlobalLogoutCallback(logout);
 	}, [logout]);
+
+	// Sync user with Sentry for feedback and error tracking
+	useEffect(() => {
+		if (user) {
+			Sentry.setUser({ id: user.id, username: user.username });
+		} else {
+			Sentry.setUser(null);
+		}
+	}, [user]);
 
 	// Initialize auth state from SecureStore on mount
 	useEffect(() => {

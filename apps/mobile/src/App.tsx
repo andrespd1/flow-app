@@ -19,6 +19,10 @@ import { NotificationStateProvider } from '@src/contexts/NotificationStateContex
 import NotificationRenderer from '@src/components/notifications/NotificationRenderer';
 import * as SystemUI from 'expo-system-ui';
 import { Text } from './components';
+import * as Sentry from '@sentry/react-native';
+import { sentryConfig } from '@src/config/sentry';
+
+Sentry.init(sentryConfig);
 
 SplashScreen.preventAutoHideAsync();
 
@@ -59,7 +63,7 @@ function AppContent() {
 	);
 }
 
-export default function App() {
+export default Sentry.wrap(function App() {
 	const [fontsLoaded] = useFonts({
 		Inter_400Regular,
 		Inter_500Medium,
@@ -84,4 +88,4 @@ export default function App() {
 			</ThemeProvider>
 		</SafeAreaProvider>
 	);
-}
+});
