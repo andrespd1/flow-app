@@ -1,9 +1,10 @@
 import { useState, useMemo, useCallback, useEffect } from 'react';
-import { View, StyleSheet, ActivityIndicator, Pressable } from 'react-native';
+import { View, StyleSheet, Pressable } from 'react-native';
 import { Stack, Text, Icon } from '@src/components/base';
 import { useTheme } from '@src/theme';
 import { LinearGradient } from 'expo-linear-gradient';
 import MaskedView from '@react-native-masked-view/masked-view';
+import SkeletonCalendarActivity from '@src/skeletons/SkeletonCalendarActivity';
 import {
 	startOfMonth,
 	endOfMonth,
@@ -54,6 +55,10 @@ export default function CalendarActivity({ userId }: CalendarActivityProps) {
 
 	// Fetch monthly summary whenever month changes
 	const fetchMonthlySummary = useCallback(async () => {
+		if (!userId) {
+			return;
+		}
+
 		try {
 			setLoading(true);
 			const month = currentMonth.getMonth() + 1; // getMonth() returns 0-11
@@ -146,13 +151,7 @@ export default function CalendarActivity({ userId }: CalendarActivityProps) {
 		[theme],
 	);
 
-	if (loading) {
-		return (
-			<Stack spacing={{ padding: 'lg' }} align="center" justify="center" style={{ minHeight: 300 }}>
-				<ActivityIndicator size="large" color={theme.colors.primary} />
-			</Stack>
-		);
-	}
+	if (loading) return <SkeletonCalendarActivity />;
 
 	return (
 		<Stack gap="md" align="center">

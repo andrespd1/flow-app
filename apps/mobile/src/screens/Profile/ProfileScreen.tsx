@@ -1,6 +1,6 @@
 import { useState, useCallback, useLayoutEffect } from 'react';
 import { ScrollView, StyleSheet, Alert } from 'react-native';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { Container, Stack, Text, Button } from '@src/components';
 import UploadProfilePicture from '@src/components/UploadProfilePicture';
 import { useTheme } from '@src/theme';
@@ -8,67 +8,67 @@ import { useIntl } from 'react-intl';
 import { ProfileScreenMessages } from './ProfileScreenMessages';
 import { userService } from '@src/services/userService';
 import { eventsService } from '@src/services/eventsService';
-import { GetCurrentUserResponse } from '@flow/shared/responses';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { ProfileStackParamList } from '@src/navigation/types';
 import { format } from 'date-fns';
 import CalendarActivity from './components/CalendarActivity';
 import { useAuth } from '@src/contexts/AuthContext';
+import SkeletonProfileHeader from '@src/skeletons/SkeletonProfileHeader';
+import SkeletonCalendarActivity from '@src/skeletons/SkeletonCalendarActivity';
 
 type ProfileScreenNavigationProp = StackNavigationProp<ProfileStackParamList, 'ProfileRoot'>;
-type UserData = NonNullable<GetCurrentUserResponse['user']>;
+type ProfileScreenRouteProp = RouteProp<ProfileStackParamList, 'ProfileRoot'>;
 
 export default function ProfileScreen() {
 	const { theme } = useTheme();
 	const intl = useIntl();
 	const navigation = useNavigation<ProfileScreenNavigationProp>();
-	const { setUser: setAuthUser } = useAuth();
+	const route = useRoute<ProfileScreenRouteProp>();
+	const { user: authUser, setUser: setAuthUser } = useAuth();
 
-	const [user, setUser] = useState<UserData | null>(null);
+	const userId = route.params?.userId;
+	const isOwnProfile = !userId || userId === authUser?.id;
+
 	const [nextEventDate, setNextEventDate] = useState<string | null>(null);
-	const [loading, setLoading] = useState(true);
+	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
-	// Configure header with settings button
+	// Determine which user data to use
+	const user = isOwnProfile ? authUser : null;
+
 	useLayoutEffect(() => {
 		navigation.setOptions({
 			showNotifications: false,
-			actions: [
-				{
-					icon: 'settings-outline',
-					onPress: () => navigation.navigate('Settings'),
-				},
-			],
+			actions: isOwnProfile
+				? [
+						{
+							icon: 'settings-outline',
+							onPress: () => navigation.navigate('Settings'),
+						},
+					]
+				: [],
 		} as any);
-	}, [navigation]);
+	}, [navigation, isOwnProfile]);
 
-	const fetchUserData = useCallback(async () => {
+	const fetchNextEventDate = useCallback(async () => {
+		if (!user?.id) return;
+
 		try {
 			setLoading(true);
 			setError(null);
 
-			// Fetch user data first
-			const userResponse = await userService.getCurrentUser();
-
-			if (userResponse.success && userResponse.user) {
-				setUser(userResponse.user);
-
-				// Fetch next event date after we have userId
-				const nextEventResponse = await eventsService.getNextEventDate(userResponse.user.id);
-				if (nextEventResponse.success) {
-					setNextEventDate(nextEventResponse.date || null);
-				} else {
-					setNextEventDate(null);
-				}
+			const nextEventResponse = await eventsService.getNextEventDate(user.id);
+			if (nextEventResponse.success) {
+				setNextEventDate(nextEventResponse.date || null);
 			} else {
-				setError(userResponse.error || intl.formatMessage(ProfileScreenMessages.errorLoadingProfile));
+				setNextEventDate(null);
 			}
 		} catch (err) {
 			setError(intl.formatMessage(ProfileScreenMessages.errorLoadingProfile));
 		} finally {
 			setLoading(false);
 		}
-	}, [intl]);
+	}, [user?.id, intl]);
 
 	const handleProfilePhotoSelected = useCallback(
 		async (uri: string) => {
@@ -76,10 +76,9 @@ export default function ProfileScreen() {
 				const response = await userService.updateProfilePhoto(uri);
 
 				if (response.success) {
-					// Fetch updated user data
+					// Fetch updated user data and update auth context
 					const userResponse = await userService.getCurrentUser();
 					if (userResponse.success && userResponse.user) {
-						setUser(userResponse.user);
 						setAuthUser(userResponse.user);
 					}
 					Alert.alert('Success', 'Profile photo updated successfully');
@@ -95,28 +94,40 @@ export default function ProfileScreen() {
 
 	useFocusEffect(
 		useCallback(() => {
-			fetchUserData();
-		}, [fetchUserData]),
+			fetchNextEventDate();
+		}, [fetchNextEventDate]),
 	);
 
 	if (loading) {
 		return (
-			<Container layout={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-				<Text size="xl">{intl.formatMessage(ProfileScreenMessages.loading)}</Text>
+			<Container layout={{ flex: 1 }} safeArea safeAreaEdges={['bottom']}>
+				<ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+					<SkeletonProfileHeader />
+
+					{/* My Activity Section */}
+					<Stack spacing={{ paddingHorizontal: 'xl', paddingTop: '3xl', paddingBottom: '2xl' }} gap="lg">
+						<Text size="3xl" weight="semibold" style={{ color: theme.colors.textOnBackground }}>
+							{intl.formatMessage(ProfileScreenMessages.myActivity)}
+						</Text>
+
+						<SkeletonCalendarActivity />
+					</Stack>
+				</ScrollView>
 			</Container>
 		);
 	}
 
 	if (error || !user) {
 		return (
-			<Container layout={{ flex: 1, justifyContent: 'center', alignItems: 'center' }} spacing={{ padding: 'xl' }}>
+			<Container
+				layout={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}
+				spacing={{ padding: 'xl' }}
+			>
 				<Stack gap="lg" align="center">
 					<Text size="xl" style={{ color: theme.colors.error, textAlign: 'center' }}>
 						{error || intl.formatMessage(ProfileScreenMessages.errorLoadingProfile)}
 					</Text>
-					<Button onPress={fetchUserData}>
-						{intl.formatMessage(ProfileScreenMessages.retry)}
-					</Button>
+					<Button onPress={fetchNextEventDate}>{intl.formatMessage(ProfileScreenMessages.retry)}</Button>
 				</Stack>
 			</Container>
 		);
@@ -124,10 +135,7 @@ export default function ProfileScreen() {
 
 	return (
 		<Container layout={{ flex: 1 }} safeArea safeAreaEdges={['bottom']}>
-			<ScrollView
-				showsVerticalScrollIndicator={false}
-				contentContainerStyle={styles.scrollContent}
-			>
+			<ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
 				{/* Profile Header Section */}
 				<Stack
 					spacing={{ paddingHorizontal: 'xl', paddingTop: '2xl' }}
@@ -138,7 +146,7 @@ export default function ProfileScreen() {
 					{/* Profile Picture Upload */}
 					<UploadProfilePicture
 						initialImageUrl={user.profilePhotoUrl}
-						onImageSelected={handleProfilePhotoSelected}
+						onImageSelected={isOwnProfile ? handleProfilePhotoSelected : undefined}
 						size={80}
 					/>
 

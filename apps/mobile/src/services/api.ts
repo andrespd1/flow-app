@@ -17,7 +17,7 @@ const getApiBaseUrl = (): string => {
 	// Development mode: use localhost based on platform
 	if (__DEV__) {
 		if (Platform.OS === 'ios') {
-			return 'http://localhost:3000';
+			return 'http://192.168.0.108:3000';
 		} else {
 			return 'http://10.0.2.2:3000';
 		}

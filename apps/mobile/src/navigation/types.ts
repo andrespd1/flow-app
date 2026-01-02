@@ -66,7 +66,7 @@ export type CreateStackParamList = {
 
 // Profile Stack Navigator (nested inside ProfileTab)
 export type ProfileStackParamList = {
-	ProfileRoot: undefined;
+	ProfileRoot: { userId?: string } | undefined;
 	Settings: undefined;
 };
 
