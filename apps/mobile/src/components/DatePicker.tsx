@@ -376,7 +376,7 @@ const DatePicker = ({
 							<Stack direction="horizontal" justify="center" flex gap={0}>
 								{dateSegments.map((segment, index) => (
 									<View
-										key={segment}
+										key={`${segment}-${index}`}
 										style={{
 											...segmentStyles,
 											borderRightWidth: index < dateSegments.length - 1 ? 1 : 0,
