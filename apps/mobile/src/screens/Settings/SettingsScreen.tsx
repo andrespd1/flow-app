@@ -12,6 +12,7 @@ import { ProfileStackParamList } from '@src/navigation/types';
 import { BASE_COLORS } from '@src/theme/colors';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { settingsSections, SettingItem } from './options';
+import * as Application from 'expo-application';
 
 const HIT_SLOP = 15;
 
@@ -98,7 +99,9 @@ export default function SettingsScreen() {
 				</Stack>
 				<Stack gap="md" align="center" justify="center" style={styles.footer}>
 					<Text size="sm" style={{ color: BASE_COLORS.neutral300 }}>
-						{intl.formatMessage(settingsMessages.version, { version: '0.1.0' })}
+						{intl.formatMessage(settingsMessages.version, {
+							version: Application.nativeApplicationVersion,
+						})}
 					</Text>
 					<Pressable onPress={handleAdvancedToggle} hitSlop={HIT_SLOP}>
 						<View style={styles.footerRow}>
