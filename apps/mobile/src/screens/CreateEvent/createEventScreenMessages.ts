@@ -107,6 +107,22 @@ const globalMessages = defineMessages({
 		id: `${SCOPE}.seeFullDetailsButton`,
 		defaultMessage: 'See full details',
 	},
+	notificationPermissionTitle: {
+		id: `${SCOPE}.notificationPermissionTitle`,
+		defaultMessage: 'Never miss a beat',
+	},
+	notificationPermissionDescription: {
+		id: `${SCOPE}.notificationPermissionDescription`,
+		defaultMessage: 'Get notified when guests RSVP to your events, when someone comments, and when you receive invitations from others.',
+	},
+	enableNotifications: {
+		id: `${SCOPE}.enableNotifications`,
+		defaultMessage: 'Enable notifications',
+	},
+	notNow: {
+		id: `${SCOPE}.notNow`,
+		defaultMessage: 'Not now',
+	},
 });
 
 // Compose into nested structure for easy access

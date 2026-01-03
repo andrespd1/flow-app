@@ -1,11 +1,20 @@
-import { Button, Container, Icon, Stack, Text } from '@src/components';
+import {
+	Button,
+	Container,
+	Icon,
+	Stack,
+	Text,
+	BottomSheet,
+	NotificationPermissionBanner,
+} from '@src/components';
 import FeedItem from '@src/components/FeedItem';
 import UpcomingEventsCarousel from '@src/screens/Feed/components/UpcomingEventsCarousel';
 import SkeletonFeedItem from '@src/skeletons/SkeletonFeedItem';
 import { useTheme } from '@src/theme';
 import { useNotificationState } from '@src/contexts/NotificationStateContext';
+import { useNotificationContext } from '@src/contexts/NotificationContext';
 import { useState, useCallback, useRef, useEffect } from 'react';
-import { FlatList } from 'react-native';
+import { FlatList, Linking } from 'react-native';
 import { type PastFeedEvent } from '@flow/shared/entities';
 import { eventsService } from '@src/services/eventsService';
 import { useIntl } from 'react-intl';
@@ -40,6 +49,7 @@ const transformPastEventToFeedItem = (event: PastFeedEvent) => ({
 const FeedScreen = () => {
 	const { theme } = useTheme();
 	const { refreshUnreadCount } = useNotificationState();
+	const { pushPermissionStatus, requestPushPermission } = useNotificationContext();
 	const intl = useIntl();
 	const navigation = useNavigation<FeedScreenNavigationProp>();
 	const route = useRoute<RouteProp<FeedStackParamList, 'FeedRoot'>>();
@@ -50,6 +60,8 @@ const FeedScreen = () => {
 	const [refreshing, setRefreshing] = useState(false);
 	const [nextCursor, setNextCursor] = useState<string | undefined>();
 	const [error, setError] = useState<string | null>(null);
+	const [showPermissionModal, setShowPermissionModal] = useState(false);
+	const [bannerDismissed, setBannerDismissed] = useState(false);
 	const activeEventsRefreshRef = useRef<(() => Promise<void>) | null>(null);
 	const upcomingEventsRefreshRef = useRef<(() => Promise<void>) | null>(null);
 
@@ -86,6 +98,13 @@ const FeedScreen = () => {
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [route.params?.refresh]);
+
+	// Check if we should show notification permission prompt
+	useEffect(() => {
+		if (pushPermissionStatus && !pushPermissionStatus.granted && pushPermissionStatus.canAskAgain) {
+			setShowPermissionModal(true);
+		}
+	}, [pushPermissionStatus]);
 
 	const loadMoreEvents = useCallback(async () => {
 		if (loadingMore || !nextCursor) return;
@@ -161,6 +180,33 @@ const FeedScreen = () => {
 		[navigation],
 	);
 
+	const handleEnableNotifications = useCallback(async () => {
+		const result = await requestPushPermission();
+		if (result.granted) {
+			console.log('Push token:', result.token);
+		}
+		setShowPermissionModal(false);
+	}, [requestPushPermission]);
+
+	const handleMaybeLater = useCallback(() => {
+		setShowPermissionModal(false);
+	}, []);
+
+	const handleOpenSettings = useCallback(() => {
+		Linking.openSettings();
+	}, []);
+
+	const handleDismissBanner = useCallback(() => {
+		setBannerDismissed(true);
+	}, []);
+
+	// Determine if we should show the banner (permission denied but can't ask again)
+	const shouldShowBanner =
+		!bannerDismissed &&
+		pushPermissionStatus &&
+		!pushPermissionStatus.granted &&
+		!pushPermissionStatus.canAskAgain;
+
 	const renderErrorState = () => (
 		<Stack align="center" justify="center" gap="xl" flex spacing={{ padding: 'xl' }}>
 			<Icon name="alert-circle-outline" library="ionicons" size="4xl" color={theme.colors.error} />
@@ -201,9 +247,37 @@ const FeedScreen = () => {
 
 	return (
 		<Container layout={{ flex: 1 }}>
+			<BottomSheet
+				visible={showPermissionModal}
+				onClose={handleMaybeLater}
+				icon={{ name: 'notifications' }}
+				title={intl.formatMessage(messages.notificationPermissionTitle)}
+				description={intl.formatMessage(messages.notificationPermissionDescription)}
+				minHeight={0.45}
+			>
+				<Stack justify="center" align="center" spacing={{ marginTop: '2xl' }}>
+					<Button onPress={handleEnableNotifications}>
+						{intl.formatMessage(messages.enableNotifications)}
+					</Button>
+					<Button variant="secondary" onPress={handleMaybeLater}>
+						{intl.formatMessage(messages.maybeLater)}
+					</Button>
+				</Stack>
+			</BottomSheet>
+
 			<FlatList
 				ListHeaderComponent={
 					<Stack gap={0}>
+						{shouldShowBanner && (
+							<NotificationPermissionBanner
+								title={intl.formatMessage(messages.notificationBannerTitle)}
+								description={intl.formatMessage(messages.notificationBannerDescription)}
+								actionText={intl.formatMessage(messages.notificationBannerAction)}
+								onPress={handleOpenSettings}
+								onDismiss={handleDismissBanner}
+								style={{ marginTop: 12 }}
+							/>
+						)}
 						<ActiveEventsCarousel
 							onRefresh={handleActiveEventsRefresh}
 							onDataChange={handleActiveEventsDataChange}
@@ -214,7 +288,10 @@ const FeedScreen = () => {
 				ListEmptyComponent={getListEmptyComponent()}
 				data={events}
 				renderItem={(item) => (
-					<FeedItem data={item} onPress={(imageIndex, pov) => handleFeedItemPress(item.item.id, imageIndex, pov)} />
+					<FeedItem
+						data={item}
+						onPress={(imageIndex, pov) => handleFeedItemPress(item.item.id, imageIndex, pov)}
+					/>
 				)}
 				showsVerticalScrollIndicator={false}
 				contentContainerStyle={{ flexGrow: 1 }}

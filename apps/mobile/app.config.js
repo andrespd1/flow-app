@@ -65,6 +65,14 @@ module.exports = {
 			'expo-font',
 			'expo-localization',
 			[
+				'expo-notifications',
+				{
+					icon: './assets/notification-icon.png',
+					color: '#ffffff',
+					sounds: [],
+				},
+			],
+			[
 				'@sentry/react-native/expo',
 				{
 					url: 'https://sentry.io/',

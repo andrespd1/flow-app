@@ -1,10 +1,12 @@
 import { StyleSheet } from 'react-native';
-import { Icon, Stack, Text } from '@src/components';
+import { BottomSheet, Button, Icon, Stack, Text } from '@src/components';
 import { useTheme } from '@src/theme';
-import { FormattedMessage } from 'react-intl';
+import { FormattedMessage, useIntl } from 'react-intl';
 import messages from '../createEventScreenMessages';
 import EventPreviewCard from './EventPreviewCard';
 import { LocationPlace } from '@flow/shared';
+import { useCallback, useEffect, useState } from 'react';
+import { useNotificationContext } from '@src/contexts/NotificationContext';
 
 interface EventCreatedSuccessViewProps {
 	title: string;
@@ -24,34 +26,76 @@ const EventCreatedSuccessView = ({
 	locationDetails,
 }: EventCreatedSuccessViewProps) => {
 	const { theme } = useTheme();
+	const intl = useIntl();
+	const { pushPermissionStatus, requestPushPermission } = useNotificationContext();
+
+	const [showPermissionsModal, setShowPermissionsModal] = useState(false);
+
+	// Check if we should show the permission modal
+	useEffect(() => {
+		if (pushPermissionStatus && !pushPermissionStatus.granted && pushPermissionStatus.canAskAgain) {
+			setShowPermissionsModal(true);
+		}
+	}, [pushPermissionStatus]);
+
+	const handleEnableNotifications = useCallback(async () => {
+		const result = await requestPushPermission();
+		if (result.granted) {
+			console.log('Push token:', result.token);
+		}
+		setShowPermissionsModal(false);
+	}, [requestPushPermission]);
+
+	const handleNotNow = useCallback(() => {
+		setShowPermissionsModal(false);
+	}, []);
 
 	return (
-		<Stack justify="center" align="center" gap="xl">
-			<Icon
-				name="party-popper"
-				library="material-community"
-				size={40}
-				circle={{ color: theme.colors.success, size: 60 }}
-			/>
-			<Stack gap="md">
-				<Text size="3xl" weight="semibold" align="center">
-					<FormattedMessage {...messages.successTitle} />
-				</Text>
-				<Text style={[styles.description, { color: theme.colors.textSecondary }]} align="center">
-					<FormattedMessage {...messages.successDescription} />
-				</Text>
-			</Stack>
-			<Stack style={styles.cardContainer}>
-				<EventPreviewCard
-					title={title}
-					eventType={eventType}
-					startDateUtc={startDateUtc}
-					endDateUtc={endDateUtc}
-					locationPlace={locationPlace}
-					locationDetails={locationDetails}
+		<>
+			<BottomSheet
+				visible={showPermissionsModal}
+				onClose={handleNotNow}
+				icon={{ name: 'notifications' }}
+				title={intl.formatMessage(messages.notificationPermissionTitle)}
+				description={intl.formatMessage(messages.notificationPermissionDescription)}
+				minHeight={0.45}
+			>
+				<Stack justify="center" align="center" spacing={{ marginTop: '2xl' }}>
+					<Button onPress={handleEnableNotifications}>
+						{intl.formatMessage(messages.enableNotifications)}
+					</Button>
+					<Button variant="secondary" onPress={handleNotNow}>
+						{intl.formatMessage(messages.notNow)}
+					</Button>
+				</Stack>
+			</BottomSheet>
+			<Stack justify="center" align="center" gap="xl">
+				<Icon
+					name="party-popper"
+					library="material-community"
+					size={40}
+					circle={{ color: theme.colors.success, size: 60 }}
 				/>
+				<Stack gap="md">
+					<Text size="3xl" weight="semibold" align="center">
+						<FormattedMessage {...messages.successTitle} />
+					</Text>
+					<Text style={[styles.description, { color: theme.colors.textSecondary }]} align="center">
+						<FormattedMessage {...messages.successDescription} />
+					</Text>
+				</Stack>
+				<Stack style={styles.cardContainer}>
+					<EventPreviewCard
+						title={title}
+						eventType={eventType}
+						startDateUtc={startDateUtc}
+						endDateUtc={endDateUtc}
+						locationPlace={locationPlace}
+						locationDetails={locationDetails}
+					/>
+				</Stack>
 			</Stack>
-		</Stack>
+		</>
 	);
 };
 

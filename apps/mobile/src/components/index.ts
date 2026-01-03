@@ -10,3 +10,4 @@ export { default as LocationPill } from './LocationPill';
 export { default as UserAvatar } from './UserAvatar';
 export { default as UserAvatarGroup } from './UserAvatarGroup';
 export { default as SlideToConfirm } from './SlideToConfirm';
+export { default as NotificationPermissionBanner } from './NotificationPermissionBanner';
