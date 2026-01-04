@@ -1,9 +1,13 @@
 import { Request, Response, NextFunction } from 'express';
 import { pushNotificationService } from '@services/pushNotificationService';
 import logger from '@config/logger';
-import { OPERATION_ERRORS, AUTH_ERRORS, VALIDATION_ERRORS } from '@constants/messages';
+import { OPERATION_ERRORS, AUTH_ERRORS, VALIDATION_ERRORS, NOTIFICATION_ERRORS } from '@constants/messages';
 import type { AuthenticatedRequest } from '@middleware/authMiddleware';
-import type { GetNotificationsRequestQuery, MarkNotificationsAsReadRequestBody } from '@flow/shared/requests';
+import type {
+	GetNotificationsRequestQuery,
+	MarkNotificationsAsReadRequestBody,
+	RegisterPushTokenRequestBody,
+} from '@flow/shared/requests';
 
 interface SendTestNotificationRequest {
 	userId: string;
@@ -13,10 +17,7 @@ interface SendTestNotificationRequest {
 }
 
 export class PushNotificationController {
-	static async sendTestNotification(
-		req: Request,
-		res: Response,
-	): Promise<void> {
+	static async sendTestNotification(req: Request, res: Response): Promise<void> {
 		try {
 			const { userId, title, body, data } = req.body as SendTestNotificationRequest;
 
@@ -34,12 +35,7 @@ export class PushNotificationController {
 				body,
 			});
 
-			const result = await pushNotificationService.sendNotification(
-				userId,
-				title,
-				body,
-				data,
-			);
+			const result = await pushNotificationService.sendNotification(userId, title, body, data);
 
 			if (result.success) {
 				res.status(200).json({
@@ -56,7 +52,7 @@ export class PushNotificationController {
 			logger.error('Error in sendTestNotification', {
 				error: error.message,
 			});
-			
+
 			res.status(500).json({
 				success: false,
 				error: OPERATION_ERRORS.INTERNAL_SERVER_ERROR,
@@ -64,11 +60,7 @@ export class PushNotificationController {
 		}
 	}
 
-	static async getNotifications(
-		req: AuthenticatedRequest,
-		res: Response,
-		next: NextFunction,
-	): Promise<void> {
+	static async getNotifications(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
 		try {
 			if (!req.user) {
 				res.status(401).json({
@@ -96,11 +88,7 @@ export class PushNotificationController {
 				limit: parsedLimit,
 			});
 
-			const result = await pushNotificationService.getNotifications(
-				req.user.userId,
-				cursor,
-				parsedLimit,
-			);
+			const result = await pushNotificationService.getNotifications(req.user.userId, cursor, parsedLimit);
 
 			if (result.success) {
 				res.status(200).json(result);
@@ -112,7 +100,7 @@ export class PushNotificationController {
 				error: error.message,
 				userId: req.user?.userId,
 			});
-			
+
 			res.status(500).json({
 				success: false,
 				error: OPERATION_ERRORS.INTERNAL_SERVER_ERROR,
@@ -162,7 +150,7 @@ export class PushNotificationController {
 			}
 
 			// Validate that all IDs are strings
-			const invalidIds = notificationIds.filter(id => typeof id !== 'string' || !id.trim());
+			const invalidIds = notificationIds.filter((id) => typeof id !== 'string' || !id.trim());
 			if (invalidIds.length > 0) {
 				res.status(400).json({
 					success: false,
@@ -176,10 +164,7 @@ export class PushNotificationController {
 				notificationCount: notificationIds.length,
 			});
 
-			const result = await pushNotificationService.markNotificationsAsRead(
-				req.user.userId,
-				notificationIds,
-			);
+			const result = await pushNotificationService.markNotificationsAsRead(req.user.userId, notificationIds);
 
 			if (result.success) {
 				res.status(200).json(result);
@@ -191,7 +176,7 @@ export class PushNotificationController {
 				error: error.message,
 				userId: req.user?.userId,
 			});
-			
+
 			res.status(500).json({
 				success: false,
 				error: OPERATION_ERRORS.INTERNAL_SERVER_ERROR,
@@ -199,11 +184,7 @@ export class PushNotificationController {
 		}
 	}
 
-	static async getUnreadCount(
-		req: AuthenticatedRequest,
-		res: Response,
-		next: NextFunction,
-	): Promise<void> {
+	static async getUnreadCount(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
 		try {
 			if (!req.user) {
 				res.status(401).json({
@@ -226,6 +207,128 @@ export class PushNotificationController {
 			}
 		} catch (error: any) {
 			logger.error('Error in getUnreadCount controller', {
+				error: error.message,
+				userId: req.user?.userId,
+			});
+
+			res.status(500).json({
+				success: false,
+				error: OPERATION_ERRORS.INTERNAL_SERVER_ERROR,
+			});
+		}
+	}
+
+	static async registerPushToken(
+		req: AuthenticatedRequest,
+		res: Response,
+		next: NextFunction,
+	): Promise<void> {
+		try {
+			if (!req.user) {
+				res.status(401).json({
+					success: false,
+					error: AUTH_ERRORS.USER_NOT_AUTHENTICATED,
+				});
+				return;
+			}
+
+			const { token, platform, deviceId } = req.body as RegisterPushTokenRequestBody;
+
+			// Validate required fields
+			if (!token) {
+				res.status(400).json({
+					success: false,
+					error: NOTIFICATION_ERRORS.PUSH_TOKEN_REQUIRED,
+				});
+				return;
+			}
+
+			if (!platform) {
+				res.status(400).json({
+					success: false,
+					error: NOTIFICATION_ERRORS.PLATFORM_REQUIRED,
+				});
+				return;
+			}
+
+			// Validate platform value
+			if (platform !== 'IOS' && platform !== 'ANDROID') {
+				res.status(400).json({
+					success: false,
+					error: NOTIFICATION_ERRORS.INVALID_PLATFORM,
+				});
+				return;
+			}
+
+			logger.debug('Register push token request received', {
+				userId: req.user.userId,
+				platform,
+				deviceId: deviceId || 'not provided',
+			});
+
+			const result = await pushNotificationService.registerPushToken(
+				req.user.userId,
+				token,
+				platform,
+				deviceId,
+			);
+
+			if (result.success) {
+				res.status(200).json(result);
+			} else {
+				res.status(400).json(result);
+			}
+		} catch (error: any) {
+			logger.error('Error in registerPushToken controller', {
+				error: error.message,
+				userId: req.user?.userId,
+			});
+
+			res.status(500).json({
+				success: false,
+				error: OPERATION_ERRORS.INTERNAL_SERVER_ERROR,
+			});
+		}
+	}
+
+	static async hasActivePushTokenForDevice(
+		req: AuthenticatedRequest,
+		res: Response,
+		next: NextFunction,
+	): Promise<void> {
+		try {
+			if (!req.user) {
+				res.status(401).json({
+					success: false,
+					error: AUTH_ERRORS.USER_NOT_AUTHENTICATED,
+				});
+				return;
+			}
+
+			const deviceId = req.query.deviceId as string | undefined;
+
+			if (!deviceId) {
+				res.status(400).json({
+					success: false,
+					error: 'deviceId is required',
+				});
+				return;
+			}
+
+			logger.debug('Check active push token for device request received', {
+				userId: req.user.userId,
+				deviceId,
+			});
+
+			const result = await pushNotificationService.hasActivePushTokenForDevice(req.user.userId, deviceId);
+
+			if (result.success) {
+				res.status(200).json(result);
+			} else {
+				res.status(400).json(result);
+			}
+		} catch (error: any) {
+			logger.error('Error in hasActivePushTokenForDevice controller', {
 				error: error.message,
 				userId: req.user?.userId,
 			});

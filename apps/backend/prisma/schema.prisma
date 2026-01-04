@@ -195,13 +195,15 @@ model Notification {
 }
 
 model PushToken {
-  id           String        @id @default(cuid())
-  userId       String        @map("user_id")
-  token        String
-  platform     TokenPlatform
-  active       Boolean       @default(true)
-  createdAtUtc DateTime      @default(now()) @map("created_at_utc")
-  updatedAtUtc DateTime      @updatedAt @map("updated_at_utc")
+  id            String        @id @default(cuid())
+  userId        String        @map("user_id")
+  token         String
+  platform      TokenPlatform
+  active        Boolean       @default(true)
+  deviceId      String?       @map("device_id") // Unique identifier per device/app installation
+  lastUsedAtUtc DateTime      @default(now()) @map("last_used_at_utc")
+  createdAtUtc  DateTime      @default(now()) @map("created_at_utc")
+  updatedAtUtc  DateTime      @updatedAt @map("updated_at_utc")
 
   // Relations
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)

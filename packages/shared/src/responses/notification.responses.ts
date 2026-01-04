@@ -12,3 +12,7 @@ export interface MarkNotificationsAsReadResponse extends SimpleResponse {
 export interface GetUnreadCountResponse extends BaseResponse {
 	unreadCount?: number;
 }
+
+export interface HasActivePushTokenResponse extends BaseResponse {
+	hasActiveToken?: boolean;
+}

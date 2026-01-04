@@ -5,10 +5,7 @@ import { PushNotificationController } from '@controllers/pushNotificationControl
 
 const router = Router();
 
-router.post('/send-notification-dev', 
-	developmentOnly, 
-	PushNotificationController.sendTestNotification
-);
+router.post('/send-notification-dev', developmentOnly, PushNotificationController.sendTestNotification);
 
 /**
  * @swagger
@@ -102,10 +99,7 @@ router.post('/send-notification-dev',
  *       500:
  *         description: Internal server error
  */
-router.get('/', 
-	authenticateToken, 
-	PushNotificationController.getNotifications
-);
+router.get('/', authenticateToken, PushNotificationController.getNotifications);
 
 /**
  * @swagger
@@ -167,10 +161,7 @@ router.get('/',
  *       500:
  *         description: Internal server error
  */
-router.put('/read',
-	authenticateToken,
-	PushNotificationController.markNotificationsAsRead
-);
+router.put('/read', authenticateToken, PushNotificationController.markNotificationsAsRead);
 
 /**
  * @swagger
@@ -202,9 +193,96 @@ router.put('/read',
  *       500:
  *         description: Internal server error
  */
-router.get('/unread-count',
-	authenticateToken,
-	PushNotificationController.getUnreadCount
-);
+router.get('/unread-count', authenticateToken, PushNotificationController.getUnreadCount);
+
+/**
+ * @swagger
+ * /api/notifications/push-token:
+ *   post:
+ *     summary: Register a push notification token for the authenticated user
+ *     tags: [Notifications]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - token
+ *               - platform
+ *             properties:
+ *               token:
+ *                 type: string
+ *                 description: Expo push token
+ *                 example: "ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]"
+ *               platform:
+ *                 type: string
+ *                 enum: [IOS, ANDROID]
+ *                 description: Device platform
+ *                 example: "IOS"
+ *     responses:
+ *       200:
+ *         description: Push token registered successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: "Push token registered successfully"
+ *       400:
+ *         description: Invalid request or token format
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Internal server error
+ */
+router.post('/push-token', authenticateToken, PushNotificationController.registerPushToken);
+
+/**
+ * @swagger
+ * /api/notifications/push-token/status:
+ *   get:
+ *     summary: Check if user has an active push token for specific device
+ *     tags: [Notifications]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: deviceId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Device identifier
+ *         example: "abc123def456"
+ *     responses:
+ *       200:
+ *         description: Token status for device retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 hasActiveToken:
+ *                   type: boolean
+ *                   description: Whether this device has an active push token
+ *                   example: true
+ *       400:
+ *         description: Missing deviceId parameter
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Internal server error
+ */
+router.get('/push-token/status', authenticateToken, PushNotificationController.hasActivePushTokenForDevice);
 
 export default router;

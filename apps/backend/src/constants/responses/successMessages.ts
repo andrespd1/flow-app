@@ -9,4 +9,5 @@ export const SUCCESS_MESSAGES = {
 	TERMS_ACCEPTED: 'Terms and conditions accepted successfully',
 	EVENT_COMPLETED: 'Event completed successfully',
 	WAITLIST_JOINED: 'Successfully joined the waitlist',
+	PUSH_TOKEN_REGISTERED: 'Push token registered successfully',
 } as const;

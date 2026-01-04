@@ -3,9 +3,16 @@ import { DateTime } from 'luxon';
 import { prisma } from '@config/db-client';
 import logger from '@config/logger';
 import { getUtcNow } from '@utilities';
-import { NOTIFICATION_ERRORS, USER_ERRORS, VALIDATION_ERRORS } from '@constants/messages';
-import type { GetNotificationsResponse, MarkNotificationsAsReadResponse, GetUnreadCountResponse } from '@flow/shared/responses';
+import { NOTIFICATION_ERRORS, USER_ERRORS, VALIDATION_ERRORS, SUCCESS_MESSAGES } from '@constants/messages';
+import type {
+	GetNotificationsResponse,
+	MarkNotificationsAsReadResponse,
+	GetUnreadCountResponse,
+	HasActivePushTokenResponse,
+	SimpleResponse,
+} from '@flow/shared/responses';
 import { NotificationType } from '@flow/shared/enums';
+import type { TokenPlatform } from '@prisma/client';
 
 export class PushNotificationService {
 	private readonly expo: Expo;
@@ -221,14 +228,16 @@ export class PushNotificationService {
 			const actualNotifications = hasNext ? notifications.slice(0, limit) : notifications;
 
 			// Generate next cursor from the last notification
-			const nextCursor = actualNotifications.length > 0 && hasMore 
-				? actualNotifications[actualNotifications.length - 1].createdAtUtc.toISOString()
-				: undefined;
+			const nextCursor =
+				actualNotifications.length > 0 && hasMore
+					? actualNotifications[actualNotifications.length - 1].createdAtUtc.toISOString()
+					: undefined;
 
-			// Generate previous cursor from the first notification  
-			const prevCursor = cursor && actualNotifications.length > 0
-				? actualNotifications[0].createdAtUtc.toISOString()
-				: undefined;
+			// Generate previous cursor from the first notification
+			const prevCursor =
+				cursor && actualNotifications.length > 0
+					? actualNotifications[0].createdAtUtc.toISOString()
+					: undefined;
 
 			// Transform notifications to match the shared entity interface
 			const transformedNotifications = actualNotifications.map((notification) => ({
@@ -380,7 +389,7 @@ export class PushNotificationService {
 					userId,
 					readAtUtc: null,
 					sentAtUtc: {
-					  not: null
+						not: null,
 					},
 				},
 			});
@@ -398,6 +407,143 @@ export class PushNotificationService {
 			logger.error('Error in getUnreadCount service', {
 				error: error.message,
 				userId,
+			});
+
+			return {
+				success: false,
+				error: NOTIFICATION_ERRORS.FAILED_TO_FETCH,
+			};
+		}
+	}
+
+	async registerPushToken(
+		userId: string,
+		token: string,
+		platform: TokenPlatform,
+		deviceId?: string,
+	): Promise<SimpleResponse> {
+		try {
+			// Validate token format
+			if (!Expo.isExpoPushToken(token)) {
+				return {
+					success: false,
+					error: NOTIFICATION_ERRORS.INVALID_PUSH_TOKEN,
+				};
+			}
+
+			// Check if user exists and is not deleted
+			const user = await prisma.user.findUnique({
+				where: { id: userId, deletedAtUtc: null },
+				select: { id: true },
+			});
+
+			if (!user) {
+				return {
+					success: false,
+					error: USER_ERRORS.NOT_FOUND,
+				};
+			}
+
+			// If deviceId provided, deactivate old tokens from same device
+			if (deviceId) {
+				await prisma.pushToken.updateMany({
+					where: {
+						userId,
+						deviceId,
+						token: { not: token },
+					},
+					data: {
+						active: false,
+					},
+				});
+			}
+
+			await prisma.pushToken.upsert({
+				where: {
+					userId_token: {
+						userId,
+						token,
+					},
+				},
+				update: {
+					active: true,
+					platform,
+					deviceId,
+					lastUsedAtUtc: getUtcNow(),
+				},
+				create: {
+					userId,
+					token,
+					platform,
+					active: true,
+					deviceId,
+					lastUsedAtUtc: getUtcNow(),
+				},
+			});
+
+			logger.info('Push token registered successfully', {
+				userId,
+				platform,
+				deviceId: deviceId || 'unknown',
+			});
+
+			return {
+				success: true,
+				message: SUCCESS_MESSAGES.PUSH_TOKEN_REGISTERED,
+			};
+		} catch (error: any) {
+			logger.error('Error registering push token', {
+				error: error.message,
+				userId,
+				platform,
+			});
+
+			return {
+				success: false,
+				error: NOTIFICATION_ERRORS.FAILED_TO_REGISTER_TOKEN,
+			};
+		}
+	}
+
+	async hasActivePushTokenForDevice(userId: string, deviceId: string): Promise<HasActivePushTokenResponse> {
+		try {
+			// Check if user exists and is not deleted
+			const user = await prisma.user.findUnique({
+				where: { id: userId, deletedAtUtc: null },
+				select: { id: true },
+			});
+
+			if (!user) {
+				return {
+					success: false,
+					error: USER_ERRORS.NOT_FOUND,
+				};
+			}
+
+			// Check for active push tokens for this specific device
+			const activeTokenCount = await prisma.pushToken.count({
+				where: {
+					userId,
+					deviceId,
+					active: true,
+				},
+			});
+
+			logger.debug('Checked active push token for device', {
+				userId,
+				deviceId,
+				hasActiveToken: activeTokenCount > 0,
+			});
+
+			return {
+				success: true,
+				hasActiveToken: activeTokenCount > 0,
+			};
+		} catch (error: any) {
+			logger.error('Error checking active push token for device', {
+				error: error.message,
+				userId,
+				deviceId,
 			});
 
 			return {
