@@ -1,6 +1,6 @@
 import { BottomSheet, Container } from '@src/components';
 import SegmentedControl, { SegmentedControlItem } from '@src/components/SegmentedControl';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, ScrollView, RefreshControl } from 'react-native';
 import GalleryTab from './tabs/GalleryTab';
 import { RouteProp, useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
@@ -33,6 +33,7 @@ const EventDetailsScreen = () => {
 	const [refreshToken, setRefreshToken] = useState<number>(0);
 	const [isOpenOptionsModal, setIsOpenOptionsModal] = useState(false);
 	const [modalState, dispatchModalAction] = useModalReducer();
+	const hasHandledInitialModal = useRef(false);
 
 	const route = useRoute<ScreenRouteProp>();
 	const navigation = useNavigation<ScreenNavigationProp>();
@@ -117,9 +118,10 @@ const EventDetailsScreen = () => {
 	}, [fetchEventDetails]);
 
 	useEffect(() => {
-		if (shouldOpenInviteModal && !isLoading && eventDetails) {
+		if (shouldOpenInviteModal && !isLoading && eventDetails && !hasHandledInitialModal.current) {
 			setSelectedTab('guests');
 			setOpenInviteModal(true);
+			hasHandledInitialModal.current = true;
 		}
 	}, [shouldOpenInviteModal, isLoading, eventDetails]);
 
