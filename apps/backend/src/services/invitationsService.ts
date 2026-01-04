@@ -205,11 +205,11 @@ export class InvitationsService {
 						where: {
 							eventId,
 							invitedUserId: userId,
-							status: { not: InvitationStatus.HOST }
+							status: { not: InvitationStatus.HOST },
 						},
 					});
 
-					if (existingInvitation) {
+					if (existingInvitation && !existingInvitation?.revokedAtUtc) {
 						results.registeredUsers.failed++;
 						results.registeredUsers.details.push({
 							userId,
@@ -220,12 +220,20 @@ export class InvitationsService {
 					}
 
 					// Create invitation
-					await prisma.invitation.create({
-						data: {
+					await prisma.invitation.upsert({
+						where: {
+							eventId_invitedUserId: { eventId, invitedUserId: userId },
+						},
+						create: {
 							eventId,
 							invitedUserId: userId,
 							inviterUserId: inviter.userId,
 							lastAttemptSentAtUtc: getUtcNow(),
+						},
+						update: {
+							revokedAtUtc: null,
+							lastAttemptSentAtUtc: getUtcNow(),
+							inviterUserId: inviter.userId,
 						},
 					});
 
@@ -245,6 +253,7 @@ export class InvitationsService {
 								eventId,
 								inviter: inviter.userId,
 							},
+							scheduledForUtc: getUtcNow(),
 						},
 					});
 
@@ -346,7 +355,7 @@ export class InvitationsService {
 						where: {
 							eventId,
 							invitedUserId: user.id,
-							status: { not: InvitationStatus.HOST }
+							status: { not: InvitationStatus.HOST },
 						},
 					});
 
@@ -396,6 +405,7 @@ export class InvitationsService {
 									eventId,
 									inviterUserId: inviter.userId,
 								},
+								scheduledForUtc: getUtcNow(),
 							},
 						});
 
@@ -521,7 +531,7 @@ export class InvitationsService {
 			});
 			const whereClause: any = {
 				invitedUserId: userId,
-				status: { not: InvitationStatus.HOST }
+				status: { not: InvitationStatus.HOST },
 			};
 			if (status) {
 				whereClause.status = status;
