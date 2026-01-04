@@ -12,6 +12,9 @@ import * as Crypto from 'expo-crypto';
 import * as Notifications from 'expo-notifications';
 import { AppState, Platform } from 'react-native';
 import { IconLibrary } from '@src/components/base/Icon';
+import { notificationsService } from '@src/services/notificationsService';
+import { getDeviceId } from '@src/utils/deviceInfo';
+import { useAuth } from './AuthContext';
 
 // Configure how notifications should be handled when app is in foreground
 Notifications.setNotificationHandler({
@@ -66,7 +69,6 @@ interface NotificationContextValue {
 	// Push notification methods
 	pushPermissionStatus: PushNotificationPermissionStatus | null;
 	requestPushPermission: () => Promise<{ granted: boolean; token?: string }>;
-	getPushToken: () => Promise<string | null>;
 }
 
 interface NotificationProviderProps {
@@ -84,11 +86,13 @@ export const NotificationProvider = ({
 	defaultDuration = 4000,
 	defaultPosition = 'top',
 }: NotificationProviderProps) => {
+	const { isAuthenticated } = useAuth();
 	const [notifications, setNotifications] = useState<NotificationItem[]>([]);
 	const [pushPermissionStatus, setPushPermissionStatus] = useState<PushNotificationPermissionStatus | null>(
 		null,
 	);
 	const previousGrantedStatus = useRef<boolean | null>(null);
+	const lastRegisteredToken = useRef<string | null>(null);
 
 	// Setup Android notification channel (required for Android 8.0+)
 	useEffect(() => {
@@ -106,33 +110,23 @@ export const NotificationProvider = ({
 		}
 	}, []);
 
-	// Listen for notifications received while app is in foreground
-	useEffect(() => {
-		const subscription = Notifications.addNotificationReceivedListener((notification) => {
-			console.log('Notification received:', notification);
-			// TODO: Handle foreground notification (e.g., show in-app notification, update badge, etc.)
-		});
-
-		return () => subscription.remove();
-	}, []);
-
-	// Listen for user tapping on notifications
-	useEffect(() => {
-		const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
-			console.log('Notification tapped:', response);
-			// TODO: Handle notification tap (e.g., navigate to event details, open specific screen, etc.)
-			// const eventId = response.notification.request.content.data.eventId;
-			// if (eventId) { navigation.navigate('EventDetails', { eventId }); }
-		});
-
-		return () => subscription.remove();
-	}, []);
-
 	const registerPushToken = useCallback(async (token: string): Promise<void> => {
 		try {
-			// TODO: Send token to backend API
-			// await apiService.post('/api/users/push-token', { token });
-			console.log('Registering push token:', token);
+			// Skip registration if this token was already registered
+			if (lastRegisteredToken.current === token) {
+				return;
+			}
+
+			const platform = Platform.OS === 'ios' ? 'IOS' : 'ANDROID';
+			const deviceId = await getDeviceId();
+
+			const result = await notificationsService.registerPushToken(token, platform, deviceId || undefined);
+
+			if (result.success) {
+				lastRegisteredToken.current = token;
+			} else {
+				console.error('Failed to register push token:', result.error);
+			}
 		} catch (error) {
 			console.error('Error registering push token:', error);
 		}
@@ -170,24 +164,56 @@ export const NotificationProvider = ({
 		previousGrantedStatus.current = granted;
 	}, [getPushToken, registerPushToken]);
 
-	// Check permission status on mount
 	useEffect(() => {
-		checkAndUpdatePermissionStatus();
-	}, [checkAndUpdatePermissionStatus]);
+		if (!isAuthenticated) {
+			return;
+		}
 
-	// Listen for app state changes to refresh permission status
-	useEffect(() => {
-		const subscription = AppState.addEventListener('change', (nextAppState) => {
-			// When app comes to foreground, refresh permission status
+		// Check permission status on mount
+		checkAndUpdatePermissionStatus();
+
+		// Listen for notifications received while app is in foreground
+		const notificationReceivedSubscription = Notifications.addNotificationReceivedListener((notification) => {
+			console.log('Notification received:', notification);
+			// TODO: Handle foreground notification (e.g., show in-app notification, update badge, etc.)
+		});
+
+		// Listen for user tapping on notifications
+		const notificationResponseSubscription = Notifications.addNotificationResponseReceivedListener(
+			(response) => {
+				console.log('Notification tapped:', response);
+				// TODO: Handle notification tap (e.g., navigate to event details, open specific screen, etc.)
+			},
+		);
+
+		// Listen for app state changes to refresh permission status
+		const appStateSubscription = AppState.addEventListener('change', (nextAppState) => {
 			if (nextAppState === 'active') {
 				checkAndUpdatePermissionStatus();
 			}
 		});
 
 		return () => {
-			subscription.remove();
+			notificationReceivedSubscription.remove();
+			notificationResponseSubscription.remove();
+			appStateSubscription.remove();
 		};
-	}, [checkAndUpdatePermissionStatus]);
+	}, [isAuthenticated, checkAndUpdatePermissionStatus]);
+
+	useEffect(() => {
+		if (!isAuthenticated || !pushPermissionStatus?.granted) {
+			return;
+		}
+
+		const registerTokenOnAuth = async () => {
+			const token = await getPushToken();
+			if (token) {
+				await registerPushToken(token);
+			}
+		};
+
+		registerTokenOnAuth();
+	}, [isAuthenticated, pushPermissionStatus?.granted, getPushToken, registerPushToken]);
 
 	const addNotification = useCallback(
 		(message: string, notificationType: NotificationType, options?: NotificationOptions): string => {
@@ -274,7 +300,6 @@ export const NotificationProvider = ({
 			hideAll,
 			pushPermissionStatus,
 			requestPushPermission,
-			getPushToken,
 		}),
 		[notifications, hideNotification, hideAll, pushPermissionStatus, requestPushPermission, getPushToken],
 	);

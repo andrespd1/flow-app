@@ -3,8 +3,10 @@ import {
 	GetNotificationsResponse,
 	MarkNotificationsAsReadResponse,
 	GetUnreadCountResponse,
+	RegisterPushTokenResponse,
+	HasActivePushTokenResponse,
 } from '@flow/shared/responses';
-import { MarkNotificationsAsReadRequestBody } from '@flow/shared/requests';
+import { MarkNotificationsAsReadRequestBody, RegisterPushTokenRequestBody } from '@flow/shared/requests';
 
 class NotificationsService {
 	async getNotifications(cursor?: string, limit: number = 20): Promise<GetNotificationsResponse> {
@@ -29,6 +31,27 @@ class NotificationsService {
 		return apiService.get<GetUnreadCountResponse>('/notifications/unread-count', {
 			requireAuth: true,
 		});
+	}
+
+	async registerPushToken(
+		token: string,
+		platform: 'IOS' | 'ANDROID',
+		deviceId?: string,
+	): Promise<RegisterPushTokenResponse> {
+		const requestBody: RegisterPushTokenRequestBody = { token, platform, deviceId };
+		return apiService.post<RegisterPushTokenResponse>('/notifications/push-token', requestBody, {
+			requireAuth: true,
+		});
+	}
+
+	async hasActivePushTokenForDevice(deviceId: string): Promise<HasActivePushTokenResponse> {
+		const encodedDeviceId = encodeURIComponent(deviceId);
+		return apiService.get<HasActivePushTokenResponse>(
+			`/notifications/push-token/status?deviceId=${encodedDeviceId}`,
+			{
+				requireAuth: true,
+			},
+		);
 	}
 }
 
