@@ -26,7 +26,7 @@ module.exports = {
 		splash: {
 			image: './assets/splash-icon.png',
 			resizeMode: 'contain',
-			backgroundColor: '#ffffff',
+			backgroundColor: '#1E1E1E',
 		},
 		ios: {
 			supportsTablet: false,
