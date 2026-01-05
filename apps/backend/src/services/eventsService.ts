@@ -1941,6 +1941,7 @@ export class EventsService {
 							reason: 'host_deleted',
 							updateType: 'event_cancelled',
 						},
+						scheduledForUtc: getUtcNow(),
 					},
 				}),
 			);

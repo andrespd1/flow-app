@@ -108,6 +108,12 @@ class EventsService {
 			requireAuth: true,
 		});
 	}
+
+	async deleteEvent(eventId: string): Promise<{ success: boolean; error?: string }> {
+		return apiService.delete<{ success: boolean; error?: string }>(`/events/${eventId}`, {
+			requireAuth: true,
+		});
+	}
 }
 
 export const eventsService = new EventsService();

@@ -1,19 +1,23 @@
 import { EventStatus } from '@flow/shared';
-import { ActionOption, IconLibrary, Stack, Text } from '@src/components';
+import { ActionOption, IconLibrary, SlideToConfirm, Stack, Text } from '@src/components';
 import { useTheme } from '@src/theme';
-import { Dispatch, ReactElement, useEffect, useMemo, useState } from 'react';
+import { Dispatch, ReactElement, useCallback, useEffect, useMemo, useState } from 'react';
 import { useIntl } from 'react-intl';
 import { ModalAction } from './useModalReducer';
 import messages from '../eventDetailsMessage';
+import optionsMessages from './eventDetailsOptionsMessages';
 import { useNavigation } from '@react-navigation/native';
 import { FeedStackParamList } from '@src/navigation/types';
 import { StackNavigationProp } from '@react-navigation/stack';
+import { Alert } from 'react-native';
+import { eventsService } from '@src/services';
 
 interface ModalPropsConfig {
 	title: string;
 	description: string | ReactElement;
 	icon: { name: string; library?: IconLibrary };
 	showCloseButton?: boolean;
+	height?: number;
 }
 
 interface OptionConfig {
@@ -43,9 +47,42 @@ const EventDetailsOptionsView = ({
 	setIsOpenOptionsModal,
 }: EventDetailsOptionsViewProps) => {
 	const [activeView, setActiveView] = useState<ReactElement | null>(null);
+	const [isCancelling, setIsCancelling] = useState(false);
 	const intl = useIntl();
 	const { theme } = useTheme();
 	const navigation = useNavigation<ScreenNavigationProp>();
+
+	const onCancelEvent = useCallback(async () => {
+		if (!eventId || isCancelling) return;
+
+		setIsCancelling(true);
+
+		try {
+			const response = await eventsService.deleteEvent(eventId);
+
+			if (response.success) {
+				setIsOpenOptionsModal(false);
+				navigation.navigate('FeedRoot', { refresh: Date.now() }, { pop: true });
+				Alert.alert(
+					intl.formatMessage(optionsMessages.eventCancelledTitle),
+					intl.formatMessage(optionsMessages.eventCancelledMessage),
+				);
+			} else {
+				Alert.alert(
+					intl.formatMessage(optionsMessages.errorTitle),
+					response.error || intl.formatMessage(optionsMessages.cancelEventErrorMessage),
+				);
+			}
+		} catch (error: any) {
+			console.error('Error cancelling event:', error);
+			Alert.alert(
+				intl.formatMessage(optionsMessages.errorTitle),
+				intl.formatMessage(optionsMessages.unexpectedErrorMessage),
+			);
+		} finally {
+			setIsCancelling(false);
+		}
+	}, [eventId, isCancelling, navigation, setIsOpenOptionsModal, intl]);
 
 	const OPTIONS: OptionConfig[] = useMemo(
 		() => [
@@ -83,12 +120,20 @@ const EventDetailsOptionsView = ({
 					),
 					icon: { name: 'alert-circle', library: 'feather' },
 					showCloseButton: true,
+					height: 0.65,
 				},
 			},
 			{
 				icon: { name: 'cancel', library: 'material-community' },
 				label: intl.formatMessage(messages.optionsMenu.cancelEvent),
-				children: <></>, //TODO: Missing component for performing action
+				children: (
+					<SlideToConfirm
+						onConfirm={onCancelEvent}
+						text={intl.formatMessage(messages.optionsMenu.cancelEventButton)}
+						loading={isCancelling}
+						style={{ marginTop: 16 }}
+					/>
+				),
 				preventAction: true,
 				visible: eventStatus === EventStatus.UPCOMING && isHost,
 				modalProps: {
@@ -133,7 +178,7 @@ const EventDetailsOptionsView = ({
 				},
 			},
 		],
-		[eventStatus, isHost, intl, theme.colors.error],
+		[eventStatus, isHost, intl, theme.colors.error, onCancelEvent, isCancelling],
 	);
 
 	useEffect(() => {
@@ -162,6 +207,7 @@ const EventDetailsOptionsView = ({
 										title: option.modalProps.title,
 										description: option.modalProps.description,
 										showCloseButton: option.modalProps.showCloseButton,
+										height: option.modalProps?.height,
 									},
 								});
 							}
