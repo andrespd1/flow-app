@@ -6,6 +6,7 @@ import {
 	PanResponder,
 	LayoutChangeEvent,
 	useWindowDimensions,
+	ViewStyle,
 } from 'react-native';
 import { Text } from './base/Text';
 import { Icon } from './base/Icon';
@@ -17,6 +18,7 @@ interface SlideToConfirmProps {
 	text: string;
 	disabled?: boolean;
 	loading?: boolean;
+	style?: ViewStyle;
 }
 
 const HORIZONTAL_PADDING = 32;
@@ -25,7 +27,7 @@ const THUMB_SIZE = 44;
 const THUMB_MARGIN = 4;
 const BORDER_RADIUS = 26;
 
-const SlideToConfirm = ({ onConfirm, text, disabled = false, loading = false }: SlideToConfirmProps) => {
+const SlideToConfirm = ({ onConfirm, text, disabled = false, loading = false, style }: SlideToConfirmProps) => {
 	const { theme } = useTheme();
 	const { width: screenWidth } = useWindowDimensions();
 	const translateX = useRef(new Animated.Value(0)).current;
@@ -105,6 +107,7 @@ const SlideToConfirm = ({ onConfirm, text, disabled = false, loading = false }: 
 					backgroundColor: theme.colors.error,
 					opacity: disabled && !loading ? 0.5 : 1,
 				},
+				style,
 			]}
 			onLayout={handleLayout}
 		>
