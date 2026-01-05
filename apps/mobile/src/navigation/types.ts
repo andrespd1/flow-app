@@ -61,7 +61,7 @@ export type CameraStackParamList = {
 
 // Create Stack Navigator (nested inside CreateTab)
 export type CreateStackParamList = {
-	CreateRoot: undefined;
+	CreateRoot: { previousTab?: keyof MainTabParamList } | undefined;
 };
 
 // Profile Stack Navigator (nested inside ProfileTab)

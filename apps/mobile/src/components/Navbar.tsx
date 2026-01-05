@@ -126,6 +126,11 @@ const Navbar = ({ state, navigation }: BottomTabBarProps) => {
 						routes: [{ name: tabName, params: { screen: rootScreen } }],
 					}),
 				);
+			} else if (tabName === 'CreateTab') {
+				navigation.navigate(tabName, {
+					screen: rootScreen,
+					params: { previousTab: currentRoute?.name },
+				});
 			} else {
 				navigation.navigate(tabName, { screen: rootScreen });
 			}

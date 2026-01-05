@@ -2,7 +2,7 @@ import { View, Keyboard, Alert, ScrollView } from 'react-native';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { FormattedMessage, useIntl } from 'react-intl';
-import { CommonActions, useFocusEffect, useNavigation } from '@react-navigation/native';
+import { CommonActions, useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import * as Localization from 'expo-localization';
 
@@ -57,6 +57,7 @@ type ScreenNavigationProp = StackNavigationProp<CreateStackParamList, 'CreateRoo
 const CreateEventScreen = () => {
 	// Navigation hooks
 	const navigation = useNavigation<ScreenNavigationProp>();
+	const route = useRoute<RouteProp<CreateStackParamList, 'CreateRoot'>>();
 	const intl = useIntl();
 
 	// State hooks
@@ -202,6 +203,30 @@ const CreateEventScreen = () => {
 		[navigation, eventCreated?.id],
 	);
 
+	const handleGoBack = useCallback(() => {
+		resetFormState();
+
+		const previousTab = route.params?.previousTab || 'FeedTab';
+
+		if (isEventCreated && previousTab === 'FeedTab') {
+			navigation.dispatch(
+				CommonActions.navigate({
+					name: 'FeedTab',
+					params: {
+						screen: 'FeedRoot',
+						params: { refresh: Date.now() },
+					},
+				}),
+			);
+		} else {
+			navigation.dispatch(
+				CommonActions.navigate({
+					name: previousTab,
+				}),
+			);
+		}
+	}, [navigation, resetFormState, isEventCreated, route.params?.previousTab]);
+
 	// Effects
 	useEffect(() => {
 		setUnsavedChanges(form.formState.isDirty);
@@ -217,23 +242,12 @@ const CreateEventScreen = () => {
 						Keyboard.dismiss();
 						setIsOpenExitModal(true);
 					} else {
-						resetFormState();
-						navigation.canGoBack() && navigation.goBack();
+						handleGoBack();
 					}
 				},
 			},
 		} as Partial<StackScreenOptions>);
-	}, [navigation, unsavedChanges, isEventCreated, resetFormState]);
-
-	useFocusEffect(
-		useCallback(() => {
-			return () => {
-				if (isEventCreated) {
-					resetFormState();
-				}
-			};
-		}, [isEventCreated, resetFormState]),
-	);
+	}, [navigation, unsavedChanges, isEventCreated, handleGoBack]);
 
 	return (
 		<Container
@@ -256,9 +270,8 @@ const CreateEventScreen = () => {
 				<Stack direction="horizontal" spacing={{ paddingTop: '3xl' }}>
 					<Button
 						onPress={() => {
-							resetFormState();
 							setIsOpenExitModal(false);
-							navigation.goBack();
+							handleGoBack();
 						}}
 						variant="danger"
 						style={{ flexShrink: 1, flexDirection: 'row' }}
