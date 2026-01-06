@@ -3,7 +3,7 @@ import { defineMessages } from 'react-intl';
 export const photoPreviewMessages = defineMessages({
 	missionCompleteTitle: {
 		id: 'photoPreview.missionCompleteTitle',
-		defaultMessage: 'Mission complete!',
+		defaultMessage: 'Mission',
 	},
 	acceptButton: {
 		id: 'photoPreview.acceptButton',

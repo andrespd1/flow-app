@@ -394,4 +394,7 @@ export const THEME_COLORS = {
 		backgroundSelected: BASE_COLORS.primary500,
 		textSelected: BASE_COLORS.neutral50,
 	},
+	photoPreview: {
+		headerCardBg: BASE_COLORS.overlayOpacity,
+	},
 } as const;

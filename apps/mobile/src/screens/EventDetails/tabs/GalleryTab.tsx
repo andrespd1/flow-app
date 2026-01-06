@@ -94,6 +94,7 @@ const GalleryTab = () => {
 					<ActiveGalleryView
 						gallery={gallery}
 						currentUserId={currentUser?.id}
+						eventId={details.id}
 						onSubmissionSelect={(submissionId) => {
 							const index = gallery.submissions?.findIndex((s) => s.id === submissionId);
 							if (index !== undefined && index !== -1) {

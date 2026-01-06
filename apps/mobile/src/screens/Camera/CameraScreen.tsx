@@ -21,7 +21,7 @@ const CameraScreen = () => {
 	const navigation = useNavigation<CameraScreenNavigationProp>();
 	const route = useRoute<CameraScreenRouteProp>();
 	const isFocused = useIsFocused();
-	const { promptId, promptTitle } = route.params;
+	const { promptId, promptTitle, eventId } = route.params;
 
 	const cameraRef = useRef<CameraView>(null);
 	const [permission, requestPermission] = useCameraPermissions();
@@ -32,10 +32,13 @@ const CameraScreen = () => {
 				photos: _photos,
 				promptId,
 				promptTitle,
+				eventId,
 			});
 		},
-		[navigation, promptId, promptTitle],
+		[navigation, promptId, promptTitle, eventId],
 	);
+
+	console.log(eventId);
 
 	const { facing, isCameraReady, isCapturing, capturePhotos, toggleCamera, handleCameraReady } =
 		useDualCameraCapture(cameraRef, handleCaptureComplete);

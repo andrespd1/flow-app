@@ -25,10 +25,16 @@ const ActiveGalleryViewMessages = defineMessages({
 interface ActiveGalleryViewProps {
 	gallery: NonNullable<GetEventDetailsResponse['gallery']>;
 	currentUserId: string | undefined;
+	eventId: string;
 	onSubmissionSelect?: (submissionId: string) => void;
 }
 
-const ActiveGalleryView = ({ gallery, currentUserId, onSubmissionSelect }: ActiveGalleryViewProps) => {
+const ActiveGalleryView = ({
+	gallery,
+	currentUserId,
+	eventId,
+	onSubmissionSelect,
+}: ActiveGalleryViewProps) => {
 	const { theme } = useTheme();
 	const intl = useIntl();
 	const navigation = useNavigation();
@@ -155,6 +161,7 @@ const ActiveGalleryView = ({ gallery, currentUserId, onSubmissionSelect }: Activ
 													params: {
 														promptId: mission.id,
 														promptTitle: mission.title,
+														eventId,
 													},
 												},
 											}),

@@ -1,14 +1,15 @@
 import { useCallback, useMemo, useState, useEffect } from 'react';
-import { Alert, BackHandler } from 'react-native';
-import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
+import { Alert, BackHandler, ImageBackground, StyleSheet } from 'react-native';
+import { useNavigation, useRoute, RouteProp, CommonActions } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { useIntl } from 'react-intl';
+import { BlurView } from 'expo-blur';
 import { CameraStackParamList } from '@src/navigation/types';
 import { useTheme } from '@src/theme';
 import ImageCarousel, { ImageItem } from '@src/components/ImageCarousel';
 import Button from '@src/components/Button';
 import { photoPreviewMessages } from './photoPreviewMessages';
-import { Container, Icon, Stack, Text } from '@src/components';
+import { Container, Stack, Text } from '@src/components';
 import { photoPromptsService } from '@src/services';
 
 type PhotoPreviewRouteProp = RouteProp<CameraStackParamList, 'PhotoPreview'>;
@@ -21,8 +22,9 @@ const PhotoPreviewScreen = () => {
 	const intl = useIntl();
 	const navigation = useNavigation<PhotoPreviewNavigationProp>();
 	const route = useRoute<PhotoPreviewRouteProp>();
-	const { photos, promptId, promptTitle } = route.params;
+	const { photos, promptId, promptTitle, eventId } = route.params;
 	const [isUploading, setIsUploading] = useState(false);
+	const [selectedPov, setSelectedPov] = useState('front');
 
 	// Block back button during upload
 	useEffect(() => {
@@ -46,6 +48,26 @@ const PhotoPreviewScreen = () => {
 		[photos],
 	);
 
+	const navigateToEventDetails = useCallback(() => {
+		navigation.dispatch(
+			CommonActions.reset({
+				index: 0,
+				routes: [
+					{
+						name: 'Main',
+						params: {
+							screen: 'FeedTab',
+							params: {
+								screen: 'EventDetails',
+								params: { eventId, refresh: Date.now() },
+							},
+						},
+					},
+				],
+			}),
+		);
+	}, [navigation, eventId]);
+
 	const showSuccessAlert = useCallback(() => {
 		Alert.alert(
 			intl.formatMessage(photoPreviewMessages.uploadSuccessTitle),
@@ -53,11 +75,11 @@ const PhotoPreviewScreen = () => {
 			[
 				{
 					text: intl.formatMessage(photoPreviewMessages.okButton),
-					onPress: () => navigation.goBack(),
+					onPress: navigateToEventDetails,
 				},
 			],
 		);
-	}, [intl, navigation]);
+	}, [intl, navigateToEventDetails]);
 
 	const showErrorAlert = useCallback(() => {
 		Alert.alert(
@@ -95,52 +117,75 @@ const PhotoPreviewScreen = () => {
 	}, [navigation]);
 
 	return (
-		<Container safeArea>
-			<Stack align="center" justify="center">
-				<Stack
-					align="center"
-					justify="center"
-					gap="xs"
-					spacing={{ paddingHorizontal: 'lg', paddingVertical: 'xl', marginVertical: 'sm' }}
-					style={{ backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: 12, width: HEADER_CARD_WIDTH }}
-				>
-					<Stack direction="horizontal" justify="center" align="center" gap="xs">
-						<Icon name="checkmark" color="green" />
-						<Text weight="medium" align="center">
-							{intl.formatMessage(photoPreviewMessages.missionCompleteTitle)}
-						</Text>
+		<Container>
+			<ImageBackground
+				source={{ uri: selectedPov === 'front' ? photos.frontPhoto : photos.backPhoto }}
+				style={styles.backgroundImage}
+				resizeMode="cover"
+			>
+				<BlurView intensity={50} style={styles.blurView}>
+					<Stack align="center" justify="center" style={styles.content}>
+						<Stack
+							align="center"
+							justify="center"
+							gap="xs"
+							spacing={{ paddingHorizontal: 'lg', paddingVertical: 'xl', marginVertical: 'sm' }}
+							style={{
+								backgroundColor: theme.colors.photoPreview.headerCardBg,
+								borderRadius: 12,
+								width: HEADER_CARD_WIDTH,
+							}}
+						>
+							<Stack direction="horizontal" justify="center" align="center" gap="xs">
+								<Text weight="medium" align="center">
+									{intl.formatMessage(photoPreviewMessages.missionCompleteTitle)}
+								</Text>
+							</Stack>
+							<Text size="base" style={{ color: theme.colors.textSecondary }} align="center">
+								{promptTitle}
+							</Text>
+						</Stack>
+
+						<ImageCarousel images={imageItems} showPagination={false} onPovChange={setSelectedPov} />
+
+						<Stack direction="horizontal" spacing={{ paddingHorizontal: 'lg', paddingVertical: 'xl' }}>
+							<Button
+								variant="secondary"
+								onPress={handleDecline}
+								disabled={isUploading}
+								style={{ flexShrink: 1 }}
+								icon={{ name: 'reload' }}
+							>
+								{intl.formatMessage(photoPreviewMessages.declineButton)}
+							</Button>
+							<Button
+								variant="primary"
+								onPress={handleAccept}
+								loading={isUploading}
+								disabled={isUploading}
+								style={{ flexShrink: 1 }}
+								icon={{ name: 'upload', library: 'material' }}
+							>
+								{intl.formatMessage(photoPreviewMessages.acceptButton)}
+							</Button>
+						</Stack>
 					</Stack>
-					<Text size="base" style={{ color: theme.colors.textSecondary }} align="center">
-						{promptTitle}
-					</Text>
-				</Stack>
-
-				<ImageCarousel images={imageItems} showPagination={false} />
-
-				<Stack direction="horizontal" spacing={{ paddingHorizontal: 'lg', paddingVertical: 'xl' }}>
-					<Button
-						variant="secondary"
-						onPress={handleDecline}
-						disabled={isUploading}
-						style={{ flexShrink: 1 }}
-						icon={{ name: 'reload' }}
-					>
-						{intl.formatMessage(photoPreviewMessages.declineButton)}
-					</Button>
-					<Button
-						variant="primary"
-						onPress={handleAccept}
-						loading={isUploading}
-						disabled={isUploading}
-						style={{ flexShrink: 1 }}
-						icon={{ name: 'upload', library: 'material' }}
-					>
-						{intl.formatMessage(photoPreviewMessages.acceptButton)}
-					</Button>
-				</Stack>
-			</Stack>
+				</BlurView>
+			</ImageBackground>
 		</Container>
 	);
 };
+
+const styles = StyleSheet.create({
+	backgroundImage: {
+		flex: 1,
+	},
+	blurView: {
+		flex: 1,
+	},
+	content: {
+		flex: 1,
+	},
+});
 
 export default PhotoPreviewScreen;

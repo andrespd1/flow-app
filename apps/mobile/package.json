@@ -22,6 +22,7 @@
     "date-fns": "^2.30.0",
     "expo": "^54.0.12",
     "expo-application": "~7.0.8",
+    "expo-blur": "^15.0.8",
     "expo-camera": "^17.0.9",
     "expo-contacts": "~15.0.10",
     "expo-crypto": "~15.0.7",
