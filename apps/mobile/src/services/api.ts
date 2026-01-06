@@ -106,16 +106,12 @@ class ApiService {
 					});
 				}
 
-				// Handle 401/403 responses - trigger global logout
+				// Handle 401 responses - trigger global logout
 				const url = error.config?.url || '';
 				const excludedEndpoints = ['/auth/logout', '/auth/send-otp', '/auth/verify-otp'];
 				const shouldExclude = excludedEndpoints.some((endpoint) => url.includes(endpoint));
 
-				if (
-					(error.response?.status === 401 || error.response?.status === 403) &&
-					!shouldExclude &&
-					!isLoggingOut
-				) {
+				if (error.response?.status === 401 && !shouldExclude && !isLoggingOut) {
 					if (__DEV__) {
 						console.warn('🚨 Unauthorized response detected - triggering logout');
 					}
