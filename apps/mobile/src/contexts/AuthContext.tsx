@@ -5,6 +5,7 @@ import { JWT_TOKEN_KEY } from '@src/constants';
 import { UserBasicData } from '@flow/shared';
 import { setGlobalLogoutCallback, resetLogoutFlag } from '@src/services/api';
 import { authService } from '@src/services/authService';
+import { userService } from '@src/services/userService';
 
 // Flexible user type that accepts partial user data
 
@@ -54,22 +55,27 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 	const logout = useCallback(async () => {
 		try {
 			// Call logout endpoint to invalidate token on backend
-			await authService.logout();
+			const response = await authService.logout();
 
-			// Clear token from local storage
-			await SecureStore.deleteItemAsync(JWT_TOKEN_KEY);
-			setToken(null);
-			setUser(null);
-		} catch (error) {
-			console.error('Failed to logout:', error);
-			// Even if API call fails, clear local storage
-			try {
+			// Only clear token if backend logout succeeded
+			if (response.success) {
 				await SecureStore.deleteItemAsync(JWT_TOKEN_KEY);
 				setToken(null);
 				setUser(null);
-			} catch (storageError) {
-				console.error('Failed to clear auth token:', storageError);
+			} else {
+				// If logout failed due to invalid token (401), clear it anyway
+				const isUnauthorized = response.error?.includes('401') || response.error?.includes('Unauthorized');
+
+				if (isUnauthorized) {
+					console.warn('Token already invalid, clearing local storage');
+					await SecureStore.deleteItemAsync(JWT_TOKEN_KEY);
+					setToken(null);
+					setUser(null);
+				}
 			}
+		} catch (error) {
+			console.error('Failed to logout:', error);
+			throw error;
 		} finally {
 			resetLogoutFlag();
 		}
@@ -96,10 +102,15 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 				const storedToken = await SecureStore.getItemAsync(JWT_TOKEN_KEY);
 				if (storedToken) {
 					setToken(storedToken);
-					// Note: User data will be fetched by AppNavigator via /api/users/me
+
+					// Fetch user data to validate token
+					const response = await userService.getCurrentUser();
+					if (response.success && response.user) {
+						setUser(response.user);
+					}
 				}
 			} catch (error) {
-				console.error('Failed to load auth token:', error);
+				console.error('Failed to initialize auth:', error);
 			} finally {
 				setIsLoading(false);
 			}
