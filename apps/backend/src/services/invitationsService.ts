@@ -997,6 +997,7 @@ export class InvitationsService {
 							inviter: userId,
 							isReminder: true,
 						},
+						scheduledForUtc: getUtcNow(),
 					},
 				});
 
