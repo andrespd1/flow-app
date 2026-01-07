@@ -737,6 +737,24 @@ export class InvitationsService {
 				},
 			});
 
+			const user = await prisma.user.findUnique({ where: { id: userId } });
+
+			if (user) {
+				await prisma.notification.create({
+					data: {
+						userId: invitation.inviterUserId,
+						eventId: event.id,
+						type: NotificationType.INVITATIONS,
+						title: `${user.name} ${response.toLowerCase()}`,
+						body: `Your invitation to ${event.title} has been responded. Tap to view details.`,
+						data: {
+							eventId: event.id,
+						},
+						scheduledForUtc: getUtcNow(),
+					},
+				});
+			}
+
 			logger.info('Invitation response recorded', {
 				invitationId,
 				response,
