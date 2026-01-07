@@ -10,6 +10,7 @@ import GuestOptionsModal from '../components/Guests/GuestOptionsModal';
 import { InvitationStatus } from '@flow/shared/enums';
 import { invitationsService } from '@src/services';
 import { formatPhoneForAPI } from '@src/utils';
+import { useAuth } from '@src/contexts/AuthContext';
 
 const GuestsTab = () => {
 	const FILTER_OPTIONS = [
@@ -26,6 +27,7 @@ const GuestsTab = () => {
 	const [isInviting, setIsInviting] = useState<boolean>(false);
 
 	const { guests, details, refetch, openInviteModal, setOpenInviteModal } = useEventDetails();
+	const { user } = useAuth();
 
 	const handleInvite = async (selectedGuests: any[]) => {
 		if (!details?.id) {
@@ -107,15 +109,17 @@ const GuestsTab = () => {
 		<Stack spacing={{ paddingHorizontal: 'xl' }} gap={'xl'}>
 			<Stack direction="horizontal" justify="space-between" align="center">
 				<Text>{`Guests(${guests?.totalCount ?? 0})`}</Text>
-				<Button
-					icon={{ name: 'add' }}
-					iconDirection="left"
-					variant="outline"
-					size="small"
-					onPress={() => setOpenInviteModal(true)}
-				>
-					Invite People
-				</Button>
+				{details?.creator === user?.id && (
+					<Button
+						icon={{ name: 'add' }}
+						iconDirection="left"
+						variant="outline"
+						size="small"
+						onPress={() => setOpenInviteModal(true)}
+					>
+						Invite People
+					</Button>
+				)}
 			</Stack>
 			<Input
 				showLabel={false}
