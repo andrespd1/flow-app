@@ -1,7 +1,7 @@
 import { Button, Stack, Text } from '@src/components';
 import ChipGroup from '@src/components/ChipGroup';
 import Input from '@src/components/Input';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Alert } from 'react-native';
 import { useEventDetails } from '../EventDetailsContext';
 import GuestList from '../components/Guests/GuestList';
@@ -25,6 +25,7 @@ const GuestsTab = () => {
 	const [selectedGuestId, setSelectedGuestId] = useState<string | null>(null);
 	const [showGuestOptions, setShowGuestOptions] = useState<boolean>(false);
 	const [isInviting, setIsInviting] = useState<boolean>(false);
+	const [isHost, setIsHost] = useState<boolean>(false);
 
 	const { guests, details, refetch, openInviteModal, setOpenInviteModal } = useEventDetails();
 	const { user } = useAuth();
@@ -105,11 +106,16 @@ const GuestsTab = () => {
 
 		return null;
 	}, [selectedGuestId, guests?.users]);
+
+	useEffect(() => {
+		setIsHost(details?.creator === user?.id);
+	}, [user, details]);
+
 	return (
 		<Stack spacing={{ paddingHorizontal: 'xl' }} gap={'xl'}>
 			<Stack direction="horizontal" justify="space-between" align="center">
 				<Text>{`Guests(${guests?.totalCount ?? 0})`}</Text>
-				{details?.creator === user?.id && (
+				{isHost && (
 					<Button
 						icon={{ name: 'add' }}
 						iconDirection="left"
