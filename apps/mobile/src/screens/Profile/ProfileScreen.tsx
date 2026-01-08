@@ -1,6 +1,6 @@
-import { useState, useCallback, useLayoutEffect } from 'react';
+import { useState, useCallback, useLayoutEffect, useEffect } from 'react';
 import { ScrollView, StyleSheet, Alert } from 'react-native';
-import { useFocusEffect, useNavigation, useRoute, RouteProp } from '@react-navigation/native';
+import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { Container, Stack, Text, Button } from '@src/components';
 import UploadProfilePicture from '@src/components/UploadProfilePicture';
 import { useTheme } from '@src/theme';
@@ -92,11 +92,9 @@ export default function ProfileScreen() {
 		[setAuthUser],
 	);
 
-	useFocusEffect(
-		useCallback(() => {
-			fetchNextEventDate();
-		}, [fetchNextEventDate]),
-	);
+	useEffect(() => {
+		fetchNextEventDate();
+	}, [fetchNextEventDate]);
 
 	if (loading) {
 		return (
