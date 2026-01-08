@@ -14,12 +14,12 @@ export interface VerifyOTPResponse extends BaseResponse {
 }
 
 export interface CompleteProfileResponse extends BaseResponse {
-	user?: UserBasicData;
+	user?: Omit<UserBasicData, 'isProfileComplete' | 'hasAcceptedTerms'>;
 }
 
 export interface UpdatePhoneResponse extends BaseResponse {
 	token?: string;
-	user?: UserBasicData;
+	user?: Omit<UserBasicData, 'isProfileComplete' | 'hasAcceptedTerms'>;
 }
 
 export interface CheckUsernameAvailabilityResponse extends BaseResponse {

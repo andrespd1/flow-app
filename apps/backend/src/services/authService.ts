@@ -163,6 +163,8 @@ export class AuthService {
 					username: user.username,
 					name: user.name,
 					profilePhotoUrl: user.profilePhotoUrl,
+					isProfileComplete: user.isProfileComplete,
+					hasAcceptedTerms: user.hasAcceptedTerms,
 				},
 				isProfileComplete: user.isProfileComplete,
 				hasAcceptedTerms: user.hasAcceptedTerms,
