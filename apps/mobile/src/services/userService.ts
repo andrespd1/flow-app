@@ -1,6 +1,5 @@
 import { apiService } from './api';
-import type { GetCurrentUserResponse } from '@flow/shared/responses';
-import type { UpdateProfileResponse } from '@flow/shared/responses';
+import type { GetCurrentUserResponse, UpdateProfileResponse } from '@flow/shared/responses';
 
 class UserService {
 	async getCurrentUser(): Promise<GetCurrentUserResponse> {
