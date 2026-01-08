@@ -553,7 +553,7 @@ export class PhotoPromptsService {
 
 		// Add primary place type in parentheses for context (e.g., park, restaurant, museum)
 		if (locationPlace.primaryType) {
-			const readableType = locationPlace.primaryType.replaceAll(/_/g, ' ');
+			const readableType = locationPlace.primaryType.replaceAll('_', ' ');
 			parts.push(`(${readableType})`);
 		}
 
@@ -654,33 +654,33 @@ export class PhotoPromptsService {
 			// Determine if shared (multiple users assigned)
 			const isShared = userIds.length > 1;
 
-			// Save prompt for each assigned user
-			for (const userId of userIds) {
-				try {
-					const scheduledAtUtc = new Date(promptData.timestamp);
+			try {
+				const scheduledAtUtc = new Date(promptData.timestamp);
 
-					// Convert to UTC for notification scheduling
-					const scheduledForUtc = DateTime.fromJSDate(scheduledAtUtc, { zone: timezone }).toUTC().toJSDate();
+				// Convert to UTC for notification scheduling
+				const scheduledForUtc = DateTime.fromJSDate(scheduledAtUtc, { zone: timezone }).toUTC().toJSDate();
 
-					// Determine sharedWith (all other users except current)
-					const sharedWith = isShared ? userIds.filter((id) => id !== userId) : [];
+				// First user is the prompt owner, rest are in sharedWith
+				const primaryUserId = userIds[0];
+				const sharedWith = isShared ? userIds.slice(1) : [];
 
-					const savedPrompt = await tx.photoPrompt.create({
-						data: {
-							eventId,
-							userId,
-							perspective: matchingAssignment.perspective,
-							description: finalPromptText,
-							scheduledAtUtc,
-							timezone,
-							isShared,
-							sharedWith,
-							isDualCamera: true,
-						},
-					});
+				const savedPrompt = await tx.photoPrompt.create({
+					data: {
+						eventId,
+						userId: primaryUserId,
+						perspective: matchingAssignment.perspective,
+						description: finalPromptText,
+						scheduledAtUtc,
+						timezone,
+						isShared,
+						sharedWith,
+						isDualCamera: true,
+					},
+				});
 
-					createdPromptsCount++;
+				createdPromptsCount++;
 
+				for (const userId of userIds) {
 					await tx.notification.create({
 						data: {
 							userId,
@@ -697,15 +697,15 @@ export class PhotoPromptsService {
 					});
 
 					createdNotificationsCount++;
-				} catch (error: any) {
-					logger.error('Error saving prompt or creating notification', {
-						error: error.message,
-						eventId,
-						userId,
-						perspective: matchingAssignment.perspective,
-						promptText: promptData.mission.substring(0, 50),
-					});
 				}
+			} catch (error: any) {
+				logger.error('Error saving prompt or creating notification', {
+					error: error.message,
+					eventId,
+					userIds,
+					perspective: matchingAssignment.perspective,
+					promptText: promptData.mission.substring(0, 50),
+				});
 			}
 		}
 
@@ -880,11 +880,14 @@ export class PhotoPromptsService {
 				};
 			}
 
-			// Get all photo prompts for this user and event
+			// Get all photo prompts for this user and event (owned OR shared with them)
 			const photoPrompts = await prisma.photoPrompt.findMany({
 				where: {
 					eventId,
-					userId,
+					OR: [
+						{ userId },
+						{ sharedWith: { has: userId } },
+					],
 					deletedAtUtc: null,
 				},
 				orderBy: {

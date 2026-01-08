@@ -63,12 +63,16 @@ export class PhotoUploadService {
 				};
 			}
 
-			// Check if user owns the prompt
-			if (photoPrompt.userId !== userId) {
-				logger.warn("User attempted to upload photo for prompt they don't own", {
+			// Check if user owns the prompt OR is in sharedWith array
+			const isOwner = photoPrompt.userId === userId;
+			const isSharedWith = photoPrompt.sharedWith.includes(userId);
+
+			if (!isOwner && !isSharedWith) {
+				logger.warn("User attempted to upload photo for prompt they don't have access to", {
 					promptId: photoPromptId,
 					userId,
 					actualUserId: photoPrompt.userId,
+					sharedWith: photoPrompt.sharedWith,
 				});
 				return {
 					success: false,
