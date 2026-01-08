@@ -3,8 +3,8 @@ import {
 	GetNotificationsResponse,
 	MarkNotificationsAsReadResponse,
 	GetUnreadCountResponse,
-	RegisterPushTokenResponse,
 	HasActivePushTokenResponse,
+	SimpleResponse,
 } from '@flow/shared/responses';
 import { MarkNotificationsAsReadRequestBody, RegisterPushTokenRequestBody } from '@flow/shared/requests';
 
@@ -37,9 +37,9 @@ class NotificationsService {
 		token: string,
 		platform: 'IOS' | 'ANDROID',
 		deviceId?: string,
-	): Promise<RegisterPushTokenResponse> {
+	): Promise<SimpleResponse> {
 		const requestBody: RegisterPushTokenRequestBody = { token, platform, deviceId };
-		return apiService.post<RegisterPushTokenResponse>('/notifications/push-token', requestBody, {
+		return apiService.post<SimpleResponse>('/notifications/push-token', requestBody, {
 			requireAuth: true,
 		});
 	}
