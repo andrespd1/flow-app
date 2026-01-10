@@ -108,7 +108,7 @@ const GuestsTab = () => {
 	}, [selectedGuestId, guests?.users]);
 
 	useEffect(() => {
-		setIsHost(details?.creator === user?.id);
+		setIsHost(details?.creator.id === user?.id);
 	}, [user, details]);
 
 	return (
