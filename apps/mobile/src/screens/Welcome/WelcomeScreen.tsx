@@ -7,15 +7,25 @@ import type { StackNavigationProp } from '@react-navigation/stack';
 import welcomeMessages from './welcomeMessages';
 import Button from '@src/components/Button';
 import { AuthStackParamList } from '@src/navigation/types';
+import { useAuth } from '@src/contexts/AuthContext';
 
 type WelcomeScreenNavigationProp = StackNavigationProp<AuthStackParamList, 'Welcome'>;
 
 const WelcomeScreen = () => {
 	const intl = useIntl();
 	const navigation = useNavigation<WelcomeScreenNavigationProp>();
+	const { isAuthenticated, user } = useAuth();
 
 	const handleGetStarted = () => {
-		navigation.navigate('UserAuth');
+		if (isAuthenticated) {
+			if (!user?.isProfileComplete) {
+				navigation.navigate('CompleteProfile');
+			} else if (!user?.hasAcceptedTerms) {
+				navigation.navigate('TermsConditions');
+			}
+		} else {
+			navigation.navigate('UserAuth');
+		}
 	};
 
 	return (
