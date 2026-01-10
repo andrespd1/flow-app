@@ -39,10 +39,8 @@ const EventCreatedSuccessView = ({
 	}, [pushPermissionStatus]);
 
 	const handleEnableNotifications = useCallback(async () => {
-		const result = await requestPushPermission();
-		if (result.granted) {
-			console.log('Push token:', result.token);
-		}
+		await requestPushPermission();
+
 		setShowPermissionsModal(false);
 	}, [requestPushPermission]);
 
