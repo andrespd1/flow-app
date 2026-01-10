@@ -200,20 +200,6 @@ export const NotificationProvider = ({
 		};
 	}, [isAuthenticated, checkAndUpdatePermissionStatus]);
 
-	useEffect(() => {
-		if (!isAuthenticated || !pushPermissionStatus?.granted) {
-			return;
-		}
-
-		const registerTokenOnAuth = async () => {
-			const token = await getPushToken();
-			if (token) {
-				await registerPushToken(token);
-			}
-		};
-
-		registerTokenOnAuth();
-	}, [isAuthenticated, pushPermissionStatus?.granted, getPushToken, registerPushToken]);
 
 	const addNotification = useCallback(
 		(message: string, notificationType: NotificationType, options?: NotificationOptions): string => {
