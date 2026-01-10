@@ -41,7 +41,6 @@ const GuestOptionsModal = ({ visible, onClose, guest }: GuestOptionsModalProps) 
 					const response = await invitationsService.resendInvitation(guest.invitationId);
 
 					if (response.success) {
-						console.log('Invitation resent successfully');
 						await refetch();
 					} else {
 						console.error('Failed to resend invitation:', response.error);
@@ -67,7 +66,6 @@ const GuestOptionsModal = ({ visible, onClose, guest }: GuestOptionsModalProps) 
 					const response = await invitationsService.revokeInvitation(guest.invitationId);
 
 					if (response.success) {
-						console.log('Invitation revoked successfully');
 						await refetch();
 					} else {
 						console.error('Failed to revoke invitation:', response.error);

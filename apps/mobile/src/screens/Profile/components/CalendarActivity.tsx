@@ -64,16 +64,11 @@ export default function CalendarActivity({ userId }: CalendarActivityProps) {
 			const month = currentMonth.getMonth() + 1; // getMonth() returns 0-11
 			const year = currentMonth.getFullYear();
 
-			console.log('Fetching monthly summary:', { userId, month, year });
-
 			const response = await eventsService.getMonthlySummary(userId, month, year);
-
-			console.log('Monthly summary response:', response);
 
 			if (response.success && response.eventsByDate) {
 				setEventsByDate(response.eventsByDate);
 				setTotalEventsCount(response.totalEventsCount || 0);
-				console.log('Set events by date:', response.eventsByDate);
 			} else {
 				console.warn('No events or error:', response.error);
 				setEventsByDate({});

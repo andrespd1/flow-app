@@ -18,7 +18,6 @@ export function getNumericCountryCode(alphabeticCode?: string): string {
  * Format phone number for API: +{numericCountryCode}{digits}
  */
 export function formatPhoneForAPI(digits?: string, alphabeticCountryCode?: string): string | null {
-	console.log(digits, alphabeticCountryCode);
 	if (!digits) return null;
 
 	const numericCode = getNumericCountryCode(alphabeticCountryCode);

@@ -83,7 +83,6 @@ export const useDualCameraCapture = (
 				// The Safety Fallback (1.5s)
 				const safetyTimer = setTimeout(() => {
 					if (!isResolved) {
-						console.log('Camera ready event slow/missed, proceeding anyway...');
 						isResolved = true;
 						cameraSwitchResolver.current = null;
 						resolve();

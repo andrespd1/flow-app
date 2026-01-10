@@ -177,11 +177,8 @@ const CompleteProfileScreen = () => {
 				timezone,
 				profilePhotoUri || undefined,
 			);
-			console.log('Profile completion result:', result);
-
 			if (result.success) {
 				navigation.navigate('TermsConditions');
-				console.log('Profile completed successfully:', result.user);
 			} else {
 				showSnackbar('Error completing profile', { type: 'error' });
 			}
