@@ -82,7 +82,7 @@ class AuthService {
 		return apiService.post<SimpleResponse>('/auth/terms-acceptance', requestBody, { requireAuth: true });
 	}
 
-	async logout(): Promise<SimpleResponse> {
+	async logout() {
 		return apiService.post<SimpleResponse>('/auth/logout', undefined, { requireAuth: true });
 	}
 }

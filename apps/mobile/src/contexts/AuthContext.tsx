@@ -55,6 +55,10 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 	const logout = useCallback(async () => {
 		try {
 			// Call logout endpoint to invalidate token on backend
+			const token = await SecureStore.getItemAsync(JWT_TOKEN_KEY);
+			if (!token) {
+				return;
+			}
 			const response = await authService.logout();
 
 			// Only clear token if backend logout succeeded
@@ -62,16 +66,11 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 				await SecureStore.deleteItemAsync(JWT_TOKEN_KEY);
 				setToken(null);
 				setUser(null);
-			} else {
-				// If logout failed due to invalid token (401), clear it anyway
-				const isUnauthorized = response.error?.includes('401') || response.error?.includes('Unauthorized');
-
-				if (isUnauthorized) {
-					console.warn('Token already invalid, clearing local storage');
-					await SecureStore.deleteItemAsync(JWT_TOKEN_KEY);
-					setToken(null);
-					setUser(null);
-				}
+			} else if (response.httpStatus === 401) {
+				console.warn('Token already invalid, clearing local storage');
+				await SecureStore.deleteItemAsync(JWT_TOKEN_KEY);
+				setToken(null);
+				setUser(null);
 			}
 		} catch (error) {
 			console.error('Failed to logout:', error);

@@ -46,6 +46,8 @@ interface RequestOptions {
 	config?: AxiosRequestConfig;
 }
 
+export type ApiResponse<T extends BaseResponse> = T & { httpStatus?: number };
+
 class ApiService {
 	private readonly client: AxiosInstance;
 
@@ -108,7 +110,7 @@ class ApiService {
 
 				// Handle 401 responses - trigger global logout
 				const url = error.config?.url || '';
-				const excludedEndpoints = ['/auth/logout', '/auth/send-otp', '/auth/verify-otp'];
+				const excludedEndpoints = ['/auth/logout'];
 				const shouldExclude = excludedEndpoints.some((endpoint) => url.includes(endpoint));
 
 				if (error.response?.status === 401 && !shouldExclude && !isLoggingOut) {
@@ -139,17 +141,21 @@ class ApiService {
 		}
 	}
 
-	private handleResponse<T extends BaseResponse>(response: AxiosResponse<T>): T {
-		return response.data;
+	private handleResponse<T extends BaseResponse>(response: AxiosResponse<T>): ApiResponse<T> {
+		return {
+			...response.data,
+			httpStatus: response.status,
+		};
 	}
 
-	private handleError(error: AxiosError): BaseResponse {
+	private handleError(error: AxiosError): ApiResponse<BaseResponse> {
 		if (error.response) {
 			// Server responded with error status
 			const responseData = error.response.data as any;
 			return {
 				success: false,
 				error: responseData?.error || `HTTP ${error.response.status}: ${error.response.statusText}`,
+				httpStatus: error.response.status,
 			};
 		} else if (error.request) {
 			// Request was made but no response received
@@ -166,7 +172,7 @@ class ApiService {
 		}
 	}
 
-	async get<T extends BaseResponse>(endpoint: string, options?: RequestOptions): Promise<T> {
+	async get<T extends BaseResponse>(endpoint: string, options?: RequestOptions): Promise<ApiResponse<T>> {
 		try {
 			const { requireAuth = false, config } = options || {};
 			const authHeaders = await this.getAuthHeaders(requireAuth);
@@ -180,11 +186,15 @@ class ApiService {
 			});
 			return this.handleResponse<T>(response);
 		} catch (error) {
-			return this.handleError(error as AxiosError) as T;
+			return this.handleError(error as AxiosError) as ApiResponse<T>;
 		}
 	}
 
-	async post<T extends BaseResponse>(endpoint: string, data?: any, options?: RequestOptions): Promise<T> {
+	async post<T extends BaseResponse>(
+		endpoint: string,
+		data?: any,
+		options?: RequestOptions,
+	): Promise<ApiResponse<T>> {
 		try {
 			const { requireAuth = false, config } = options || {};
 			const authHeaders = await this.getAuthHeaders(requireAuth);
@@ -198,11 +208,15 @@ class ApiService {
 			});
 			return this.handleResponse<T>(response);
 		} catch (error) {
-			return this.handleError(error as AxiosError) as T;
+			return this.handleError(error as AxiosError) as ApiResponse<T>;
 		}
 	}
 
-	async put<T extends BaseResponse>(endpoint: string, data?: any, options?: RequestOptions): Promise<T> {
+	async put<T extends BaseResponse>(
+		endpoint: string,
+		data?: any,
+		options?: RequestOptions,
+	): Promise<ApiResponse<T>> {
 		try {
 			const { requireAuth = false, config } = options || {};
 			const authHeaders = await this.getAuthHeaders(requireAuth);
@@ -216,11 +230,15 @@ class ApiService {
 			});
 			return this.handleResponse<T>(response);
 		} catch (error) {
-			return this.handleError(error as AxiosError) as T;
+			return this.handleError(error as AxiosError) as ApiResponse<T>;
 		}
 	}
 
-	async patch<T extends BaseResponse>(endpoint: string, data?: any, options?: RequestOptions): Promise<T> {
+	async patch<T extends BaseResponse>(
+		endpoint: string,
+		data?: any,
+		options?: RequestOptions,
+	): Promise<ApiResponse<T>> {
 		try {
 			const { requireAuth = false, config } = options || {};
 			const authHeaders = await this.getAuthHeaders(requireAuth);
@@ -234,11 +252,11 @@ class ApiService {
 			});
 			return this.handleResponse<T>(response);
 		} catch (error) {
-			return this.handleError(error as AxiosError) as T;
+			return this.handleError(error as AxiosError) as ApiResponse<T>;
 		}
 	}
 
-	async delete<T extends BaseResponse>(endpoint: string, options?: RequestOptions): Promise<T> {
+	async delete<T extends BaseResponse>(endpoint: string, options?: RequestOptions): Promise<ApiResponse<T>> {
 		try {
 			const { requireAuth = false, config } = options || {};
 			const authHeaders = await this.getAuthHeaders(requireAuth);
@@ -252,7 +270,7 @@ class ApiService {
 			});
 			return this.handleResponse<T>(response);
 		} catch (error) {
-			return this.handleError(error as AxiosError) as T;
+			return this.handleError(error as AxiosError) as ApiResponse<T>;
 		}
 	}
 
@@ -261,7 +279,7 @@ class ApiService {
 		endpoint: string,
 		formData: FormData,
 		options?: RequestOptions,
-	): Promise<T> {
+	): Promise<ApiResponse<T>> {
 		try {
 			const { requireAuth = false, config } = options || {};
 			const authHeaders = await this.getAuthHeaders(requireAuth);
@@ -277,7 +295,7 @@ class ApiService {
 			});
 			return this.handleResponse<T>(response);
 		} catch (error) {
-			return this.handleError(error as AxiosError) as T;
+			return this.handleError(error as AxiosError) as ApiResponse<T>;
 		}
 	}
 
@@ -286,7 +304,7 @@ class ApiService {
 		endpoint: string,
 		formData: FormData,
 		options?: RequestOptions,
-	): Promise<T> {
+	): Promise<ApiResponse<T>> {
 		try {
 			const { requireAuth = false, config } = options || {};
 			const authHeaders = await this.getAuthHeaders(requireAuth);
@@ -302,7 +320,7 @@ class ApiService {
 			});
 			return this.handleResponse<T>(response);
 		} catch (error) {
-			return this.handleError(error as AxiosError) as T;
+			return this.handleError(error as AxiosError) as ApiResponse<T>;
 		}
 	}
 
@@ -313,6 +331,29 @@ class ApiService {
 		} catch (error) {
 			console.warn('Failed to clear auth token from storage:', error);
 		}
+	}
+
+	// Helper method for uploading photos
+	async uploadPhotos<T extends BaseResponse>(
+		promptId: string,
+		backImageUri: string,
+		frontImageUri: string,
+	): Promise<ApiResponse<T>> {
+		const formData = new FormData();
+
+		formData.append('backImage', {
+			uri: backImageUri,
+			type: 'image/jpeg',
+			name: 'back_camera.jpg',
+		} as any);
+
+		formData.append('frontImage', {
+			uri: frontImageUri,
+			type: 'image/jpeg',
+			name: 'front_camera.jpg',
+		} as any);
+
+		return this.postFormData<T>(`/photo-prompts/${promptId}/upload`, formData, { requireAuth: true });
 	}
 }
 
