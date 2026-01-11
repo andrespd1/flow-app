@@ -106,4 +106,38 @@ export const settingsMessages = defineMessages({
 		id: `${SCOPE}.deleteAccountSlide`,
 		defaultMessage: 'Delete account',
 	},
+
+	// Language selection
+	languageBottomSheetTitle: {
+		id: `${SCOPE}.languageBottomSheetTitle`,
+		defaultMessage: 'Language',
+	},
+	languageBottomSheetDescription: {
+		id: `${SCOPE}.languageBottomSheetDescription`,
+		defaultMessage: 'Choose your preferred language',
+	},
+	languageEnglish: {
+		id: `${SCOPE}.languageEnglish`,
+		defaultMessage: 'English',
+	},
+	languageSpanish: {
+		id: `${SCOPE}.languageSpanish`,
+		defaultMessage: 'Español',
+	},
+	languageUpdate: {
+		id: `${SCOPE}.languageUpdate`,
+		defaultMessage: 'Update',
+	},
+	languageCancel: {
+		id: `${SCOPE}.languageCancel`,
+		defaultMessage: 'Cancel',
+	},
+	languageUpdateSuccess: {
+		id: `${SCOPE}.languageUpdateSuccess`,
+		defaultMessage: 'Language updated successfully',
+	},
+	languageUpdateError: {
+		id: `${SCOPE}.languageUpdateError`,
+		defaultMessage: 'Failed to update language',
+	},
 });

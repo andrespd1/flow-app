@@ -1,7 +1,8 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import * as SecureStore from 'expo-secure-store';
 import * as Sentry from '@sentry/react-native';
-import { JWT_TOKEN_KEY } from '@src/constants';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { JWT_TOKEN_KEY, USER_LANGUAGE_KEY } from '@src/constants';
 import { UserBasicData } from '@flow/shared';
 import { setGlobalLogoutCallback, resetLogoutFlag } from '@src/services/api';
 import { authService } from '@src/services/authService';
@@ -106,6 +107,15 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 					const response = await userService.getCurrentUser();
 					if (response.success && response.user) {
 						setUser(response.user);
+
+						// Sync backend language to local storage (backend is source of truth on login)
+						if (response.user.language) {
+							try {
+								await AsyncStorage.setItem(USER_LANGUAGE_KEY, response.user.language);
+							} catch (storageError) {
+								console.error('Failed to sync language to storage:', storageError);
+							}
+						}
 					}
 				}
 			} catch (error) {

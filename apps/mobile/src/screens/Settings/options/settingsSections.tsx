@@ -3,6 +3,7 @@ import { MessageDescriptor } from 'react-intl';
 import { settingsMessages } from '../settingsMessages';
 import LogoutBottomSheet from './LogoutBottomSheet';
 import DeleteAccountBottomSheet from './DeleteAccountBottomSheet';
+import LanguageBottomSheet from './LanguageBottomSheet';
 import { THEME_COLORS } from '@src/theme/colors';
 
 type SettingActionType = 'bottomSheet' | 'navigation' | 'alert' | 'action';
@@ -58,11 +59,10 @@ export const settingsSections: SettingSection[] = [
 		items: [
 			{
 				key: 'language',
-				type: 'alert',
+				type: 'bottomSheet',
 				labelMessage: settingsMessages.language,
 				icon: { name: 'globe-outline', library: 'ionicons', size: 'md' },
-				alertTitle: 'Language',
-				alertMessage: 'Language selection coming soon',
+				bottomSheetComponent: LanguageBottomSheet,
 			},
 		],
 	},

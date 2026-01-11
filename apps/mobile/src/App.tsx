@@ -10,10 +10,10 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
-import { IntlProvider } from 'react-intl';
 import { ThemeProvider, useTheme } from '@src/theme';
 import { AppNavigator } from '@src/navigation/AppNavigator';
 import { AuthProvider } from '@src/contexts/AuthContext';
+import { LanguageProvider } from '@src/contexts/LanguageContext';
 import { NotificationProvider } from '@src/contexts/NotificationContext';
 import { NotificationStateProvider } from '@src/contexts/NotificationStateContext';
 import NotificationRenderer from '@src/components/notifications/NotificationRenderer';
@@ -81,9 +81,9 @@ function AppContent() {
 	}, []);
 
 	return (
-		<AuthProvider>
-			<NavigationContainer theme={navigationTheme} fallback={<Text>Loading...</Text>}>
-				<IntlProvider locale="en" messages={{}}>
+		<LanguageProvider>
+			<AuthProvider>
+				<NavigationContainer theme={navigationTheme} fallback={<Text>Loading...</Text>}>
 					<NotificationStateProvider>
 						<NotificationProvider>
 							<StatusBar style="auto" />
@@ -92,9 +92,9 @@ function AppContent() {
 							<OfflineIndicator />
 						</NotificationProvider>
 					</NotificationStateProvider>
-				</IntlProvider>
-			</NavigationContainer>
-		</AuthProvider>
+				</NavigationContainer>
+			</AuthProvider>
+		</LanguageProvider>
 	);
 }
 
