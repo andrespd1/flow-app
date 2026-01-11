@@ -42,7 +42,7 @@ interface GridViewProps {
 const SCREEN_WIDTH = Dimensions.get('window').width;
 const GAP = 2;
 const NUM_COLUMNS = 3;
-const ITEM_SIZE = (SCREEN_WIDTH - GAP * (NUM_COLUMNS - 1)) / NUM_COLUMNS;
+const ITEM_SIZE = (SCREEN_WIDTH - GAP * NUM_COLUMNS) / NUM_COLUMNS;
 const BOTTOM_PADDING = 80;
 
 const GridView = ({ gallery, onNavigateToCarousel, onOpenMissions }: GridViewProps) => {
