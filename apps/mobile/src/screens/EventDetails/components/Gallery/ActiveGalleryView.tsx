@@ -8,7 +8,6 @@ import { useIntl, defineMessages } from 'react-intl';
 import { GetEventDetailsResponse } from '@flow/shared/responses';
 import { useNavigation, CommonActions } from '@react-navigation/native';
 import { optimisticMissionService, photoUploadQueue, PhotoUploadQueueItem } from '@src/services/queues';
-import { useEventDetails } from '../../EventDetailsContext';
 
 const ActiveGalleryViewMessages = defineMessages({
 	headerTitle: {
@@ -35,6 +34,8 @@ const ActiveGalleryViewMessages = defineMessages({
 
 interface ActiveGalleryViewProps {
 	gallery: NonNullable<GetEventDetailsResponse['gallery']>;
+	details: NonNullable<GetEventDetailsResponse['details']>;
+	guests: NonNullable<GetEventDetailsResponse['guests']>;
 	currentUserId: string | undefined;
 	eventId: string;
 	onSubmissionSelect?: (submissionId: string) => void;
@@ -42,6 +43,8 @@ interface ActiveGalleryViewProps {
 
 const ActiveGalleryView = ({
 	gallery,
+	details,
+	guests,
 	currentUserId,
 	eventId,
 	onSubmissionSelect,
@@ -63,8 +66,6 @@ const ActiveGalleryView = ({
 
 	// Current time state for filtering scheduled prompts
 	const [currentTime, setCurrentTime] = useState(new Date());
-
-	const eventDetails = useEventDetails();
 
 	// Timer to update current time
 	useEffect(() => {
@@ -240,7 +241,7 @@ const ActiveGalleryView = ({
 																promptId: mission.id,
 																promptTitle: mission.title,
 																eventId,
-																eventDetails,
+																eventDetails: { details, gallery, guests },
 															},
 														},
 													}),

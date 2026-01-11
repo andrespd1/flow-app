@@ -90,9 +90,11 @@ const GalleryTab = () => {
 				{details?.status === EventStatus.UPCOMING && (
 					<UpcomingGalleryView details={details} guests={guests} />
 				)}
-				{details?.status === EventStatus.ACTIVE && gallery && (
+				{details?.status === EventStatus.ACTIVE && gallery && guests && (
 					<ActiveGalleryView
 						gallery={gallery}
+						details={details}
+						guests={guests}
 						currentUserId={currentUser?.id}
 						eventId={details.id}
 						onSubmissionSelect={(submissionId) => {
