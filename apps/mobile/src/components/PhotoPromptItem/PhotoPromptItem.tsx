@@ -1,12 +1,20 @@
-import { Icon, Stack } from '../base';
+import { Icon, Stack, Text } from '../base';
 import { useMemo, useState } from 'react';
 import { useTheme } from '@src/theme';
-import { Pressable } from 'react-native';
+import { Pressable, ActivityIndicator } from 'react-native';
 import { getIconConfig } from './utils/getIconConfig';
 import ThumbnailStack from './components/ThumbnailStack';
 import RequestChangeForm from './components/RequestChangeForm';
 import PhotoPromptInfo from './components/PhotoPromptInfo';
 import { GetEventDetailsResponse } from '@flow/shared';
+import { useIntl, defineMessages } from 'react-intl';
+
+const photoPromptItemMessages = defineMessages({
+	uploading: {
+		id: 'photoPromptItem.uploading',
+		defaultMessage: 'Uploading...',
+	},
+});
 
 interface Participant {
 	userId?: string;
@@ -27,6 +35,7 @@ interface PhotoPromptItemProps {
 	variant: 'pending' | 'others' | 'completed';
 	currentUserId?: string;
 	hasCurrentUserSubmitted?: boolean;
+	isUploading?: boolean;
 }
 
 const PhotoPromptItem = ({
@@ -38,9 +47,11 @@ const PhotoPromptItem = ({
 	variant,
 	currentUserId,
 	hasCurrentUserSubmitted = false,
+	isUploading = false,
 }: PhotoPromptItemProps) => {
 	const [isRequestingChange, setIsRequestingChange] = useState(false);
 	const { theme } = useTheme();
+	const intl = useIntl();
 
 	// Derive thumbnails from submissions
 	const thumbnails = useMemo(() => submissions.map((s) => s.thumbnailUrl), [submissions]);
@@ -128,13 +139,23 @@ const PhotoPromptItem = ({
 					{isRequestingChange ? (
 						<RequestChangeForm title={title} />
 					) : (
-						<PhotoPromptInfo
-							title={title}
-							participants={filteredParticipants}
-							variant={variant}
-							hasThumbnails={hasThumbnails}
-							onPressParticipants={handleOpenPicker}
-						/>
+						<>
+							<PhotoPromptInfo
+								title={title}
+								participants={filteredParticipants}
+								variant={variant}
+								hasThumbnails={hasThumbnails}
+								onPressParticipants={handleOpenPicker}
+							/>
+							{hasCurrentUserSubmitted && isUploading && (
+								<Stack direction="horizontal" align="center" gap="xs">
+									<ActivityIndicator size="small" color={theme.colors.primary} />
+									<Text size="sm" style={{ color: theme.colors.textSecondary }}>
+										{intl.formatMessage(photoPromptItemMessages.uploading)}
+									</Text>
+								</Stack>
+							)}
+						</>
 					)}
 				</Stack>
 				{rightElement}

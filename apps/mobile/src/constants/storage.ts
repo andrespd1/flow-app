@@ -3,7 +3,9 @@
  */
 
 export const JWT_TOKEN_KEY = 'flow_jwt_token' as const;
+export const OPTIMISTIC_MISSIONS_KEY = 'flow_optimistic_missions' as const;
 
 export const STORAGE_KEYS = {
 	JWT_TOKEN: JWT_TOKEN_KEY,
+	OPTIMISTIC_MISSIONS: OPTIMISTIC_MISSIONS_KEY,
 } as const;

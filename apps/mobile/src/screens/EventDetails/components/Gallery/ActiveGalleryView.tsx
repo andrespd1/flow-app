@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Stack, Text } from '@src/components';
+import { View, StyleSheet } from 'react-native';
+import { Stack, Text, Icon } from '@src/components';
 import PhotoPromptItem, { Submission } from '@src/components/PhotoPromptItem/PhotoPromptItem';
 import SubmissionPickerBottomSheet from './components/SubmissionPickerBottomSheet';
 import { useTheme } from '@src/theme';
 import { useIntl, defineMessages } from 'react-intl';
 import { GetEventDetailsResponse } from '@flow/shared/responses';
 import { useNavigation, CommonActions } from '@react-navigation/native';
+import { optimisticMissionService, photoUploadQueue, PhotoUploadQueueItem } from '@src/services/queues';
+import { useEventDetails } from '../../EventDetailsContext';
 
 const ActiveGalleryViewMessages = defineMessages({
 	headerTitle: {
@@ -19,6 +22,14 @@ const ActiveGalleryViewMessages = defineMessages({
 	fromOthers: {
 		id: 'activeGalleryView.fromOthers',
 		defaultMessage: 'From others',
+	},
+	missionsComingSoon: {
+		id: 'activeGalleryView.missionsComingSoon',
+		defaultMessage: 'Hang tight!',
+	},
+	notificationHint: {
+		id: 'activeGalleryView.notificationHint',
+		defaultMessage: "We'll ping you when it's time to snap some photos!",
 	},
 });
 
@@ -46,8 +57,14 @@ const ActiveGalleryView = ({
 		participants: { userId: string; name: string; profilePictureUrl: string | null }[];
 	} | null>(null);
 
+	// Optimistic state tracking
+	const [optimisticMissions, setOptimisticMissions] = useState<Set<string>>(new Set());
+	const [uploadingMissions, setUploadingMissions] = useState<Set<string>>(new Set());
+
 	// Current time state for filtering scheduled prompts
 	const [currentTime, setCurrentTime] = useState(new Date());
+
+	const eventDetails = useEventDetails();
 
 	// Timer to update current time
 	useEffect(() => {
@@ -57,6 +74,30 @@ const ActiveGalleryView = ({
 
 		return () => clearInterval(interval);
 	}, []);
+
+	// Load optimistic state and check queue status
+	useEffect(() => {
+		const loadOptimisticState = async () => {
+			const pending = await optimisticMissionService.getPendingMissions();
+			setOptimisticMissions(new Set(pending));
+
+			// Check which missions are actively uploading (in queue)
+			const uploadingSet = new Set<string>();
+			for (const promptId of pending) {
+				const status = await photoUploadQueue.getQueueStatus(
+					(item) =>
+						item.type === 'PHOTO_UPLOAD' &&
+						(item.payload as PhotoUploadQueueItem['payload']).promptId === promptId,
+				);
+				if (status.isPending) {
+					uploadingSet.add(promptId);
+				}
+			}
+			setUploadingMissions(uploadingSet);
+		};
+
+		loadOptimisticState();
+	}, [gallery]);
 
 	const { yourMissions, fromOthers } = useMemo(() => {
 		if (!currentUserId) {
@@ -81,12 +122,24 @@ const ActiveGalleryView = ({
 
 	// Check if current user has submitted for a specific prompt
 	const hasCurrentUserSubmittedForPrompt = (promptId: string) => {
-		if (!gallery.submissions || !currentUserId) return false;
+		if (!currentUserId) return false;
 
-		return gallery.submissions.some(
-			(submission) =>
-				submission.photoPromptId === promptId && submission.submittedBy.userId === currentUserId,
-		);
+		// Check server submissions
+		const hasServerSubmission =
+			gallery.submissions?.some(
+				(submission) =>
+					submission.photoPromptId === promptId && submission.submittedBy.userId === currentUserId,
+			) ?? false;
+
+		// Check optimistic state (pending uploads)
+		const hasPendingSubmission = optimisticMissions.has(promptId);
+
+		return hasServerSubmission || hasPendingSubmission;
+	};
+
+	// Check if mission is uploading
+	const isMissionUploading = (promptId: string) => {
+		return uploadingMissions.has(promptId);
 	};
 
 	// Get submissions for a specific prompt
@@ -114,101 +167,130 @@ const ActiveGalleryView = ({
 		}
 	};
 
+	const showEmptyState = yourMissions.length === 0 && fromOthers.length === 0;
+
 	return (
 		<>
 			<Stack justify="center" align="center" gap="lg" spacing={{ paddingHorizontal: 'xl' }}>
-				<Text
-					size="4xl"
-					style={{ textAlign: 'center', color: theme.colors.textOnBackground, marginBottom: 12 }}
-					weight="bold"
-				>
-					{intl.formatMessage(ActiveGalleryViewMessages.headerTitle)}
-				</Text>
+				{showEmptyState ? (
+					<View style={styles.emptyStateContainer}>
+						<View style={[styles.iconContainer, { backgroundColor: theme.colors.galleryTab.itemBackground }]}>
+							<Icon name="albums-outline" size={64} color={theme.colors.notification.emptyStateIcon} />
+						</View>
 
-				{yourMissions.length > 0 && (
-					<Stack style={{ width: '100%' }} spacing={{ marginBottom: 'xl' }}>
-						<Text weight="semibold" style={{ color: theme.colors.textSecondary }}>
-							{intl.formatMessage(ActiveGalleryViewMessages.yourMissions)}
+						<Text
+							size="3xl"
+							weight="semibold"
+							style={[styles.primaryText, { color: theme.colors.notification.emptyStateText }]}
+						>
+							{intl.formatMessage(ActiveGalleryViewMessages.missionsComingSoon)}
 						</Text>
-						<Stack gap="sm" align="center">
-							{yourMissions.map((mission) => (
-								<PhotoPromptItem
-									key={mission.id}
-									title={mission.title}
-									participants={mission.assignedUsers.map((user) => ({
-										userId: user.userId,
-										name: user.name,
-										profilePictureUrl: user.profilePictureUrl ?? '',
-									}))}
-									submissions={getSubmissionsForPrompt(mission.id)}
-									onOpenSubmissionPicker={(submissions) => {
-										handleOpenSubmissionPicker(
-											mission.id,
-											submissions,
-											mission.assignedUsers.map((u) => ({
-												userId: u.userId,
-												name: u.name,
-												profilePictureUrl: u.profilePictureUrl,
-											})),
-										);
-									}}
-									onOpenCamera={() => {
-										navigation.dispatch(
-											CommonActions.navigate({
-												name: 'CameraStack',
-												params: {
-													screen: 'Camera',
-													params: {
-														promptId: mission.id,
-														promptTitle: mission.title,
-														eventId,
-													},
-												},
-											}),
-										);
-									}}
-									variant={'pending'}
-									currentUserId={currentUserId}
-									hasCurrentUserSubmitted={hasCurrentUserSubmittedForPrompt(mission.id)}
-								/>
-							))}
-						</Stack>
-					</Stack>
-				)}
 
-				{fromOthers.length > 0 && (
-					<Stack>
-						<Text weight="semibold" style={{ color: theme.colors.textSecondary }}>
-							{intl.formatMessage(ActiveGalleryViewMessages.fromOthers)}
+						<Text
+							size="md"
+							style={[styles.secondaryText, { color: theme.colors.notification.emptyStateSubtext }]}
+						>
+							{intl.formatMessage(ActiveGalleryViewMessages.notificationHint)}
 						</Text>
-						<Stack gap="sm">
-							{fromOthers.map((mission) => (
-								<PhotoPromptItem
-									key={mission.id}
-									title={mission.title}
-									participants={mission.assignedUsers.map((user) => ({
-										userId: user.userId,
-										name: user.name,
-										profilePictureUrl: user.profilePictureUrl ?? '',
-									}))}
-									submissions={getSubmissionsForPrompt(mission.id)}
-									onOpenSubmissionPicker={(submissions) => {
-										handleOpenSubmissionPicker(
-											mission.id,
-											submissions,
-											mission.assignedUsers.map((u) => ({
-												userId: u.userId,
-												name: u.name,
-												profilePictureUrl: u.profilePictureUrl,
-											})),
-										);
-									}}
-									variant="others"
-									currentUserId={currentUserId}
-								/>
-							))}
-						</Stack>
-					</Stack>
+					</View>
+				) : (
+					<>
+						<Text
+							size="4xl"
+							style={{ textAlign: 'center', color: theme.colors.textOnBackground, marginBottom: 12 }}
+							weight="bold"
+						>
+							{intl.formatMessage(ActiveGalleryViewMessages.headerTitle)}
+						</Text>
+
+						{yourMissions.length > 0 && (
+							<Stack style={{ width: '100%' }} spacing={{ marginBottom: 'xl' }}>
+								<Text weight="semibold" style={{ color: theme.colors.textSecondary }}>
+									{intl.formatMessage(ActiveGalleryViewMessages.yourMissions)}
+								</Text>
+								<Stack gap="sm" align="center">
+									{yourMissions.map((mission) => (
+										<PhotoPromptItem
+											key={mission.id}
+											title={mission.title}
+											participants={mission.assignedUsers.map((user) => ({
+												userId: user.userId,
+												name: user.name,
+												profilePictureUrl: user.profilePictureUrl ?? '',
+											}))}
+											submissions={getSubmissionsForPrompt(mission.id)}
+											onOpenSubmissionPicker={(submissions) => {
+												handleOpenSubmissionPicker(
+													mission.id,
+													submissions,
+													mission.assignedUsers.map((u) => ({
+														userId: u.userId,
+														name: u.name,
+														profilePictureUrl: u.profilePictureUrl,
+													})),
+												);
+											}}
+											onOpenCamera={() => {
+												navigation.dispatch(
+													CommonActions.navigate({
+														name: 'CameraStack',
+														params: {
+															screen: 'Camera',
+															params: {
+																promptId: mission.id,
+																promptTitle: mission.title,
+																eventId,
+																eventDetails,
+															},
+														},
+													}),
+												);
+											}}
+											variant={'pending'}
+											currentUserId={currentUserId}
+											hasCurrentUserSubmitted={hasCurrentUserSubmittedForPrompt(mission.id)}
+											isUploading={isMissionUploading(mission.id)}
+										/>
+									))}
+								</Stack>
+							</Stack>
+						)}
+
+						{fromOthers.length > 0 && (
+							<Stack>
+								<Text weight="semibold" style={{ color: theme.colors.textSecondary }}>
+									{intl.formatMessage(ActiveGalleryViewMessages.fromOthers)}
+								</Text>
+								<Stack gap="sm">
+									{fromOthers.map((mission) => (
+										<PhotoPromptItem
+											key={mission.id}
+											title={mission.title}
+											participants={mission.assignedUsers.map((user) => ({
+												userId: user.userId,
+												name: user.name,
+												profilePictureUrl: user.profilePictureUrl ?? '',
+											}))}
+											submissions={getSubmissionsForPrompt(mission.id)}
+											onOpenSubmissionPicker={(submissions) => {
+												handleOpenSubmissionPicker(
+													mission.id,
+													submissions,
+													mission.assignedUsers.map((u) => ({
+														userId: u.userId,
+														name: u.name,
+														profilePictureUrl: u.profilePictureUrl,
+													})),
+												);
+											}}
+											variant="others"
+											currentUserId={currentUserId}
+										/>
+									))}
+								</Stack>
+							</Stack>
+						)}
+					</>
 				)}
 			</Stack>
 
@@ -225,5 +307,31 @@ const ActiveGalleryView = ({
 		</>
 	);
 };
+
+const styles = StyleSheet.create({
+	emptyStateContainer: {
+		justifyContent: 'center',
+		alignItems: 'center',
+		paddingHorizontal: 32,
+		paddingVertical: 60,
+	},
+	iconContainer: {
+		width: 120,
+		height: 120,
+		borderRadius: 60,
+		justifyContent: 'center',
+		alignItems: 'center',
+		marginBottom: 24,
+	},
+	primaryText: {
+		lineHeight: 28,
+		textAlign: 'center',
+		marginBottom: 8,
+	},
+	secondaryText: {
+		lineHeight: 20,
+		textAlign: 'center',
+	},
+});
 
 export default ActiveGalleryView;

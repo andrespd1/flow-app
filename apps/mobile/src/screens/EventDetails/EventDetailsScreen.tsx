@@ -9,6 +9,8 @@ import { FeedStackParamList, StackScreenOptions } from '@src/navigation/types';
 import { GetEventDetailsResponse } from '@flow/shared/responses';
 import { eventsService } from '@src/services/eventsService';
 import { EventDetailsProvider } from './EventDetailsContext';
+import { photoUploadQueue } from '@src/services/queues';
+import { useAutoRefreshOnReconnect } from '@src/hooks/useAutoRefreshOnReconnect';
 import SkeletonEventDetails from '@src/skeletons/SkeletonEventDetails';
 import { useIntl } from 'react-intl';
 import messages from './eventDetailsMessage';
@@ -37,7 +39,14 @@ const EventDetailsScreen = () => {
 
 	const route = useRoute<ScreenRouteProp>();
 	const navigation = useNavigation<ScreenNavigationProp>();
-	const { eventId, openInviteModal: shouldOpenInviteModal, initialIndex, initialPov, refresh } = route.params;
+	const {
+		eventId,
+		openInviteModal: shouldOpenInviteModal,
+		initialIndex,
+		initialPov,
+		refresh,
+		initialEventDetails,
+	} = route.params;
 
 	const isHost = useMemo(() => {
 		return user?.id === eventDetails?.details?.creator?.id;
@@ -75,45 +84,33 @@ const EventDetailsScreen = () => {
 		}
 	}, [selectedTab]);
 
-	const fetchEventDetails = useCallback(async () => {
-		setIsLoading(true);
-		setError(null);
+	const fetchEventDetails = useCallback(
+		async (isRefreshing?: boolean) => {
+			setIsLoading(true);
+			setError(null);
+			setRefreshing(!!isRefreshing);
 
-		try {
-			const response = await eventsService.getEventDetails(eventId);
+			try {
+				const response = await eventsService.getEventDetails(eventId);
 
-			if (response.success) {
-				setEventDetails(response);
-				setRefreshToken((prev) => prev + 1);
-			} else {
-				setError(response.error || 'Failed to load event details');
+				if (response.success) {
+					setEventDetails(response);
+					setRefreshToken((prev) => prev + 1);
+				} else {
+					setError(response.error || 'Failed to load event details');
+				}
+			} catch (err) {
+				setError('An error occurred while loading event details');
+			} finally {
+				setIsLoading(false);
+				setRefreshing(!isRefreshing);
 			}
-		} catch (err) {
-			setError('An error occurred while loading event details');
-		} finally {
-			setIsLoading(false);
-		}
-	}, [eventId]);
-
-	const handleRefresh = useCallback(async () => {
-		setRefreshing(true);
-		try {
-			const response = await eventsService.getEventDetails(eventId);
-
-			if (response.success) {
-				setEventDetails(response);
-				setRefreshToken((prev) => prev + 1);
-			} else {
-				setError(response.error || 'Failed to load event details');
-			}
-		} catch (err) {
-			setError('An error occurred while loading event details');
-		} finally {
-			setRefreshing(false);
-		}
-	}, [eventId]);
+		},
+		[eventId],
+	);
 
 	useEffect(() => {
+		if (initialEventDetails) setEventDetails(initialEventDetails);
 		fetchEventDetails();
 	}, [fetchEventDetails]);
 
@@ -127,9 +124,21 @@ const EventDetailsScreen = () => {
 
 	useEffect(() => {
 		if (refresh) {
-			fetchEventDetails();
+			fetchEventDetails(true);
 		}
-	}, [refresh, fetchEventDetails]);
+	}, [refresh]);
+
+	useEffect(() => {
+		photoUploadQueue.processQueue().catch((error: unknown) => {
+			console.error('Queue processing failed:', error);
+		});
+	}, []);
+
+	// Auto-refresh on network reconnection
+	useAutoRefreshOnReconnect(() => fetchEventDetails(true), {
+		message: 'Back online',
+		enabled: true,
+	});
 
 	useFocusEffect(
 		useCallback(() => {
@@ -146,11 +155,22 @@ const EventDetailsScreen = () => {
 		return <SkeletonEventDetails />;
 	}
 
+	if (!eventId) {
+		navigation.goBack();
+	}
+
 	return (
 		<ScrollView
 			showsVerticalScrollIndicator={false}
 			contentContainerStyle={{ flexGrow: 1 }}
-			refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}
+			refreshControl={
+				<RefreshControl
+					refreshing={refreshing}
+					onRefresh={() => {
+						fetchEventDetails(true);
+					}}
+				/>
+			}
 		>
 			<Container centerHorizontal spacing={{ paddingTop: '2xl' }}>
 				<BottomSheet

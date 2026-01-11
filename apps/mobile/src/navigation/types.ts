@@ -1,3 +1,4 @@
+import { GetEventDetailsResponse } from '@flow/shared';
 import { NavigatorScreenParams } from '@react-navigation/native';
 import type { StackNavigationOptions } from '@react-navigation/stack';
 
@@ -48,6 +49,7 @@ export type FeedStackParamList = {
 		initialIndex?: number;
 		initialPov?: 'front' | 'rear';
 		refresh?: number;
+		initialEventDetails?: GetEventDetailsResponse;
 	};
 	Notifications: undefined;
 	EditEvent: { eventId: string };
@@ -55,12 +57,12 @@ export type FeedStackParamList = {
 
 // Camera Stack Navigator (root level)
 export type CameraStackParamList = {
-	Camera: { promptId: string; promptTitle: string; eventId: string };
+	Camera: { promptId: string; promptTitle: string; eventDetails: GetEventDetailsResponse };
 	PhotoPreview: {
 		photos: { backPhoto: string; frontPhoto: string };
 		promptId: string;
 		promptTitle: string;
-		eventId: string;
+		eventDetails: GetEventDetailsResponse;
 	};
 };
 

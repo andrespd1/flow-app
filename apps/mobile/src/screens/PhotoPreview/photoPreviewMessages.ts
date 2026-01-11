@@ -13,13 +13,9 @@ export const photoPreviewMessages = defineMessages({
 		id: 'photoPreview.declineButton',
 		defaultMessage: 'Retake',
 	},
-	uploadSuccessTitle: {
-		id: 'photoPreview.uploadSuccessTitle',
-		defaultMessage: 'Success!',
-	},
 	uploadSuccessMessage: {
 		id: 'photoPreview.uploadSuccessMessage',
-		defaultMessage: 'Your photos have been uploaded successfully.',
+		defaultMessage: 'Photos uploaded successfully!',
 	},
 	uploadErrorTitle: {
 		id: 'photoPreview.uploadErrorTitle',
@@ -32,5 +28,9 @@ export const photoPreviewMessages = defineMessages({
 	okButton: {
 		id: 'photoPreview.okButton',
 		defaultMessage: 'OK',
+	},
+	uploadQueuedMessage: {
+		id: 'photoPreview.uploadQueuedMessage',
+		defaultMessage: "Photo saved! Will upload when you're back online.",
 	},
 });
