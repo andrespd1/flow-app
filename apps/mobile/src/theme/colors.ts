@@ -369,6 +369,7 @@ export const THEME_COLORS = {
 		iconTextSuccess: BASE_COLORS.neutral50,
 		iconTextError: BASE_COLORS.neutral50,
 		iconCircleIncomplete: BASE_COLORS.neutral600,
+		iconIncomplete: BASE_COLORS.neutral300,
 		placeholderBackground: BASE_COLORS.neutral600,
 		placeholderBorder: BASE_COLORS.neutral400,
 		usersListBackground: BASE_COLORS.neutral800,

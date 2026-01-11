@@ -154,11 +154,15 @@ const GalleryTab = () => {
 			)}
 
 			{/* Missions Bottom Sheet */}
-			<MissionsBottomSheet
-				visible={isMissionsSheetOpen}
-				onClose={() => setIsMissionsSheetOpen(false)}
-				eventName={details?.title ?? ''}
-			/>
+			{gallery?.photoPrompts && (
+				<MissionsBottomSheet
+					visible={isMissionsSheetOpen}
+					onClose={() => setIsMissionsSheetOpen(false)}
+					eventName={details?.title ?? ''}
+					photoPrompts={gallery?.photoPrompts}
+					submissions={gallery?.submissions}
+				/>
+			)}
 		</View>
 	);
 };

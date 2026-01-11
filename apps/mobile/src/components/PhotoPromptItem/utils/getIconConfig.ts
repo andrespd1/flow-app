@@ -45,5 +45,7 @@ export const getIconConfig = (
 	return {
 		name: 'camera-off',
 		library: 'feather' as IconLibrary,
+		color: theme.colors.photoPromptItem.iconIncomplete,
+		backgroundColor: theme.colors.photoPromptItem.iconCircleIncomplete,
 	};
 };

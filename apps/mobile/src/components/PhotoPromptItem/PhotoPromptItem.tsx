@@ -100,7 +100,9 @@ const PhotoPromptItem = ({
 				</Pressable>
 			);
 		}
-		if (variant !== 'others') {
+		if (variant === 'completed' && !hasThumbnails) {
+			return null;
+		} else if (variant !== 'others') {
 			return (
 				<ThumbnailStack thumbnails={shouldShowThumbnails ? thumbnails : []} onPress={handleOpenPicker} />
 			);
