@@ -126,7 +126,7 @@ export class AuthService {
 			});
 
 			let user = await prisma.user.findUnique({
-				where: { phoneNumber },
+				where: { phoneNumber, deletedAtUtc: null },
 			});
 
 			if (!user) {

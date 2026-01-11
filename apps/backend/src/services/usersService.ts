@@ -310,6 +310,7 @@ export class UsersService {
 				data: {
 					deletedAtUtc: getUtcNow(),
 					phoneNumber: `deleted-${userId}`,
+					username: `deleted-${userId}`,
 				},
 			});
 
