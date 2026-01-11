@@ -106,6 +106,34 @@ export const settingsMessages = defineMessages({
 		id: `${SCOPE}.deleteAccountSlide`,
 		defaultMessage: 'Delete account',
 	},
+	deleteAccountError: {
+		id: `${SCOPE}.deleteAccountError`,
+		defaultMessage: 'Error',
+	},
+	deleteAccountAlreadyDeleted: {
+		id: `${SCOPE}.deleteAccountAlreadyDeleted`,
+		defaultMessage: 'This account has already been deleted.',
+	},
+	deleteAccountErrorMessage: {
+		id: `${SCOPE}.deleteAccountErrorMessage`,
+		defaultMessage: 'Failed to delete account. Please try again.',
+	},
+	deleteAccountFinalConfirmTitle: {
+		id: `${SCOPE}.deleteAccountFinalConfirmTitle`,
+		defaultMessage: 'Are you absolutely sure?',
+	},
+	deleteAccountFinalConfirmMessage: {
+		id: `${SCOPE}.deleteAccountFinalConfirmMessage`,
+		defaultMessage: 'This will permanently delete your account and all your data. This action cannot be undone.',
+	},
+	deleteAccountFinalConfirm: {
+		id: `${SCOPE}.deleteAccountFinalConfirm`,
+		defaultMessage: 'Delete Account',
+	},
+	deleteAccountFinalCancel: {
+		id: `${SCOPE}.deleteAccountFinalCancel`,
+		defaultMessage: 'Cancel',
+	},
 
 	// Language selection
 	languageBottomSheetTitle: {
