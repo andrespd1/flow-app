@@ -8,6 +8,7 @@ import {
 	StyleSheet,
 	PanResponder,
 	ScrollView,
+	ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@src/theme';
@@ -27,6 +28,7 @@ interface BottomSheetProps {
 	isScrollable?: boolean;
 	isExpandable?: boolean;
 	closeButton?: boolean;
+	contentStyle?: ViewStyle;
 }
 
 // Constants
@@ -49,6 +51,7 @@ const BottomSheet = ({
 	isScrollable = false,
 	isExpandable = true,
 	closeButton = false,
+	contentStyle,
 }: BottomSheetProps) => {
 	const { theme } = useTheme();
 	const insets = useSafeAreaInsets();
@@ -209,7 +212,6 @@ const BottomSheet = ({
 					backgroundColor: theme.colors.surface,
 					borderTopLeftRadius: 30,
 					borderTopRightRadius: 30,
-					paddingHorizontal: 28,
 				},
 				dragHandleContainer: {
 					paddingVertical: 12,
@@ -234,6 +236,7 @@ const BottomSheet = ({
 					width: '100%',
 					justifyContent: 'space-between',
 					marginBottom: 12,
+					paddingHorizontal: 28,
 				},
 				closeButton: {
 					backgroundColor: theme.colors.surfaceVariant,
@@ -300,15 +303,19 @@ const BottomSheet = ({
 							)}
 
 							{title && (
-								<Text weight="semibold" size="xl2">
+								<Text weight="semibold" size="xl2" style={{ paddingHorizontal: 28 }}>
 									{title}
 								</Text>
 							)}
 
 							{description &&
-								(typeof description === 'string' ? <Text>{description}</Text> : description)}
+								(typeof description === 'string' ? (
+									<Text style={{ paddingHorizontal: 28 }}>{description}</Text>
+								) : (
+									description
+								))}
 
-							<View>
+							<View style={[{ paddingHorizontal: 28 }, contentStyle]}>
 								{isScrollable ? (
 									<ScrollView
 										contentContainerStyle={styles.scrollContentContainer}
