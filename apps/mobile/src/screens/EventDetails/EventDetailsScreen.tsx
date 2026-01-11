@@ -103,7 +103,7 @@ const EventDetailsScreen = () => {
 				setError('An error occurred while loading event details');
 			} finally {
 				setIsLoading(false);
-				setRefreshing(!isRefreshing);
+				setRefreshing(false);
 			}
 		},
 		[eventId],
