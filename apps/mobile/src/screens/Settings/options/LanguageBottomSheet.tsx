@@ -5,7 +5,7 @@ import ActionOption from '@src/components/ActionOption';
 import BottomSheet from '@src/components/BottomSheet';
 import { useLanguage } from '@src/contexts/LanguageContext';
 import { useNotification } from '@src/hooks/useNotification';
-import { userService } from '@src/services/userService';
+import { usersService } from '@src/services/usersService';
 import { settingsMessages } from '../settingsMessages';
 
 interface LanguageBottomSheetProps {
@@ -43,7 +43,7 @@ export default function LanguageBottomSheet({ visible, onClose }: Readonly<Langu
 			await setLocale(selectedLanguage);
 
 			// Update backend in background
-			const response = await userService.updateProfile({ language: selectedLanguage });
+			const response = await usersService.updateProfile({ language: selectedLanguage });
 
 			if (response.success) {
 				showSnackbar(intl.formatMessage(settingsMessages.languageUpdateSuccess), { type: 'success' });

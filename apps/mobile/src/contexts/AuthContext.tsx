@@ -6,7 +6,7 @@ import { JWT_TOKEN_KEY, USER_LANGUAGE_KEY } from '@src/constants';
 import { UserBasicData } from '@flow/shared';
 import { setGlobalLogoutCallback, resetLogoutFlag } from '@src/services/api';
 import { authService } from '@src/services/authService';
-import { userService } from '@src/services/userService';
+import { usersService } from '@src/services/usersService';
 
 // Flexible user type that accepts partial user data
 
@@ -104,7 +104,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 					setToken(storedToken);
 
 					// Fetch user data to validate token
-					const response = await userService.getCurrentUser();
+					const response = await usersService.getCurrentUser();
 					if (response.success && response.user) {
 						setUser(response.user);
 

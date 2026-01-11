@@ -6,7 +6,7 @@ import UploadProfilePicture from '@src/components/UploadProfilePicture';
 import { useTheme } from '@src/theme';
 import { useIntl } from 'react-intl';
 import { ProfileScreenMessages } from './ProfileScreenMessages';
-import { userService } from '@src/services/userService';
+import { usersService } from '@src/services/usersService';
 import { eventsService } from '@src/services/eventsService';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { ProfileStackParamList } from '@src/navigation/types';
@@ -73,11 +73,11 @@ export default function ProfileScreen() {
 	const handleProfilePhotoSelected = useCallback(
 		async (uri: string) => {
 			try {
-				const response = await userService.updateProfilePhoto(uri);
+				const response = await usersService.updateProfilePhoto(uri);
 
 				if (response.success) {
 					// Fetch updated user data and update auth context
-					const userResponse = await userService.getCurrentUser();
+					const userResponse = await usersService.getCurrentUser();
 					if (userResponse.success && userResponse.user) {
 						setAuthUser(userResponse.user);
 					}
