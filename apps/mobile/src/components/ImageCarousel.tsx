@@ -150,8 +150,7 @@ const ImageCarousel = ({
 					gap: 8,
 					borderRadius: 16,
 					width: PROMPT_CARD_WIDTH,
-					position: 'absolute',
-					top: imageHeight - 16,
+					marginTop: -16,
 				},
 				promptCardPressed: {
 					backgroundColor: 'rgba(30,30,30,0.9)',
@@ -236,7 +235,9 @@ const ImageCarousel = ({
 							style={{ color: theme.colors.imageCarousel.promptUserData }}
 						>{`${currentPrompt.takenBy} • ${formatSmartDateTime(currentPrompt.takenAt, intl)}`}</Text>
 					</Stack>
-					<Text align="center">{currentPrompt.description}</Text>
+					<Text align="center" numberOfLines={3}>
+						{currentPrompt.description}
+					</Text>
 				</Pressable>
 			)}
 		</View>

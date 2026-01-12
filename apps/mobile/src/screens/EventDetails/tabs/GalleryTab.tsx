@@ -10,6 +10,7 @@ import MissionsBottomSheet from '../components/Gallery/MissionsBottomSheet';
 import ImageCarousel from '@src/components/ImageCarousel';
 import { useAuth } from '@src/contexts/AuthContext';
 import { useGalleryNavigation } from '../hooks/useGalleryNavigation';
+import { Stack } from '@src/components';
 
 const GalleryTab = () => {
 	const { details, guests, gallery, initialIndex, initialPov } = useEventDetails();
@@ -22,21 +23,18 @@ const GalleryTab = () => {
 
 	const isPendingInvitation = currentUserGuest?.invitationStatus === InvitationStatus.PENDING;
 
-	const { currentView, submissionIndex, pov, navigateToCarousel, navigateToGrid, navigateToMissions } =
-		useGalleryNavigation({
-			eventStatus: details?.status,
-			hasSubmissions: (gallery?.submissions?.length ?? 0) > 0,
-			isPendingInvitation,
-			initialIndex,
-			initialPov,
-		});
+	const { currentView, submissionIndex, pov, navigateToCarousel, navigateToMissions } = useGalleryNavigation({
+		eventStatus: details?.status,
+		hasSubmissions: (gallery?.submissions?.length ?? 0) > 0,
+		isPendingInvitation,
+		initialIndex,
+		initialPov,
+	});
 
 	const [isMissionsSheetOpen, setIsMissionsSheetOpen] = useState(false);
 
 	// Determine what to show based on current view
 	const showMissionsView = currentView === 'missions';
-	const showCarouselView = currentView === 'carousel';
-	const showGridView = currentView === 'grid';
 
 	// Memoize carousel images to prevent recreation on every render
 	const carouselImages = useMemo(() => {
@@ -79,78 +77,50 @@ const GalleryTab = () => {
 	return (
 		<View style={{ flex: 1, position: 'relative' }}>
 			{/* Gallery views (Missions) - positioned behind when hidden */}
-			<View
-				style={{
-					flex: 1,
-					opacity: showMissionsView ? 1 : 0,
-					zIndex: showMissionsView ? 1 : 0,
-				}}
-				pointerEvents={showMissionsView ? 'auto' : 'none'}
-			>
-				{details?.status === EventStatus.UPCOMING && (
-					<UpcomingGalleryView details={details} guests={guests} />
-				)}
-				{details?.status === EventStatus.ACTIVE && gallery && guests && (
-					<ActiveGalleryView
-						gallery={gallery}
-						details={details}
-						guests={guests}
-						currentUserId={currentUser?.id}
-						eventId={details.id}
-						onSubmissionSelect={(submissionId) => {
-							const index = gallery.submissions?.findIndex((s) => s.id === submissionId);
-							if (index !== undefined && index !== -1) {
-								navigateToCarousel(index, 'front');
-							}
-						}}
-					/>
-				)}
-			</View>
-
-			{/* Image Carousel - positioned on top when visible */}
-			{Boolean(gallery?.submissions?.length) && (
-				<View
-					style={{
-						position: 'absolute',
-						top: 0,
-						left: 0,
-						right: 0,
-						bottom: 0,
-						opacity: showCarouselView ? 1 : 0,
-						zIndex: showCarouselView ? 1 : 0,
-					}}
-					pointerEvents={showCarouselView ? 'auto' : 'none'}
-				>
-					<ImageCarousel
-						images={carouselImages}
-						initialIndex={submissionIndex}
-						initialPov={pov}
-						onPromptPress={handlePromptPress}
-						onGridClick={navigateToGrid}
-					/>
+			{showMissionsView && (
+				<View>
+					{details?.status === EventStatus.UPCOMING && (
+						<UpcomingGalleryView details={details} guests={guests} />
+					)}
+					{details?.status === EventStatus.ACTIVE && gallery && guests && (
+						<ActiveGalleryView
+							gallery={gallery}
+							details={details}
+							guests={guests}
+							currentUserId={currentUser?.id}
+							eventId={details.id}
+							onSubmissionSelect={(submissionId) => {
+								const index = gallery.submissions?.findIndex((s) => s.id === submissionId);
+								if (index !== undefined && index !== -1) {
+									navigateToCarousel(index, 'front');
+								}
+							}}
+						/>
+					)}
 				</View>
 			)}
 
-			{/* Grid View - positioned on top when visible */}
-			{gallery && (
-				<View
-					style={{
-						position: 'absolute',
-						top: 0,
-						left: 0,
-						right: 0,
-						bottom: 0,
-						opacity: showGridView ? 1 : 0,
-						zIndex: showGridView ? 1 : 0,
-					}}
-					pointerEvents={showGridView ? 'auto' : 'none'}
-				>
-					<GridView
-						gallery={gallery}
-						onNavigateToCarousel={navigateToCarousel}
-						onOpenMissions={() => setIsMissionsSheetOpen(true)}
-					/>
-				</View>
+			{/* Image Carousel - positioned on top when visible */}
+			{!showMissionsView && (
+				<Stack gap="3xl">
+					{Boolean(gallery?.submissions?.length) && (
+						<ImageCarousel
+							images={carouselImages}
+							initialIndex={submissionIndex}
+							initialPov={pov}
+							onPromptPress={handlePromptPress}
+						/>
+					)}
+
+					{/* Grid View - positioned on top when visible */}
+					{!!gallery?.submissions?.length && (
+						<GridView
+							gallery={gallery}
+							onNavigateToCarousel={navigateToCarousel}
+							onOpenMissions={() => setIsMissionsSheetOpen(true)}
+						/>
+					)}
+				</Stack>
 			)}
 
 			{/* Missions Bottom Sheet */}
