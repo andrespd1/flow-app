@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Alert, View } from 'react-native';
+import { Alert } from 'react-native';
 import { useIntl } from 'react-intl';
 import { useNavigation, CommonActions } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
@@ -102,7 +102,7 @@ export default function DeleteAccountBottomSheet({
 			onClose={onClose}
 			title={intl.formatMessage(settingsMessages.deleteAccountConfirmTitle)}
 			icon={{ name: 'trash-outline' }}
-			minHeight={0.5}
+			minHeight={0.4}
 			isExpandable={false}
 		>
 			<Stack gap="lg" spacing={{ paddingTop: 'md' }}>
@@ -113,13 +113,12 @@ export default function DeleteAccountBottomSheet({
 					{intl.formatMessage(settingsMessages.deleteAccountWarning)}
 				</Text>
 			</Stack>
-			<View style={{ paddingTop: 64 }}>
-				<SlideToConfirm
-					onConfirm={handleSlideConfirm}
-					text={intl.formatMessage(settingsMessages.deleteAccountSlide)}
-					loading={isDeletingAccount}
-				/>
-			</View>
+			<SlideToConfirm
+				onConfirm={handleSlideConfirm}
+				text={intl.formatMessage(settingsMessages.deleteAccountSlide)}
+				loading={isDeletingAccount}
+				style={{ marginTop: 24 }}
+			/>
 		</BottomSheet>
 	);
 }
