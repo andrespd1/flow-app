@@ -105,7 +105,7 @@ const EventDetailsOptionsView = ({
 				modalProps: {
 					title: intl.formatMessage(messages.optionsMenu.deleteParticipationTitle),
 					description: (
-						<Stack gap={0}>
+						<Stack gap={0} style={{ paddingHorizontal: 28 }}>
 							<Text>{intl.formatMessage(messages.optionsMenu.deleteParticipationDescription)}</Text>
 							<Text>• {intl.formatMessage(messages.optionsMenu.deleteParticipationItem1)}</Text>
 							<Text>• {intl.formatMessage(messages.optionsMenu.deleteParticipationItem2)}</Text>
