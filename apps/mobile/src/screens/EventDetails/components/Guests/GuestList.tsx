@@ -14,9 +14,10 @@ interface GuestListProps {
 	filter: FilterValue;
 	searchQuery?: string;
 	onGuestOptionsPress?: (guestId: string) => void;
+	showOptions?: boolean;
 }
 
-const GuestList = ({ guests, filter, searchQuery, onGuestOptionsPress }: GuestListProps) => {
+const GuestList = ({ guests, filter, searchQuery, onGuestOptionsPress, showOptions }: GuestListProps) => {
 	const filterGuests = (participants: Guest[]): Guest[] => {
 		let filtered;
 		switch (filter) {
@@ -56,7 +57,7 @@ const GuestList = ({ guests, filter, searchQuery, onGuestOptionsPress }: GuestLi
 				profilePhotoUrl={item.profilePhotoUrl}
 				isHost={isHost}
 				invitationStatus={item.invitationStatus}
-				onOptionsPress={onGuestOptionsPress ? () => onGuestOptionsPress(item.id) : undefined}
+				onOptionsPress={onGuestOptionsPress && showOptions ? () => onGuestOptionsPress(item.id) : undefined}
 			/>
 		);
 	};

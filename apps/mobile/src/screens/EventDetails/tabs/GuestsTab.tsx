@@ -111,11 +111,13 @@ const GuestsTab = () => {
 		setIsHost(details?.creator.id === user?.id);
 	}, [user, details]);
 
+	const isEventCompleted = details?.status === 'COMPLETED';
+
 	return (
 		<Stack spacing={{ paddingHorizontal: 'xl' }} gap={'xl'}>
 			<Stack direction="horizontal" justify="space-between" align="center">
 				<Text>{`Guests(${guests?.totalCount ?? 0})`}</Text>
-				{isHost && (
+				{isHost && !isEventCompleted && (
 					<Button
 						icon={{ name: 'add' }}
 						iconDirection="left"
@@ -148,6 +150,7 @@ const GuestsTab = () => {
 						filter={filter as 'all' | 'going' | 'pending' | 'declined'}
 						searchQuery={searchQuery}
 						onGuestOptionsPress={handleGuestOptionsPress}
+						showOptions={isHost}
 					/>
 				</Stack>
 			)}
