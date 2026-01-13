@@ -213,7 +213,7 @@ const optionsMenuMessages = defineMessages({
 	},
 	deleteParticipationButton: {
 		id: `${scope}.optionsMenu.deleteParticipationButton`,
-		defaultMessage: 'Delete my participation',
+		defaultMessage: 'Delete',
 	},
 });
 

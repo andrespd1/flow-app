@@ -8,6 +8,7 @@ import {
 	GetNextEventDateResponse,
 	GetMonthlySummaryResponse,
 	GetBasicEventInfoResponse,
+	BaseResponse,
 } from '@flow/shared/responses';
 import { ClassifyEventRequestBody, CreateEventRequestBody, UpdateEventRequestBody } from '@flow/shared/requests';
 import { apiService } from './api';
@@ -109,8 +110,14 @@ class EventsService {
 		});
 	}
 
-	async deleteEvent(eventId: string): Promise<{ success: boolean; error?: string }> {
-		return apiService.delete<{ success: boolean; error?: string }>(`/events/${eventId}`, {
+	async deleteEvent(eventId: string): Promise<BaseResponse> {
+		return apiService.delete<BaseResponse>(`/events/${eventId}`, {
+			requireAuth: true,
+		});
+	}
+
+	async removeParticipation(eventId: string): Promise<BaseResponse> {
+		return apiService.delete<BaseResponse>(`/events/${eventId}/remove-participation`, {
 			requireAuth: true,
 		});
 	}

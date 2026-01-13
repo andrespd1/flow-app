@@ -1,5 +1,6 @@
 import { EventStatus } from '@flow/shared';
 import { ActionOption, IconLibrary, SlideToConfirm, Stack, Text } from '@src/components';
+import Button from '@src/components/Button';
 import { useTheme } from '@src/theme';
 import { Dispatch, ReactElement, useCallback, useEffect, useMemo, useState } from 'react';
 import { useIntl } from 'react-intl';
@@ -11,6 +12,7 @@ import { FeedStackParamList } from '@src/navigation/types';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { Alert } from 'react-native';
 import { eventsService } from '@src/services';
+import { useNotification } from '@src/hooks/useNotification';
 
 interface ModalPropsConfig {
 	title: string;
@@ -48,9 +50,11 @@ const EventDetailsOptionsView = ({
 }: EventDetailsOptionsViewProps) => {
 	const [activeView, setActiveView] = useState<ReactElement | null>(null);
 	const [isCancelling, setIsCancelling] = useState(false);
+	const [isRemovingParticipation, setIsRemovingParticipation] = useState(false);
 	const intl = useIntl();
 	const { theme } = useTheme();
 	const navigation = useNavigation<ScreenNavigationProp>();
+	const { showSnackbar } = useNotification();
 
 	const onCancelEvent = useCallback(async () => {
 		if (!eventId || isCancelling) return;
@@ -84,6 +88,41 @@ const EventDetailsOptionsView = ({
 		}
 	}, [eventId, isCancelling, navigation, setIsOpenOptionsModal, intl]);
 
+	const onRemoveParticipation = useCallback(async () => {
+		if (!eventId || isRemovingParticipation) return;
+
+		setIsRemovingParticipation(true);
+
+		try {
+			const response = await eventsService.removeParticipation(eventId);
+
+			if (response.success) {
+				setIsOpenOptionsModal(false);
+				navigation.navigate('FeedRoot', { refresh: Date.now() });
+				navigation.reset({
+					index: 0,
+					routes: [{ name: 'FeedRoot', params: { refresh: Date.now() } }],
+				});
+				showSnackbar(intl.formatMessage(optionsMessages.participationRemovedMessage), {
+					type: 'success',
+				});
+			} else {
+				Alert.alert(
+					intl.formatMessage(optionsMessages.errorTitle),
+					response.error || intl.formatMessage(optionsMessages.removeParticipationErrorMessage),
+				);
+			}
+		} catch (error: any) {
+			console.error('Error removing participation:', error);
+			Alert.alert(
+				intl.formatMessage(optionsMessages.errorTitle),
+				intl.formatMessage(optionsMessages.removeParticipationUnexpectedError),
+			);
+		} finally {
+			setIsRemovingParticipation(false);
+		}
+	}, [eventId, isRemovingParticipation, navigation, setIsOpenOptionsModal, intl, showSnackbar]);
+
 	const OPTIONS: OptionConfig[] = useMemo(
 		() => [
 			{
@@ -99,7 +138,26 @@ const EventDetailsOptionsView = ({
 			{
 				icon: { name: 'person-remove-outline', library: 'ionicons' },
 				label: intl.formatMessage(messages.optionsMenu.deleteParticipation),
-				children: <></>, //TODO: Missing component for performing action
+				children: (
+					<Stack direction="horizontal" gap="md" style={{ marginTop: 16 }}>
+						<Button
+							variant="danger"
+							onPress={onRemoveParticipation}
+							loading={isRemovingParticipation}
+							style={{ flexShrink: 1 }}
+						>
+							{intl.formatMessage(messages.optionsMenu.deleteParticipationButton)}
+						</Button>
+						<Button
+							variant="outline"
+							onPress={() => setActiveView(null)}
+							disabled={isRemovingParticipation}
+							style={{ flexShrink: 1 }}
+						>
+							{intl.formatMessage(optionsMessages.cancelButton)}
+						</Button>
+					</Stack>
+				),
 				preventAction: true,
 				visible: eventStatus === EventStatus.COMPLETED,
 				modalProps: {
@@ -120,7 +178,7 @@ const EventDetailsOptionsView = ({
 					),
 					icon: { name: 'alert-circle', library: 'feather' },
 					showCloseButton: true,
-					height: 0.65,
+					height: 0.45,
 				},
 			},
 			{
@@ -178,7 +236,16 @@ const EventDetailsOptionsView = ({
 				},
 			},
 		],
-		[eventStatus, isHost, intl, theme.colors.error, onCancelEvent, isCancelling],
+		[
+			eventStatus,
+			isHost,
+			intl,
+			theme.colors.error,
+			onCancelEvent,
+			isCancelling,
+			onRemoveParticipation,
+			isRemovingParticipation,
+		],
 	);
 
 	useEffect(() => {
