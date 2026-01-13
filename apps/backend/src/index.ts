@@ -7,6 +7,7 @@ import { setupGracefulShutdown } from '@utilities';
 import { swaggerSpec, swaggerUiOptions } from '@config/swagger';
 import { cronJobService } from '@services/cronJobService';
 import routes from '@src/routes';
+import qrCodeRoutes from '@src/routes/qrCodeRoute';
 
 const app = express();
 const PORT = process.env.PORT ?? 3000;
@@ -19,7 +20,9 @@ app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
 // Swagger documentation
-app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, swaggerUiOptions));
+if (process.env.CURRENT_ENV === 'development') {
+	app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, swaggerUiOptions));
+}
 
 // API routes
 app.use('/api', routes);
