@@ -75,6 +75,7 @@ export type CreateStackParamList = {
 export type ProfileStackParamList = {
 	ProfileRoot: { userId?: string } | undefined;
 	Settings: undefined;
+	Legal: undefined;
 };
 
 // Main Tab Navigator

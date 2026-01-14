@@ -3,6 +3,7 @@ import { ProfileStackParamList, StackScreenOptions } from './types';
 import Header from '@src/components/Header';
 import ProfileScreen from '@screens/Profile/ProfileScreen';
 import SettingsScreen from '@screens/Settings/SettingsScreen';
+import LegalScreen from '@screens/Settings/LegalScreen';
 import { useAuth } from '@src/contexts/AuthContext';
 
 const ProfileStack = createStackNavigator<ProfileStackParamList>();
@@ -33,6 +34,16 @@ export function ProfileStackNavigator() {
 				options={
 					{
 						title: 'Settings',
+						showNotifications: false,
+					} as Partial<StackScreenOptions>
+				}
+			/>
+			<ProfileStack.Screen
+				name="Legal"
+				component={LegalScreen}
+				options={
+					{
+						title: 'Terms & Privacy',
 						showNotifications: false,
 					} as Partial<StackScreenOptions>
 				}

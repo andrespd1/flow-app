@@ -6,8 +6,6 @@ import DeleteAccountBottomSheet from './DeleteAccountBottomSheet';
 import LanguageBottomSheet from './LanguageBottomSheet';
 import { THEME_COLORS } from '@src/theme/colors';
 
-type SettingActionType = 'bottomSheet' | 'navigation' | 'alert' | 'action';
-
 interface BaseSettingItem {
 	key: string;
 	labelMessage: MessageDescriptor;
@@ -44,7 +42,11 @@ interface ActionSettingItem extends BaseSettingItem {
 	actionKey: string;
 }
 
-export type SettingItem = BottomSheetSettingItem | NavigationSettingItem | AlertSettingItem | ActionSettingItem;
+export type SettingItem =
+	| BottomSheetSettingItem
+	| NavigationSettingItem
+	| AlertSettingItem
+	| ActionSettingItem;
 
 export interface SettingSection {
 	key: string;
@@ -79,11 +81,10 @@ export const settingsSections: SettingSection[] = [
 			},
 			{
 				key: 'termsPrivacy',
-				type: 'alert',
+				type: 'navigation',
 				labelMessage: settingsMessages.termsPrivacy,
 				icon: { name: 'document-text-outline', library: 'ionicons', size: 'md' },
-				alertTitle: 'Terms & Privacy',
-				alertMessage: 'Coming soon',
+				screen: 'Legal',
 			},
 		],
 	},
