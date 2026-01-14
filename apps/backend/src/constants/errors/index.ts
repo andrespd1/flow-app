@@ -13,3 +13,4 @@ export { PROMPT_ERRORS } from './promptErrors';
 export { OPERATION_ERRORS } from './operationErrors';
 export { LOCATION_ERRORS } from './locationErrors';
 export { WAITLIST_ERRORS } from './waitlistErrors';
+export { SHORT_LINK_ERRORS } from './shortLinkErrors';

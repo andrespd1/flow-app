@@ -167,6 +167,8 @@ CREATE TABLE "public"."push_tokens" (
     "token" TEXT NOT NULL,
     "platform" "public"."token_platform" NOT NULL,
     "active" BOOLEAN NOT NULL DEFAULT true,
+    "device_id" TEXT,
+    "last_used_at_utc" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "created_at_utc" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at_utc" TIMESTAMP(3) NOT NULL,
 
@@ -249,6 +251,31 @@ CREATE TABLE "public"."waitlist" (
     CONSTRAINT "waitlist_pkey" PRIMARY KEY ("id")
 );
 
+-- CreateTable
+CREATE TABLE "public"."short_links" (
+    "id" TEXT NOT NULL,
+    "slug" TEXT NOT NULL,
+    "destination_url" TEXT NOT NULL,
+    "created_at_utc" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at_utc" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "short_links_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "public"."short_link_events" (
+    "id" TEXT NOT NULL,
+    "short_link_id" TEXT NOT NULL,
+    "ip_address" TEXT,
+    "user_agent" TEXT,
+    "referer" TEXT,
+    "country" TEXT,
+    "city" TEXT,
+    "created_at_utc" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "short_link_events_pkey" PRIMARY KEY ("id")
+);
+
 -- CreateIndex
 CREATE UNIQUE INDEX "users_phone_number_key" ON "public"."users"("phone_number");
 
@@ -287,6 +314,18 @@ CREATE INDEX "event_prompt_generations_status_idx" ON "public"."event_prompt_gen
 
 -- CreateIndex
 CREATE UNIQUE INDEX "waitlist_email_key" ON "public"."waitlist"("email");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "short_links_slug_key" ON "public"."short_links"("slug");
+
+-- CreateIndex
+CREATE INDEX "short_links_slug_idx" ON "public"."short_links"("slug");
+
+-- CreateIndex
+CREATE INDEX "short_link_events_short_link_id_idx" ON "public"."short_link_events"("short_link_id");
+
+-- CreateIndex
+CREATE INDEX "short_link_events_created_at_utc_idx" ON "public"."short_link_events"("created_at_utc");
 
 -- AddForeignKey
 ALTER TABLE "public"."events" ADD CONSTRAINT "events_creator_id_fkey" FOREIGN KEY ("creator_id") REFERENCES "public"."users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -350,3 +389,6 @@ ALTER TABLE "public"."notification_settings" ADD CONSTRAINT "notification_settin
 
 -- AddForeignKey
 ALTER TABLE "public"."event_prompt_generations" ADD CONSTRAINT "event_prompt_generations_event_id_fkey" FOREIGN KEY ("event_id") REFERENCES "public"."events"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "public"."short_link_events" ADD CONSTRAINT "short_link_events_short_link_id_fkey" FOREIGN KEY ("short_link_id") REFERENCES "public"."short_links"("id") ON DELETE CASCADE ON UPDATE CASCADE;

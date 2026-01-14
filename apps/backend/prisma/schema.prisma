@@ -359,3 +359,35 @@ enum PromptGenerationStatus {
 
   @@map("prompt_generation_status")
 }
+
+model ShortLink {
+  id             String   @id @default(cuid())
+  slug           String   @unique
+  destinationUrl String   @map("destination_url")
+  createdAtUtc   DateTime @default(now()) @map("created_at_utc")
+  updatedAtUtc   DateTime @updatedAt @map("updated_at_utc")
+
+  // Relations
+  events ShortLinkEvent[]
+
+  @@index([slug])
+  @@map("short_links")
+}
+
+model ShortLinkEvent {
+  id           String   @id @default(cuid())
+  shortLinkId  String   @map("short_link_id")
+  ipAddress    String?  @map("ip_address")
+  userAgent    String?  @map("user_agent")
+  referer      String?
+  country      String?
+  city         String?
+  createdAtUtc DateTime @default(now()) @map("created_at_utc")
+
+  // Relations
+  shortLink ShortLink @relation(fields: [shortLinkId], references: [id], onDelete: Cascade)
+
+  @@index([shortLinkId])
+  @@index([createdAtUtc])
+  @@map("short_link_events")
+}

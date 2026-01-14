@@ -7,7 +7,7 @@ import { setupGracefulShutdown } from '@utilities';
 import { swaggerSpec, swaggerUiOptions } from '@config/swagger';
 import { cronJobService } from '@services/cronJobService';
 import routes from '@src/routes';
-import qrCodeRoutes from '@src/routes/qrCodeRoute';
+import shortLinksRoute from '@src/routes/shortLinksRoute';
 
 const app = express();
 const PORT = process.env.PORT ?? 3000;
@@ -23,6 +23,9 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 if (process.env.CURRENT_ENV === 'development') {
 	app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, swaggerUiOptions));
 }
+
+// Short links rout
+app.use('/r', shortLinksRoute);
 
 // API routes
 app.use('/api', routes);

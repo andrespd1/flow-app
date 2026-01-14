@@ -21,6 +21,7 @@ export {
 	OPERATION_ERRORS,
 	LOCATION_ERRORS,
 	WAITLIST_ERRORS,
+	SHORT_LINK_ERRORS,
 } from './errors';
 
 // Re-export response messages
