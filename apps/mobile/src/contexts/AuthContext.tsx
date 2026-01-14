@@ -15,12 +15,16 @@ export interface AuthState {
 	token: string | null;
 	isLoading: boolean;
 	isAuthenticated: boolean;
+	hasToken: boolean;
+	needsProfileCompletion: boolean;
+	needsTermsAcceptance: boolean;
 }
 
 interface AuthContextType extends AuthState {
 	login: (token: string, user: UserBasicData) => Promise<void>;
 	logout: () => Promise<void>;
 	setUser: (user: UserBasicData | null) => void;
+	clearAuthState: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -53,6 +57,12 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 		}
 	}, []);
 
+	const clearAuthState = useCallback(async () => {
+		await SecureStore.deleteItemAsync(JWT_TOKEN_KEY);
+		setToken(null);
+		setUser(null);
+	}, []);
+
 	const logout = useCallback(async () => {
 		try {
 			// Call logout endpoint to invalidate token on backend
@@ -64,14 +74,10 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 
 			// Only clear token if backend logout succeeded
 			if (response.success) {
-				await SecureStore.deleteItemAsync(JWT_TOKEN_KEY);
-				setToken(null);
-				setUser(null);
+				await clearAuthState();
 			} else if (response.httpStatus === 401) {
 				console.warn('Token already invalid, clearing local storage');
-				await SecureStore.deleteItemAsync(JWT_TOKEN_KEY);
-				setToken(null);
-				setUser(null);
+				await clearAuthState();
 			}
 		} catch (error) {
 			console.error('Failed to logout:', error);
@@ -79,7 +85,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 		} finally {
 			resetLogoutFlag();
 		}
-	}, []);
+	}, [clearAuthState]);
 
 	// Register logout callback with API service on mount
 	useEffect(() => {
@@ -128,18 +134,26 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 		initializeAuth();
 	}, []);
 
-	const value: AuthContextType = useMemo(
-		() => ({
+	const value: AuthContextType = useMemo(() => {
+		const hasToken = !!token;
+		const needsProfileCompletion = hasToken && !!user && !user.isProfileComplete;
+		const needsTermsAcceptance = hasToken && !!user && user.isProfileComplete && !user.hasAcceptedTerms;
+		const isAuthenticated = hasToken && !!user && user.isProfileComplete && user.hasAcceptedTerms;
+
+		return {
 			user,
 			token,
 			isLoading,
-			isAuthenticated: !!user && !!token,
+			isAuthenticated,
+			hasToken,
+			needsProfileCompletion,
+			needsTermsAcceptance,
 			login,
 			logout,
 			setUser,
-		}),
-		[user?.id, token, isLoading, login, logout, setUser],
-	);
+			clearAuthState,
+		};
+	}, [user, token, isLoading, login, logout, setUser, clearAuthState]);
 
 	return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };

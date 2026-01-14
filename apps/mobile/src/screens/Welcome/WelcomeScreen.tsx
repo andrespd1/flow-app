@@ -14,15 +14,13 @@ type WelcomeScreenNavigationProp = StackNavigationProp<AuthStackParamList, 'Welc
 const WelcomeScreen = () => {
 	const intl = useIntl();
 	const navigation = useNavigation<WelcomeScreenNavigationProp>();
-	const { isAuthenticated, user } = useAuth();
+	const { needsProfileCompletion, needsTermsAcceptance } = useAuth();
 
 	const handleGetStarted = () => {
-		if (isAuthenticated) {
-			if (!user?.isProfileComplete) {
-				navigation.navigate('CompleteProfile');
-			} else if (!user?.hasAcceptedTerms) {
-				navigation.navigate('TermsConditions');
-			}
+		if (needsProfileCompletion) {
+			navigation.navigate('CompleteProfile');
+		} else if (needsTermsAcceptance) {
+			navigation.navigate('TermsConditions');
 		} else {
 			navigation.navigate('UserAuth');
 		}

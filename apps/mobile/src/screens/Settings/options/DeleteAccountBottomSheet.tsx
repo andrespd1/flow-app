@@ -3,16 +3,14 @@ import { Alert } from 'react-native';
 import { useIntl } from 'react-intl';
 import { useNavigation, CommonActions } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
-import * as SecureStore from 'expo-secure-store';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import * as Sentry from '@sentry/react-native';
 import { Stack, Text, SlideToConfirm } from '@src/components';
 import BottomSheet from '@src/components/BottomSheet';
 import { useTheme } from '@src/theme';
 import { useAuth } from '@src/contexts/AuthContext';
 import { usersService } from '@src/services/usersService';
 import { resetLogoutFlag } from '@src/services/api';
-import { JWT_TOKEN_KEY, USER_LANGUAGE_KEY, OPTIMISTIC_MISSIONS_KEY } from '@src/constants';
+import { USER_LANGUAGE_KEY, OPTIMISTIC_MISSIONS_KEY } from '@src/constants';
 import { settingsMessages } from '../settingsMessages';
 import { ProfileStackParamList } from '@src/navigation/types';
 
@@ -30,7 +28,7 @@ export default function DeleteAccountBottomSheet({
 	const intl = useIntl();
 	const { theme } = useTheme();
 	const navigation = useNavigation<SettingsScreenNavigationProp>();
-	const { setUser } = useAuth();
+	const { clearAuthState } = useAuth();
 	const [isDeletingAccount, setIsDeletingAccount] = useState(false);
 
 	const performDeleteAccount = useCallback(async () => {
@@ -40,11 +38,8 @@ export default function DeleteAccountBottomSheet({
 			const response = await usersService.deleteAccount();
 
 			if (response.success) {
-				await SecureStore.deleteItemAsync(JWT_TOKEN_KEY);
 				await AsyncStorage.multiRemove([USER_LANGUAGE_KEY, OPTIMISTIC_MISSIONS_KEY]);
-
-				setUser(null);
-				Sentry.setUser(null);
+				await clearAuthState();
 
 				onClose();
 
@@ -75,7 +70,7 @@ export default function DeleteAccountBottomSheet({
 			setIsDeletingAccount(false);
 			resetLogoutFlag();
 		}
-	}, [intl, navigation, onClose, setUser]);
+	}, [intl, navigation, onClose, clearAuthState]);
 
 	const handleSlideConfirm = useCallback(() => {
 		Alert.alert(
