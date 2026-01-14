@@ -28,6 +28,7 @@ interface OnboardingTemplateProps {
 
 	// Content area
 	children: React.ReactNode;
+	expandContent?: boolean;
 
 	// Actions configuration
 	primaryAction?: OnboardingActionProps;
@@ -43,6 +44,7 @@ const OnboardingTemplate = ({
 	description,
 	descriptionValues,
 	children,
+	expandContent = false,
 	primaryAction,
 	secondaryActions,
 	containerProps,
@@ -79,12 +81,13 @@ const OnboardingTemplate = ({
 					width: '100%',
 					alignItems: 'center',
 					justifyContent: 'center',
+					...(expandContent && { flex: 1 }),
 				} as ViewStyle,
 				actionsContainer: {
 					paddingBottom: theme.spacing['2xl'],
 				} as ViewStyle,
 			}),
-		[theme.spacing],
+		[theme.spacing, expandContent],
 	);
 
 	// Render header section
@@ -119,7 +122,7 @@ const OnboardingTemplate = ({
 		}
 
 		return (
-			<Stack align="center" justify="end" gap="xl" style={styles.actionsContainer} flex>
+			<Stack align="center" justify="end" gap="xl" style={styles.actionsContainer} flex={!expandContent}>
 				{primaryAction && (
 					<Button
 						disabled={primaryAction.disabled}

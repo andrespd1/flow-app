@@ -1,4 +1,4 @@
-import { View, Alert } from 'react-native';
+import { Alert } from 'react-native';
 import { useState } from 'react';
 import OnboardingTemplate from '../Templates/Onboarding/OnboardingTemplate';
 import termsConditionsMessages from './termsConditionsMessages';
@@ -10,6 +10,8 @@ import { Button, Stack } from '@src/components';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { AuthStackParamList } from '@src/navigation/types';
+import LegalDocumentViewer from './LegalDocumentViewer';
+import { TERMS_AND_CONDITIONS, PRIVACY_POLICY, LEGAL_VERSION } from './legalContent';
 
 type TermsConditionsScreenNavigationProp = StackNavigationProp<AuthStackParamList, 'TermsConditions'>;
 
@@ -18,11 +20,12 @@ const TermsConditionsScreen = () => {
 	const intl = useIntl();
 	const [isLoading, setIsLoading] = useState(false);
 	const [showExitModal, setShowExitModal] = useState(false);
+	const [hasReadDocuments, setHasReadDocuments] = useState(false);
 
 	const handleAcceptTerms = async () => {
 		setIsLoading(true);
 		try {
-			const response = await authService.acceptTerms('v1.2.0');
+			const response = await authService.acceptTerms(LEGAL_VERSION);
 
 			if (response.success) {
 				const rootNavigation = navigation.getParent();
@@ -52,13 +55,17 @@ const TermsConditionsScreen = () => {
 		setShowExitModal(false);
 	};
 
+	const handleScrollComplete = (isComplete: boolean) => {
+		setHasReadDocuments(isComplete);
+	};
+
 	const primaryAction = {
 		id: 1,
 		label: termsConditionsMessages.primaryAction,
 		onPress: handleAcceptTerms,
-		disabled: isLoading,
+		disabled: isLoading || !hasReadDocuments,
 		loading: isLoading,
-		icon: { name: 'pencil' },
+		icon: { name: 'checkmark-circle-outline' },
 	};
 
 	const secondaryAction = [
@@ -79,8 +86,13 @@ const TermsConditionsScreen = () => {
 				description={termsConditionsMessages.description}
 				primaryAction={primaryAction}
 				secondaryActions={secondaryAction}
+				expandContent
 			>
-				<View></View>
+				<LegalDocumentViewer
+					termsContent={TERMS_AND_CONDITIONS}
+					privacyContent={PRIVACY_POLICY}
+					onScrollComplete={handleScrollComplete}
+				/>
 			</OnboardingTemplate>
 
 			<BottomSheet
@@ -89,6 +101,7 @@ const TermsConditionsScreen = () => {
 				onClose={handleContinueSetup}
 				icon={{ name: 'warning-outline' }}
 				isExpandable={false}
+				minHeight={0.4}
 			>
 				<Stack align="center">
 					<Text size="md" style={{ marginBottom: 24 }}>

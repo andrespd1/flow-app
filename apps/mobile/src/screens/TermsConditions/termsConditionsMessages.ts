@@ -4,11 +4,11 @@ import { defineMessages } from 'react-intl';
 export default defineMessages({
 	title: {
 		id: `${scope}.title`,
-		defaultMessage: 'Terms and Conditions',
+		defaultMessage: 'Terms & Privacy',
 	},
 	description: {
 		id: `${scope}.description`,
-		defaultMessage: 'By continuing, you agree to our Terms of Service and Privacy Policy.',
+		defaultMessage: 'Please read and accept our Terms of Service and Privacy Policy to continue.',
 	},
 	primaryAction: {
 		id: `${scope}.primaryAction`,
