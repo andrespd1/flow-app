@@ -36,6 +36,15 @@ const EventDetailsScreen = () => {
 	const [isOpenOptionsModal, setIsOpenOptionsModal] = useState(false);
 	const [modalState, dispatchModalAction] = useModalReducer();
 	const hasHandledInitialModal = useRef(false);
+	const [isScrollEnabled, setIsScrollEnabled] = useState(true);
+
+	const handlePipDragStart = useCallback(() => {
+		setIsScrollEnabled(false);
+	}, []);
+
+	const handlePipDragEnd = useCallback(() => {
+		setIsScrollEnabled(true);
+	}, []);
 
 	const route = useRoute<ScreenRouteProp>();
 	const navigation = useNavigation<ScreenNavigationProp>();
@@ -161,6 +170,7 @@ const EventDetailsScreen = () => {
 
 	return (
 		<ScrollView
+			scrollEnabled={isScrollEnabled}
 			showsVerticalScrollIndicator={false}
 			contentContainerStyle={{ flexGrow: 1 }}
 			refreshControl={
@@ -215,6 +225,8 @@ const EventDetailsScreen = () => {
 						setOpenInviteModal,
 						initialIndex,
 						initialPov,
+						onPipDragStart: handlePipDragStart,
+						onPipDragEnd: handlePipDragEnd,
 					}}
 				>
 					<View style={{ flex: 1, width: '100%', paddingTop: 24 }}>{tabToRender}</View>

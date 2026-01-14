@@ -15,6 +15,8 @@ export interface EventDetailsContextType {
 	setOpenInviteModal: (open: boolean) => void;
 	initialIndex?: number;
 	initialPov?: 'front' | 'rear';
+	onPipDragStart?: () => void;
+	onPipDragEnd?: () => void;
 }
 
 interface EventDetailsProviderProps {

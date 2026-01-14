@@ -13,7 +13,7 @@ import { useGalleryNavigation } from '../hooks/useGalleryNavigation';
 import { Stack } from '@src/components';
 
 const GalleryTab = () => {
-	const { details, guests, gallery, initialIndex, initialPov } = useEventDetails();
+	const { details, guests, gallery, initialIndex, initialPov, onPipDragStart, onPipDragEnd } = useEventDetails();
 	const { user: currentUser } = useAuth();
 
 	const currentUserGuest = useMemo(() => {
@@ -109,6 +109,8 @@ const GalleryTab = () => {
 							initialIndex={submissionIndex}
 							initialPov={pov}
 							onPromptPress={handlePromptPress}
+							onPipDragStart={onPipDragStart}
+							onPipDragEnd={onPipDragEnd}
 						/>
 					)}
 

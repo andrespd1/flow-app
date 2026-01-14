@@ -62,6 +62,7 @@ const FeedScreen = () => {
 	const [error, setError] = useState<string | null>(null);
 	const [showPermissionModal, setShowPermissionModal] = useState(false);
 	const [bannerDismissed, setBannerDismissed] = useState(false);
+	const [isScrollEnabled, setIsScrollEnabled] = useState(true);
 	const activeEventsRefreshRef = useRef<(() => Promise<void>) | null>(null);
 	const upcomingEventsRefreshRef = useRef<(() => Promise<void>) | null>(null);
 
@@ -197,6 +198,14 @@ const FeedScreen = () => {
 		setBannerDismissed(true);
 	}, []);
 
+	const handlePipDragStart = useCallback(() => {
+		setIsScrollEnabled(false);
+	}, []);
+
+	const handlePipDragEnd = useCallback(() => {
+		setIsScrollEnabled(true);
+	}, []);
+
 	// Determine if we should show the banner (permission denied but can't ask again)
 	const shouldShowBanner =
 		!bannerDismissed &&
@@ -288,8 +297,11 @@ const FeedScreen = () => {
 					<FeedItem
 						data={item}
 						onPress={(imageIndex, pov) => handleFeedItemPress(item.item.id, imageIndex, pov)}
+						onPipDragStart={handlePipDragStart}
+						onPipDragEnd={handlePipDragEnd}
 					/>
 				)}
+				scrollEnabled={isScrollEnabled}
 				showsVerticalScrollIndicator={false}
 				contentContainerStyle={{ flexGrow: 1 }}
 				refreshing={refreshing}

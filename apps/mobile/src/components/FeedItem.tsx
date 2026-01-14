@@ -29,6 +29,8 @@ interface FeedItemProps {
 		item: FeedItemData;
 	};
 	onPress?: (imageIndex: number, pov: 'front' | 'rear') => void;
+	onPipDragStart?: () => void;
+	onPipDragEnd?: () => void;
 }
 
 // Constants
@@ -48,7 +50,7 @@ const messages = defineMessages({
 	},
 });
 
-const FeedItem = ({ data: { item }, onPress }: FeedItemProps) => {
+const FeedItem = ({ data: { item }, onPress, onPipDragStart, onPipDragEnd }: FeedItemProps) => {
 	const { theme } = useTheme();
 	const [currentImageIndex, setCurrentImageIndex] = useState(0);
 	const [currentPov, setCurrentPov] = useState<'front' | 'rear'>('front');
@@ -115,6 +117,8 @@ const FeedItem = ({ data: { item }, onPress }: FeedItemProps) => {
 					onPictureClick={handlePicturePress}
 					onIndexChange={setCurrentImageIndex}
 					onPovChange={setCurrentPov}
+					onPipDragStart={onPipDragStart}
+					onPipDragEnd={onPipDragEnd}
 				/>
 
 			{/* Footer */}
