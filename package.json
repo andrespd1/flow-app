@@ -29,7 +29,8 @@
 		"prisma:generate": "cd apps/backend && npx prisma generate",
 		"prisma:push": "cd apps/backend && npx prisma db push",
 		"postinstall": "npm run build:shared",
-		"build:ios": "cd apps/mobile && eas build -e development -p ios"
+		"build:ios": "cd apps/mobile && eas build -e development -p ios",
+		"prisma:deploy": "cd apps/backend && npx prisma migrate deploy"
 	},
 	"devDependencies": {
 		"concurrently": "^8.2.2",
