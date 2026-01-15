@@ -9,6 +9,7 @@ import settings from './screens/settings.json';
 import profile from './screens/profile.json';
 import notifications from './screens/notifications.json';
 import components from './components.json';
+import formFields from './formFields.json';
 
 const es = {
 	...onboarding,
@@ -22,6 +23,7 @@ const es = {
 	...profile,
 	...notifications,
 	...components,
+	...formFields,
 };
 
 export default es;
