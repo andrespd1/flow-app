@@ -5,11 +5,25 @@ import ProfileScreen from '@screens/Profile/ProfileScreen';
 import SettingsScreen from '@screens/Settings/SettingsScreen';
 import LegalScreen from '@screens/Settings/LegalScreen';
 import { useAuth } from '@src/contexts/AuthContext';
+import { defineMessages, useIntl } from 'react-intl';
 
 const ProfileStack = createStackNavigator<ProfileStackParamList>();
 
+const SCOPE = 'flow.navigation.Profile';
+const messages = defineMessages({
+	settingsTitle: {
+		id: `${SCOPE}.settings.title`,
+		defaultMessage: 'Settings',
+	},
+	legalTitle: {
+		id: `${SCOPE}.legal.title`,
+		defaultMessage: 'Terms & Privacy',
+	},
+});
+
 export function ProfileStackNavigator() {
 	const { user } = useAuth();
+	const { formatMessage } = useIntl();
 
 	return (
 		<ProfileStack.Navigator
@@ -33,7 +47,7 @@ export function ProfileStackNavigator() {
 				component={SettingsScreen}
 				options={
 					{
-						title: 'Settings',
+						title: formatMessage(messages.settingsTitle),
 						showNotifications: false,
 					} as Partial<StackScreenOptions>
 				}
@@ -43,7 +57,7 @@ export function ProfileStackNavigator() {
 				component={LegalScreen}
 				options={
 					{
-						title: 'Terms & Privacy',
+						title: formatMessage(messages.legalTitle),
 						showNotifications: false,
 					} as Partial<StackScreenOptions>
 				}

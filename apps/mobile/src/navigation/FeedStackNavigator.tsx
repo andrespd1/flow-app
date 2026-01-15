@@ -5,10 +5,28 @@ import FeedScreen from '@screens/Feed/FeedScreen';
 import EventDetailsScreen from '@screens/EventDetails/EventDetailsScreen';
 import { NotificationsScreen } from '@screens/NotificationsScreen/NotificationsScreen';
 import EditEventScreen from '@src/screens/EditEvent/EditEventScreen';
+import { defineMessages, useIntl } from 'react-intl';
 
 const Stack = createStackNavigator<FeedStackParamList>();
 
+const SCOPE = 'flow.navigation.Feed';
+const messages = defineMessages({
+	feedTitle: {
+		id: `${SCOPE}.feed.title`,
+		defaultMessage: 'Feed',
+	},
+	notificationsTitle: {
+		id: `${SCOPE}.notifications.title`,
+		defaultMessage: 'Notifications',
+	},
+	editEventTitle: {
+		id: `${SCOPE}.editEvent.title`,
+		defaultMessage: 'Edit event',
+	},
+});
+
 export function FeedStackNavigator() {
+	const { formatMessage } = useIntl();
 	return (
 		<Stack.Navigator
 			screenOptions={{
@@ -21,7 +39,7 @@ export function FeedStackNavigator() {
 				component={FeedScreen}
 				options={
 					{
-						title: 'Feed',
+						title: formatMessage(messages.feedTitle),
 						showBack: false,
 					} as Partial<StackScreenOptions>
 				}
@@ -32,7 +50,7 @@ export function FeedStackNavigator() {
 				component={NotificationsScreen}
 				options={
 					{
-						title: 'Notifications',
+						title: formatMessage(messages.notificationsTitle),
 						showBack: true,
 						showNotifications: false,
 					} as Partial<StackScreenOptions>
@@ -43,7 +61,7 @@ export function FeedStackNavigator() {
 				component={EditEventScreen}
 				options={
 					{
-						title: 'Edit Event',
+						title: formatMessage(messages.editEventTitle),
 						showBack: true,
 						showNotifications: false,
 					} as Partial<StackScreenOptions>

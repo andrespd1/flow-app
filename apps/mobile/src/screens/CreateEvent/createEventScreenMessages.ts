@@ -4,6 +4,10 @@ const SCOPE = 'flow.screens.CreateEvent';
 
 const EVENT_TITLE_SCOPE = 'evenTitleStep';
 const eventTitleStepMessages = defineMessages({
+	stepName: {
+		id: `${SCOPE}.${EVENT_TITLE_SCOPE}.stepName`,
+		defaultMessage: 'title',
+	},
 	title: {
 		id: `${SCOPE}.${EVENT_TITLE_SCOPE}.title`,
 		defaultMessage: "Let's plan something epic 🎉",
@@ -24,6 +28,10 @@ const eventTitleStepMessages = defineMessages({
 
 const EVENT_DATE_SCOPE = 'eventDateStep';
 const eventDateStepMessages = defineMessages({
+	stepName: {
+		id: `${SCOPE}.${EVENT_DATE_SCOPE}.stepName`,
+		defaultMessage: 'dates',
+	},
 	description: {
 		id: `${SCOPE}.${EVENT_DATE_SCOPE}.description`,
 		defaultMessage: 'When are we doing this?',
@@ -36,6 +44,10 @@ const eventDateStepMessages = defineMessages({
 
 const EVENT_LOCATION_SCOPE = 'eventLocationStep';
 const eventLocationStepMessages = defineMessages({
+	stepName: {
+		id: `${SCOPE}.${EVENT_LOCATION_SCOPE}.stepName`,
+		defaultMessage: 'location',
+	},
 	description: {
 		id: `${SCOPE}.${EVENT_LOCATION_SCOPE}.description`,
 		defaultMessage: 'Where should everyone meet?',
@@ -48,6 +60,10 @@ const eventLocationStepMessages = defineMessages({
 
 const EVENT_DETAILS_SCOPE = 'eventDetailsStep';
 const eventDetailsStepMessages = defineMessages({
+	stepName: {
+		id: `${SCOPE}.${EVENT_DETAILS_SCOPE}.stepName`,
+		defaultMessage: 'details',
+	},
 	description: {
 		id: `${SCOPE}.${EVENT_DETAILS_SCOPE}.description`,
 		defaultMessage: 'Tell everyone what to expect',

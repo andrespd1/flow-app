@@ -24,28 +24,28 @@ import { Event } from '@flow/shared';
 const FORM_STEPS = [
 	{
 		index: 0,
-		stepName: 'title',
+		stepName: messages.eventTitleStep.stepName,
 		component: <EventTitleStep />,
 		formFields: ['title', 'eventType'],
 		primaryActionLabel: messages.eventTitleStep.primaryAction,
 	},
 	{
 		index: 1,
-		stepName: 'dates',
+		stepName: messages.eventDateStep.stepName,
 		component: <EventDateStep />,
 		formFields: ['startDateUtc', 'endDateUtc'],
 		primaryActionLabel: messages.eventDateStep.primaryAction,
 	},
 	{
 		index: 2,
-		stepName: 'location',
+		stepName: messages.eventLocationStep.stepName,
 		component: <EventLocationStep />,
 		formFields: ['locationPlace', 'locationDetails'],
 		primaryActionLabel: messages.eventLocationStep.primaryAction,
 	},
 	{
 		index: 3,
-		stepName: 'details',
+		stepName: messages.eventDetailsStep.stepName,
 		component: <EventDetailsStep />,
 		formFields: ['description'],
 		primaryActionLabel: messages.eventDetailsStep.primaryAction,
@@ -120,18 +120,18 @@ const CreateEventScreen = () => {
 					// Validate required location field
 					if (!formValues.locationPlace) {
 						Alert.alert(
-						intl.formatMessage(messages.createEventErrorTitle),
-						intl.formatMessage(messages.selectLocation),
-					);
+							intl.formatMessage(messages.createEventErrorTitle),
+							intl.formatMessage(messages.selectLocation),
+						);
 						return;
 					}
 
 					// Validate required description field
 					if (!formValues.description || formValues.description.trim() === '') {
 						Alert.alert(
-						intl.formatMessage(messages.createEventErrorTitle),
-						intl.formatMessage(messages.provideDescription),
-					);
+							intl.formatMessage(messages.createEventErrorTitle),
+							intl.formatMessage(messages.provideDescription),
+						);
 						return;
 					}
 

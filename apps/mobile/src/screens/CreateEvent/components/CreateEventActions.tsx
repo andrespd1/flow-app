@@ -1,5 +1,5 @@
 import { Button, Stack } from '@src/components';
-import { FormattedMessage } from 'react-intl';
+import { FormattedMessage, MessageDescriptor, useIntl } from 'react-intl';
 import messages from '../createEventScreenMessages';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { View, StyleSheet } from 'react-native';
@@ -18,10 +18,10 @@ interface CreateEventActionsProps {
 	isEventCreated: boolean;
 	isCreatingEvent: boolean;
 	currentStep: {
-		primaryActionLabel: any;
+		primaryActionLabel: MessageDescriptor;
 	};
 	previousStep: {
-		stepName: string;
+		stepName: MessageDescriptor;
 	} | null;
 	onPrimaryAction: () => void;
 	onSecondaryAction: () => void;
@@ -37,6 +37,7 @@ const CreateEventActions = ({
 }: CreateEventActionsProps) => {
 	const { bottom } = useSafeAreaInsets();
 	const { theme } = useTheme();
+	const { formatMessage } = useIntl();
 
 	if (isEventCreated) {
 		return (
@@ -88,7 +89,10 @@ const CreateEventActions = ({
 					</Button>
 					{previousStep && (
 						<Button onPress={onSecondaryAction} variant="secondary">
-							<FormattedMessage {...messages.backTo} values={{ stepName: previousStep.stepName }} />
+							<FormattedMessage
+								{...messages.backTo}
+								values={{ stepName: formatMessage(previousStep.stepName) }}
+							/>
 						</Button>
 					)}
 				</Stack>
