@@ -10,6 +10,7 @@ import profile from './screens/profile.json';
 import notifications from './screens/notifications.json';
 import components from './components.json';
 import formFields from './formFields.json';
+import navigation from './navigation.json';
 
 const en = {
 	...onboarding,
@@ -24,6 +25,7 @@ const en = {
 	...notifications,
 	...components,
 	...formFields,
+	...navigation,
 };
 
 export default en;
