@@ -9,17 +9,46 @@
  * - Minor (0.X.0): New sections, clarifications, or policy additions
  * - Patch (0.0.X): Typo fixes, formatting, or minor wording changes
  *
- * Note: These documents are intentionally NOT internationalized as legal
- * documents are typically kept in the original language of the jurisdiction.
+ * Multi-language Support:
+ * - English version is the legally binding reference
+ * - Spanish translation provided for user convenience
+ * - Both versions maintained for Colombian market
  */
 
-export const LEGAL_VERSION = '1.0.0';
-export const LEGAL_LAST_UPDATED = 'January 12, 2026';
-export const CONTACT_EMAIL = 'help.flowapp@gmail.com';
-export const JURISDICTION = 'Colombia';
+import { SupportedLocale } from '@src/locales';
 
-export const TERMS_AND_CONDITIONS = `FLOW — TERMS AND CONDITIONS
-Version ${LEGAL_VERSION} | Last updated: ${LEGAL_LAST_UPDATED}
+export const LEGAL_VERSION = '1.0.0';
+export const CONTACT_EMAIL = 'help.flowapp@gmail.com';
+
+interface LegalContent {
+	lastUpdated: string;
+	termsAndConditions: string;
+	privacyPolicy: string;
+}
+
+const getLegalContent = (locale: SupportedLocale): LegalContent => {
+	const lastUpdated = locale === 'es' ? '12 de enero de 2026' : 'January 12, 2026';
+	const jurisdiction = 'Colombia';
+
+	if (locale === 'es') {
+		return {
+			lastUpdated,
+			termsAndConditions: getTermsAndConditionsES(lastUpdated, jurisdiction),
+			privacyPolicy: getPrivacyPolicyES(lastUpdated, jurisdiction),
+		};
+	}
+	return {
+		lastUpdated,
+		termsAndConditions: getTermsAndConditionsEN(lastUpdated, jurisdiction),
+		privacyPolicy: getPrivacyPolicyEN(lastUpdated, jurisdiction),
+	};
+};
+
+export default getLegalContent;
+
+// English Version (Legal Reference)
+const getTermsAndConditionsEN = (lastUpdated: string, jurisdiction: string) => `FLOW — TERMS AND CONDITIONS
+Version ${LEGAL_VERSION} | Last updated: ${lastUpdated}
 
 These Terms and Conditions ("Terms") govern your access to and use of the Flow mobile application ("App" or "Service"), operated by Flow ("Company", "we", "us", or "our"). By downloading, accessing, or using Flow, you agree to be bound by these Terms. If you do not agree, you may not use the Service.
 
@@ -141,16 +170,15 @@ We may update these Terms from time to time. We will notify you of material chan
 
 15. GOVERNING LAW
 
-These Terms are governed by the laws of ${JURISDICTION}, without regard to conflict of law principles.
+These Terms are governed by the laws of ${jurisdiction}, without regard to conflict of law principles.
 
 
 16. CONTACT
 
 Questions about these Terms? Contact us at: ${CONTACT_EMAIL}`;
 
-
-export const PRIVACY_POLICY = `FLOW — PRIVACY POLICY
-Version ${LEGAL_VERSION} | Last updated: ${LEGAL_LAST_UPDATED}
+const getPrivacyPolicyEN = (lastUpdated: string, jurisdiction: string) => `FLOW — PRIVACY POLICY
+Version ${LEGAL_VERSION} | Last updated: ${lastUpdated}
 
 This Privacy Policy describes how we collect, use, and disclose your information when you use Flow. By using the Service, you agree to the collection and use of information in accordance with this policy.
 
@@ -260,4 +288,252 @@ We may update this Privacy Policy from time to time. We will notify you by posti
 
 Questions about this Privacy Policy? Contact us at: ${CONTACT_EMAIL}
 
-Flow is operated from ${JURISDICTION}.`;
+Flow is operated from ${jurisdiction}.`;
+
+// Spanish Version (For User Convenience)
+const getTermsAndConditionsES = (lastUpdated: string, jurisdiction: string) => `FLOW — TÉRMINOS Y CONDICIONES
+Versión ${LEGAL_VERSION} | Última actualización: ${lastUpdated}
+
+Estos Términos y Condiciones ("Términos") rigen su acceso y uso de la aplicación móvil Flow ("App" o "Servicio"), operada por Flow ("Compañía", "nosotros" o "nuestro"). Al descargar, acceder o usar Flow, usted acepta estar sujeto a estos Términos. Si no está de acuerdo, no puede usar el Servicio.
+
+
+1. DEFINICIONES
+
+• "Cuenta" significa una cuenta única creada para acceder a Flow.
+• "Contenido" significa cualquier texto, imágenes, fotos, nombres de usuario, fotos de perfil u otro material cargado o compartido a través del Servicio.
+• "Evento" significa un evento creado por un usuario, incluidos sus detalles, invitaciones y contenido.
+• "Misiones" significa indicaciones fotográficas generadas por inteligencia artificial durante los Eventos.
+
+
+2. ELEGIBILIDAD
+
+Debe tener al menos 16 años para usar Flow. Al usar el Servicio, usted declara que:
+• Cumple con el requisito de edad mínima
+• Tiene la capacidad legal para aceptar estos Términos
+
+
+3. REGISTRO DE CUENTA
+
+Para usar Flow, debe crear una Cuenta:
+• El registro requiere un número de teléfono válido
+• Un código de verificación de un solo uso (OTP) verificará su identidad
+• Luego puede elegir un nombre de usuario y foto de perfil
+
+Usted es responsable de mantener la confidencialidad de su cuenta y todas las actividades que ocurran bajo ella. Nos reservamos el derecho de suspender o terminar cuentas que violen estos Términos.
+
+
+4. USO DEL SERVICIO
+
+Flow le permite:
+• Crear Eventos con nombre, descripción, ubicación, fecha y hora
+• Invitar a otros usuarios a Eventos
+• Recibir Misiones generadas por IA durante los Eventos
+• Capturar y cargar fotos relacionadas con Eventos
+• Ver y compartir galerías de Eventos
+
+Usted acepta usar el Servicio solo para fines legales.
+
+
+5. CONTENIDO DEL USUARIO
+
+Propiedad: Usted retiene la propiedad de cualquier Contenido que cargue en Flow.
+
+Licencia: Al cargar Contenido, nos otorga una licencia no exclusiva, mundial y libre de regalías para alojar, almacenar, mostrar y procesar dicho Contenido únicamente para operar y mejorar el Servicio.
+
+Contenido Prohibido: Usted acepta no cargar Contenido que:
+• Sea ilegal, dañino o abusivo
+• Infrinja derechos de propiedad intelectual o privacidad
+• Contenga desnudez, contenido sexual que involucre a menores o violencia
+• Viole cualquier ley aplicable
+
+
+6. MISIONES GENERADAS POR IA
+
+Flow utiliza inteligencia artificial para generar Misiones durante los Eventos. Usted reconoce que:
+• Las Misiones se generan automáticamente con fines de entretenimiento
+• No garantizamos la precisión, relevancia o idoneidad de las Misiones
+• La participación en cualquier Misión es opcional
+
+
+7. PARTICIPACIÓN Y COMPARTIR EN EVENTOS
+
+• Los anfitriones de Eventos controlan la creación de Eventos e invitaciones
+• El Contenido compartido dentro de un Evento es visible para otros participantes
+• Una vez compartido, otros usuarios pueden ver o descargar su Contenido
+
+
+8. CONDUCTA PROHIBIDA
+
+Usted acepta no:
+• Usar el Servicio para actividades ilegales o dañinas
+• Acosar, abusar o dañar a otros usuarios
+• Cargar código malicioso o intentar comprometer el Servicio
+• Extraer datos, aplicar ingeniería inversa o hacer mal uso de la App
+• Hacerse pasar por otra persona o entidad
+
+
+9. PROPIEDAD INTELECTUAL
+
+La App, incluyendo su diseño, funciones, marca y tecnología subyacente, es propiedad de la Compañía y está protegida por las leyes de propiedad intelectual. No puede copiar, modificar, distribuir o crear obras derivadas sin permiso previo por escrito.
+
+
+10. TERMINACIÓN
+
+Podemos suspender o terminar su acceso en cualquier momento si:
+• Viola estos Términos
+• Su conducta daña el Servicio u otros usuarios
+• Lo requiere la ley
+
+Puede dejar de usar el Servicio en cualquier momento.
+
+
+11. LIMITACIÓN DE RESPONSABILIDAD
+
+En la máxima medida permitida por la ley:
+• El Servicio se proporciona "tal cual" y "según disponibilidad"
+• No somos responsables de ningún daño indirecto, incidental o consecuente
+• No garantizamos operación ininterrumpida o libre de errores
+
+El uso de Flow es bajo su propio riesgo.
+
+
+12. INDEMNIZACIÓN
+
+Usted acepta indemnizar y eximir de responsabilidad a la Compañía de cualquier reclamo, daño o gasto que surja de su uso del Servicio, su Contenido o su violación de estos Términos.
+
+
+13. PRIVACIDAD
+
+Su uso de Flow también está regido por nuestra Política de Privacidad, que explica cómo recopilamos y usamos datos personales.
+
+
+14. CAMBIOS A ESTOS TÉRMINOS
+
+Podemos actualizar estos Términos de vez en cuando. Le notificaremos de cambios materiales publicando Términos actualizados en la App. El uso continuado después de los cambios constituye aceptación.
+
+
+15. LEY APLICABLE
+
+Estos Términos se rigen por las leyes de ${jurisdiction}, sin considerar principios de conflicto de leyes.
+
+
+16. CONTACTO
+
+¿Preguntas sobre estos Términos? Contáctenos en: ${CONTACT_EMAIL}`;
+
+const getPrivacyPolicyES = (lastUpdated: string, jurisdiction: string) => `FLOW — POLÍTICA DE PRIVACIDAD
+Versión ${LEGAL_VERSION} | Última actualización: ${lastUpdated}
+
+Esta Política de Privacidad describe cómo recopilamos, usamos y divulgamos su información cuando usa Flow. Al usar el Servicio, usted acepta la recopilación y uso de información de acuerdo con esta política.
+
+
+1. DATOS QUE RECOPILAMOS
+
+Datos Personales:
+• Número de teléfono (para verificación de cuenta)
+• Nombre de usuario y foto de perfil
+• Fotos cargadas durante los Eventos
+
+Datos de Uso (recopilados automáticamente):
+• Tipo de dispositivo e identificadores únicos
+• Dirección IP y sistema operativo
+• Patrones de uso de la App y datos de diagnóstico
+
+
+2. CÓMO USAMOS SUS DATOS
+
+Usamos sus datos para:
+• Proporcionar y mantener el Servicio
+• Administrar su Cuenta y autenticación
+• Habilitar la funcionalidad de Eventos y compartir fotos
+• Generar Misiones basadas en IA durante los Eventos
+• Comunicar actualizaciones del servicio y notificaciones de seguridad
+• Mejorar el Servicio a través de análisis
+• Cumplir con obligaciones legales
+
+
+3. FOTOS Y MEDIOS
+
+Con su permiso, recopilamos fotos de la cámara y biblioteca de su dispositivo para:
+• Habilitar la captura y carga de fotos de Eventos
+• Generar galerías de Eventos
+• Apoyar Misiones fotográficas generadas por IA
+
+Las fotos pueden almacenarse en nuestros servidores o proveedores de nube de terceros. Puede administrar los permisos a través de la configuración de su dispositivo.
+
+
+4. VERIFICACIÓN DE CUENTA
+
+Usamos autenticación basada en teléfono:
+• Se envía un código de verificación de un solo uso (OTP) por SMS
+• Utilizamos proveedores de terceros (por ejemplo, Twilio) para la entrega
+• Su número de teléfono se usa estrictamente para autenticación y comunicación relacionada con la cuenta
+
+
+5. COMPARTIR DATOS
+
+Podemos compartir sus datos con:
+
+Proveedores de Servicios:
+• Entrega de SMS/OTP (por ejemplo, Twilio)
+• Almacenamiento en la nube (por ejemplo, Google Cloud Storage)
+• Servicios de procesamiento de imágenes
+
+Otros Usuarios:
+• El Contenido compartido dentro de un Evento es visible para los participantes
+
+También podemos compartir datos para transferencias comerciales (fusiones, adquisiciones) o cuando lo requiera la ley.
+
+
+6. RETENCIÓN DE DATOS
+
+Retenemos sus datos solo el tiempo necesario para los propósitos descritos aquí. Podemos retener cierta información para:
+• Cumplir con obligaciones legales
+• Resolver disputas
+• Hacer cumplir acuerdos
+
+
+7. TRANSFERENCIAS DE DATOS
+
+Su información puede procesarse en servidores fuera de su país. Al usar Flow, usted consiente dichas transferencias. Tomamos medidas razonables para garantizar que sus datos se traten de manera segura.
+
+
+8. SUS DERECHOS
+
+Usted tiene derecho a:
+• Acceder a sus datos personales
+• Corregir información inexacta
+• Solicitar la eliminación de sus datos
+
+Puede eliminar cierta información directamente en la App o contactarnos para obtener ayuda. Podemos retener algunos datos cuando sea legalmente requerido.
+
+
+9. SEGURIDAD DE DATOS
+
+Usamos medidas comercialmente razonables para proteger sus datos. Sin embargo, ningún método de transmisión o almacenamiento es 100% seguro, y no podemos garantizar seguridad absoluta.
+
+
+10. PRIVACIDAD DE MENORES
+
+Flow no está dirigido a menores de 16 años. No recopilamos a sabiendas datos de menores de 16 años. Si cree que un menor nos ha proporcionado datos personales, contáctenos para que podamos eliminarlo.
+
+
+11. ENLACES DE TERCEROS
+
+La App puede contener enlaces a sitios web de terceros. No somos responsables de su contenido o prácticas de privacidad.
+
+
+12. CAMBIOS A ESTA POLÍTICA
+
+Podemos actualizar esta Política de Privacidad de vez en cuando. Le notificaremos publicando la política actualizada en la App. Los cambios son efectivos cuando se publican.
+
+
+13. CONTACTO
+
+¿Preguntas sobre esta Política de Privacidad? Contáctenos en: ${CONTACT_EMAIL}
+
+Flow opera desde ${jurisdiction}.`;
+
+// Backward compatibility exports
+export const TERMS_AND_CONDITIONS = getTermsAndConditionsEN('January 12, 2026', 'Colombia');
+export const PRIVACY_POLICY = getPrivacyPolicyEN('January 12, 2026', 'Colombia');

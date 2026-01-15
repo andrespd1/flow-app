@@ -1,0 +1,17 @@
+{
+  "flow.screens.Notifications.title": "Notificaciones",
+  "flow.screens.Notifications.markAllAsRead": "Marcar todas como leídas",
+  "flow.screens.Notifications.today": "Hoy",
+  "flow.screens.Notifications.yesterday": "Ayer",
+  "flow.screens.Notifications.thisWeek": "Esta Semana",
+  "flow.screens.Notifications.thisMonth": "Este Mes",
+  "flow.screens.Notifications.older": "Anteriores",
+  "flow.screens.Notifications.emptyStatePrimary": "¡Estás al día!",
+  "flow.screens.Notifications.emptyStateSecondary": "Recibirás notificaciones para:",
+  "flow.screens.Notifications.emptyStateInvitations": "Invitaciones a eventos",
+  "flow.screens.Notifications.emptyStatePhotos": "Nuevas fotos y misiones",
+  "flow.screens.Notifications.emptyStateUpdates": "Actualizaciones de eventos",
+  "flow.screens.Notifications.errorLoading": "Error al cargar notificaciones",
+  "flow.screens.Notifications.errorMarkingAsRead": "Error al marcar notificaciones como leídas",
+  "flow.screens.Notifications.retry": "Reintentar"
+}

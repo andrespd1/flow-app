@@ -1,5 +1,5 @@
 import { Alert } from 'react-native';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import OnboardingTemplate from '../Templates/Onboarding/OnboardingTemplate';
 import termsConditionsMessages from './termsConditionsMessages';
 import { useNavigation, CommonActions } from '@react-navigation/native';
@@ -11,16 +11,21 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { AuthStackParamList } from '@src/navigation/types';
 import LegalDocumentViewer from './LegalDocumentViewer';
-import { TERMS_AND_CONDITIONS, PRIVACY_POLICY, LEGAL_VERSION } from './legalContent';
+import getLegalContent, { LEGAL_VERSION } from './legalContent';
+import { useLanguage } from '@src/contexts/LanguageContext';
 
 type TermsConditionsScreenNavigationProp = StackNavigationProp<AuthStackParamList, 'TermsConditions'>;
 
 const TermsConditionsScreen = () => {
 	const navigation = useNavigation<TermsConditionsScreenNavigationProp>();
 	const intl = useIntl();
+	const { locale } = useLanguage();
 	const [isLoading, setIsLoading] = useState(false);
 	const [showExitModal, setShowExitModal] = useState(false);
 	const [hasReadDocuments, setHasReadDocuments] = useState(false);
+
+	// Get legal content in the user's selected language
+	const legalContent = useMemo(() => getLegalContent(locale), [locale]);
 
 	const handleAcceptTerms = async () => {
 		setIsLoading(true);
@@ -89,8 +94,8 @@ const TermsConditionsScreen = () => {
 				expandContent
 			>
 				<LegalDocumentViewer
-					termsContent={TERMS_AND_CONDITIONS}
-					privacyContent={PRIVACY_POLICY}
+					termsContent={legalContent.termsAndConditions}
+					privacyContent={legalContent.privacyPolicy}
 					onScrollComplete={handleScrollComplete}
 				/>
 			</OnboardingTemplate>

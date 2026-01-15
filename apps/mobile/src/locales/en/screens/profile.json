@@ -1,0 +1,12 @@
+{
+  "flow.screens.Profile.title": "Profile",
+  "flow.screens.Profile.nextEventOn": "Next event on {date}",
+  "flow.screens.Profile.noUpcomingEvents": "No upcoming events",
+  "flow.screens.Profile.myActivity": "My activity",
+  "flow.screens.Profile.eventsCount": "{count, plural, =0 {No events} one {# event} other {# events}}",
+  "flow.screens.Profile.photos": "{count, plural, =0 {No photos} one {# photo} other {# photos}}",
+  "flow.screens.Profile.people": "{count, plural, =0 {No people} one {# person} other {# people}}",
+  "flow.screens.Profile.loading": "Loading profile...",
+  "flow.screens.Profile.errorLoadingProfile": "Failed to load profile",
+  "flow.screens.Profile.retry": "Retry"
+}

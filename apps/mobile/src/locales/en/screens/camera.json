@@ -1,0 +1,13 @@
+{
+  "flow.screens.Camera.captureButton": "Capture",
+  "flow.screens.Camera.permissionDenied": "Camera Access Required",
+  "flow.screens.Camera.permissionMessage": "To capture photos for this prompt, we need access to your camera.",
+  "flow.screens.Camera.permissionRequestButton": "Allow Camera Access",
+  "flow.screens.Camera.permissionSettingsButton": "Open Settings",
+  "flow.screens.Camera.permissionCancel": "Cancel",
+  "flow.screens.Camera.errorCapturing": "Error capturing photos",
+  "flow.screens.Camera.errorMessage": "Failed to capture photos. Please try again.",
+  "flow.screens.Camera.promptLabel": "Capture this:",
+  "flow.screens.Camera.capturingBack": "Capturing back camera...",
+  "flow.screens.Camera.capturingFront": "Capturing front camera..."
+}

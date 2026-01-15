@@ -2,15 +2,14 @@ import { useMemo } from 'react';
 import { View, ScrollView, StyleSheet, ViewStyle, TextStyle } from 'react-native';
 import { Container, Text, Icon } from '@src/components';
 import { useTheme } from '@src/theme';
-import {
-	TERMS_AND_CONDITIONS,
-	PRIVACY_POLICY,
-	LEGAL_VERSION,
-	LEGAL_LAST_UPDATED,
-} from '../TermsConditions/legalContent';
+import getLegalContent, { LEGAL_VERSION } from '../TermsConditions/legalContent';
+import { useLanguage } from '@src/contexts/LanguageContext';
 
 export default function LegalScreen() {
 	const { theme } = useTheme();
+	const { locale } = useLanguage();
+
+	const legalContent = useMemo(() => getLegalContent(locale), [locale]);
 
 	const styles = useMemo(
 		() =>
@@ -81,7 +80,7 @@ export default function LegalScreen() {
 				<View style={styles.versionBadge}>
 					<Icon name="information-circle-outline" size="xs" color={theme.colors.primary} />
 					<Text style={styles.versionText} weight="medium">
-						v{LEGAL_VERSION} · {LEGAL_LAST_UPDATED}
+						v{LEGAL_VERSION} · {legalContent.lastUpdated}
 					</Text>
 				</View>
 
@@ -95,7 +94,7 @@ export default function LegalScreen() {
 							Terms and Conditions
 						</Text>
 					</View>
-					<Text style={styles.documentContent}>{TERMS_AND_CONDITIONS}</Text>
+					<Text style={styles.documentContent}>{legalContent.termsAndConditions}</Text>
 				</View>
 
 				<View style={styles.divider} />
@@ -110,7 +109,7 @@ export default function LegalScreen() {
 							Privacy Policy
 						</Text>
 					</View>
-					<Text style={styles.documentContent}>{PRIVACY_POLICY}</Text>
+					<Text style={styles.documentContent}>{legalContent.privacyPolicy}</Text>
 				</View>
 			</ScrollView>
 		</Container>

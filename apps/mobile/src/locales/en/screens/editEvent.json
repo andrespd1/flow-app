@@ -1,0 +1,14 @@
+{
+  "flow.screens.EditEvent.screenTitle": "Edit Event",
+  "flow.screens.EditEvent.eventBasicsTitle": "Event basics",
+  "flow.screens.EditEvent.whenTitle": "When",
+  "flow.screens.EditEvent.whereTitle": "Where",
+  "flow.screens.EditEvent.updateButton": "Update Event",
+  "flow.screens.EditEvent.loadingEvent": "Loading event...",
+  "flow.screens.EditEvent.errorLoadingEvent": "Failed to load event details",
+  "flow.screens.EditEvent.errorNotCreator": "Only the event creator can edit this event",
+  "flow.screens.EditEvent.errorEventCompleted": "Cannot edit a completed event",
+  "flow.screens.EditEvent.successMessage": "Event updated successfully",
+  "flow.screens.EditEvent.errorUpdating": "Failed to update event",
+  "flow.screens.EditEvent.startDateDisabledDisclaimer": "Start date can't be edited because the event is already active"
+}

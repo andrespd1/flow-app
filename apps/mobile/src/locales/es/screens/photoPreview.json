@@ -1,0 +1,10 @@
+{
+  "flow.screens.PhotoPreview.missionCompleteTitle": "Misión",
+  "flow.screens.PhotoPreview.acceptButton": "Subir Fotos",
+  "flow.screens.PhotoPreview.declineButton": "Repetir",
+  "flow.screens.PhotoPreview.uploadSuccessMessage": "¡Fotos subidas exitosamente!",
+  "flow.screens.PhotoPreview.uploadErrorTitle": "Error al Subir",
+  "flow.screens.PhotoPreview.uploadErrorMessage": "Error al subir fotos. Por favor intenta de nuevo.",
+  "flow.screens.PhotoPreview.okButton": "OK",
+  "flow.screens.PhotoPreview.uploadQueuedMessage": "¡Foto guardada! Se subirá cuando estés en línea nuevamente."
+}

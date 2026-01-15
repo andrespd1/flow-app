@@ -1,0 +1,14 @@
+{
+  "flow.screens.EditEvent.screenTitle": "Editar Evento",
+  "flow.screens.EditEvent.eventBasicsTitle": "Información básica del evento",
+  "flow.screens.EditEvent.whenTitle": "Cuándo",
+  "flow.screens.EditEvent.whereTitle": "Dónde",
+  "flow.screens.EditEvent.updateButton": "Actualizar Evento",
+  "flow.screens.EditEvent.loadingEvent": "Cargando evento...",
+  "flow.screens.EditEvent.errorLoadingEvent": "Error al cargar detalles del evento",
+  "flow.screens.EditEvent.errorNotCreator": "Solo el creador del evento puede editar este evento",
+  "flow.screens.EditEvent.errorEventCompleted": "No se puede editar un evento completado",
+  "flow.screens.EditEvent.successMessage": "Evento actualizado exitosamente",
+  "flow.screens.EditEvent.errorUpdating": "Error al actualizar el evento",
+  "flow.screens.EditEvent.startDateDisabledDisclaimer": "La fecha de inicio no se puede editar porque el evento ya está activo"
+}

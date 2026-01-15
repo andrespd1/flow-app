@@ -1,0 +1,13 @@
+{
+  "flow.screens.Camera.captureButton": "Capturar",
+  "flow.screens.Camera.permissionDenied": "Se Requiere Acceso a la Cámara",
+  "flow.screens.Camera.permissionMessage": "Para capturar fotos para esta misión, necesitamos acceso a tu cámara.",
+  "flow.screens.Camera.permissionRequestButton": "Permitir Acceso a Cámara",
+  "flow.screens.Camera.permissionSettingsButton": "Abrir Ajustes",
+  "flow.screens.Camera.permissionCancel": "Cancelar",
+  "flow.screens.Camera.errorCapturing": "Error al capturar fotos",
+  "flow.screens.Camera.errorMessage": "Error al capturar fotos. Por favor intenta de nuevo.",
+  "flow.screens.Camera.promptLabel": "Captura esto:",
+  "flow.screens.Camera.capturingBack": "Capturando cámara trasera...",
+  "flow.screens.Camera.capturingFront": "Capturando cámara frontal..."
+}

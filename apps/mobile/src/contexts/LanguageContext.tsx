@@ -2,8 +2,9 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { IntlProvider } from 'react-intl';
 import { USER_LANGUAGE_KEY } from '@src/constants';
+import translations, { type SupportedLocale } from '@src/locales';
 
-type Locale = 'en' | 'es';
+type Locale = SupportedLocale;
 
 interface LanguageContextValue {
 	locale: Locale;
@@ -63,7 +64,7 @@ export const LanguageProvider = ({ children }: LanguageProviderProps) => {
 
 	return (
 		<LanguageContext.Provider value={value}>
-			<IntlProvider locale={localeState} messages={{}}>
+			<IntlProvider locale={localeState} messages={translations[localeState]}>
 				{children}
 			</IntlProvider>
 		</LanguageContext.Provider>

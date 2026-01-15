@@ -1,0 +1,17 @@
+{
+  "flow.screens.Notifications.title": "Notifications",
+  "flow.screens.Notifications.markAllAsRead": "Mark all as read",
+  "flow.screens.Notifications.today": "Today",
+  "flow.screens.Notifications.yesterday": "Yesterday",
+  "flow.screens.Notifications.thisWeek": "This Week",
+  "flow.screens.Notifications.thisMonth": "This Month",
+  "flow.screens.Notifications.older": "Older",
+  "flow.screens.Notifications.emptyStatePrimary": "You're all caught up!",
+  "flow.screens.Notifications.emptyStateSecondary": "You'll receive notifications for:",
+  "flow.screens.Notifications.emptyStateInvitations": "Event invitations",
+  "flow.screens.Notifications.emptyStatePhotos": "New photos & prompts",
+  "flow.screens.Notifications.emptyStateUpdates": "Event updates",
+  "flow.screens.Notifications.errorLoading": "Failed to load notifications",
+  "flow.screens.Notifications.errorMarkingAsRead": "Failed to mark notifications as read",
+  "flow.screens.Notifications.retry": "Retry"
+}

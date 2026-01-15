@@ -1,0 +1,14 @@
+{
+  "flow.screens.Feed.errorState.title": "Algo salió mal",
+  "flow.screens.Feed.errorState.retry": "Intentar de nuevo",
+  "flow.screens.Feed.emptyState.title": "¿Listo para capturar tu primera historia?",
+  "flow.screens.Feed.emptyState.subtitle": "Crea un evento e invita a amigos para comenzar a coordinar fotos grupales increíbles.",
+  "flow.screens.Feed.emptyState.button": "Crear Evento",
+  "flow.screens.Feed.notificationPermission.title": "No te pierdas de los planes",
+  "flow.screens.Feed.notificationPermission.description": "Recibe notificaciones cuando amigos te inviten a eventos, cuando los planes cambien y cuando personas se dirijan a los mismos lugares que tú.",
+  "flow.screens.Feed.notificationPermission.enableNotifications": "Activar notificaciones",
+  "flow.screens.Feed.notificationPermission.maybeLater": "Tal vez después",
+  "flow.screens.Feed.notificationBanner.title": "Mantente informado",
+  "flow.screens.Feed.notificationBanner.description": "Activa las notificaciones en Ajustes para no perderte invitaciones a eventos",
+  "flow.screens.Feed.notificationBanner.action": "Abrir Ajustes"
+}
