@@ -9,17 +9,18 @@ import UserAvatar from '@src/components/UserAvatar';
 import { Submission } from '@src/components/PhotoPromptItem/PhotoPromptItem';
 import { formatSmartDateTime } from '@src/utils/dateUtils';
 
+const SCOPE = 'flow.screens.EventDetails.SubmissionPickerBottomSheet';
 const SubmissionPickerMessages = defineMessages({
 	title: {
-		id: 'submissionPicker.title',
+		id: `${SCOPE}.title`,
 		defaultMessage: 'Mission Photos',
 	},
 	completed: {
-		id: 'submissionPicker.completed',
+		id: `${SCOPE}.completed`,
 		defaultMessage: 'Completed',
 	},
 	notCompleted: {
-		id: 'submissionPicker.notCompleted',
+		id: `${SCOPE}.notCompleted`,
 		defaultMessage: 'Not Completed',
 	},
 });

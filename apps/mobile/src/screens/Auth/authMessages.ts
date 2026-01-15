@@ -1,25 +1,25 @@
-export const scope = 'flow.onboarding.auth';
 import { defineMessages } from 'react-intl';
 
+const SCOPE = 'flow.onboarding.Auth';
 export default defineMessages({
 	title: {
-		id: `${scope}.title`,
+		id: `${SCOPE}.title`,
 		defaultMessage: 'What is your phone number?',
 	},
 	description: {
-		id: `${scope}.description`,
+		id: `${SCOPE}.description`,
 		defaultMessage: 'We will send you a 6-digit code via SMS or WhatsApp',
 	},
 	sendCodeBtn: {
-		id: `${scope}.sendCodeBtn`,
+		id: `${SCOPE}.sendCodeBtn`,
 		defaultMessage: 'Send SMS code',
 	},
 	callMe: {
-		id: `${scope}.callMe`,
+		id: `${SCOPE}.callMe`,
 		defaultMessage: 'Call me instead',
 	},
 	sendViaWhatsapp: {
-		id: `${scope}.sendViaWhatsapp`,
+		id: `${SCOPE}.sendViaWhatsapp`,
 		defaultMessage: 'Send via WhatsApp',
 	},
 });

@@ -1,61 +1,63 @@
 import { defineMessages } from 'react-intl';
 
-const SCOPE = 'flow.onboarding.createEvent';
+const SCOPE = 'flow.screens.CreateEvent';
 
-// Event Title Step Messages
+const EVENT_TITLE_SCOPE = 'evenTitleStep';
 const eventTitleStepMessages = defineMessages({
 	title: {
-		id: `${SCOPE}.eventTitleStep.title`,
+		id: `${SCOPE}.${EVENT_TITLE_SCOPE}.title`,
 		defaultMessage: "Let's plan something epic 🎉",
 	},
 	description: {
-		id: `${SCOPE}.eventTitleStep.description`,
+		id: `${SCOPE}.${EVENT_TITLE_SCOPE}.description`,
 		defaultMessage: 'Create coordinated photo magic with your crew',
 	},
 	primaryAction: {
-		id: `${SCOPE}.eventTitleStep.primaryAction`,
+		id: `${SCOPE}.${EVENT_TITLE_SCOPE}.primaryAction`,
 		defaultMessage: 'Pick dates',
 	},
 	eventTypeDisclaimer: {
-		id: `${SCOPE}.eventTitleStep.eventTypeDisclaimer`,
+		id: `${SCOPE}.${EVENT_TITLE_SCOPE}.eventTypeDisclaimer`,
 		defaultMessage: "Not sure? We'll figure it out later",
 	},
 });
 
-// Event Date Step Messages
+const EVENT_DATE_SCOPE = 'eventDateStep';
 const eventDateStepMessages = defineMessages({
 	description: {
-		id: `${SCOPE}.eventDateStep.description`,
+		id: `${SCOPE}.${EVENT_DATE_SCOPE}.description`,
 		defaultMessage: 'When are we doing this?',
 	},
 	primaryAction: {
-		id: `${SCOPE}.eventDateStep.primaryAction`,
+		id: `${SCOPE}.${EVENT_DATE_SCOPE}.primaryAction`,
 		defaultMessage: 'Choose location',
 	},
 });
 
+const EVENT_LOCATION_SCOPE = 'eventLocationStep';
 const eventLocationStepMessages = defineMessages({
 	description: {
-		id: `${SCOPE}.eventLocationStep.description`,
+		id: `${SCOPE}.${EVENT_LOCATION_SCOPE}.description`,
 		defaultMessage: 'Where should everyone meet?',
 	},
 	primaryAction: {
-		id: `${SCOPE}.eventLocationStep.primaryAction`,
+		id: `${SCOPE}.${EVENT_LOCATION_SCOPE}.primaryAction`,
 		defaultMessage: 'Add details',
 	},
 });
 
+const EVENT_DETAILS_SCOPE = 'eventDetailsStep';
 const eventDetailsStepMessages = defineMessages({
 	description: {
-		id: `${SCOPE}.eventDetailsStep.description`,
+		id: `${SCOPE}.${EVENT_DETAILS_SCOPE}.description`,
 		defaultMessage: 'Tell everyone what to expect',
 	},
 	primaryAction: {
-		id: `${SCOPE}.eventDetailsStep.primaryAction`,
+		id: `${SCOPE}.${EVENT_DETAILS_SCOPE}.primaryAction`,
 		defaultMessage: 'Create event',
 	},
 	previewDescription: {
-		id: `${SCOPE}.eventDetailsStep.previewDescription`,
+		id: `${SCOPE}.${EVENT_DETAILS_SCOPE}.previewDescription`,
 		defaultMessage: 'Your event looks like',
 	},
 });
@@ -113,7 +115,8 @@ const globalMessages = defineMessages({
 	},
 	notificationPermissionDescription: {
 		id: `${SCOPE}.notificationPermissionDescription`,
-		defaultMessage: 'Get notified when guests RSVP to your events, when someone comments, and when you receive invitations from others.',
+		defaultMessage:
+			'Get notified when guests RSVP to your events, when someone comments, and when you receive invitations from others.',
 	},
 	enableNotifications: {
 		id: `${SCOPE}.enableNotifications`,

@@ -9,25 +9,26 @@ import { GetEventDetailsResponse } from '@flow/shared/responses';
 import { useNavigation, CommonActions } from '@react-navigation/native';
 import { optimisticMissionService, photoUploadQueue, PhotoUploadQueueItem } from '@src/services/queues';
 
+const SCOPE = 'flow.screens.ActiveGalleryView';
 const ActiveGalleryViewMessages = defineMessages({
 	headerTitle: {
-		id: 'activeGalleryView.headerTitle',
+		id: `${SCOPE}.headerTitle`,
 		defaultMessage: 'Time to capture the moment!',
 	},
 	yourMissions: {
-		id: 'activeGalleryView.yourMissions',
+		id: `${SCOPE}.yourMissions`,
 		defaultMessage: 'Your missions',
 	},
 	fromOthers: {
-		id: 'activeGalleryView.fromOthers',
+		id: `${SCOPE}.fromOthers`,
 		defaultMessage: 'From others',
 	},
 	missionsComingSoon: {
-		id: 'activeGalleryView.missionsComingSoon',
+		id: `${SCOPE}.missionsComingSoon`,
 		defaultMessage: 'Hang tight!',
 	},
 	notificationHint: {
-		id: 'activeGalleryView.notificationHint',
+		id: `${SCOPE}.notificationHint`,
 		defaultMessage: "We'll ping you when it's time to snap some photos!",
 	},
 });

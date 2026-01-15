@@ -4,9 +4,10 @@ import PhotoPromptItem, { Submission } from '@src/components/PhotoPromptItem/Pho
 import { GetEventDetailsResponse } from '@flow/shared';
 import { Stack } from '@src/components';
 
+const SCOPE = 'flow.screens.EventDetails.MissionsBottomSheet';
 const MissionsBottomSheetMessages = defineMessages({
 	title: {
-		id: 'missionsBottomSheet.title',
+		id: `${SCOPE}.title`,
 		defaultMessage: "{eventName}'s missions",
 	},
 });

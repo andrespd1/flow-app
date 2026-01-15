@@ -8,13 +8,14 @@ import { BASE_COLORS } from '@src/theme/colors';
 import { Icon, Stack, Text } from '@src/components/base';
 import { POV } from '../../hooks/useGalleryNavigation';
 
+const SCOPE = 'flow.screens.GridView';
 const GridViewMessages = defineMessages({
 	photos: {
-		id: 'gridView.photos',
+		id: `${SCOPE}.photos`,
 		defaultMessage: '{count} photos',
 	},
 	missions: {
-		id: 'gridView.missions',
+		id: `${SCOPE}.missions`,
 		defaultMessage: '{count} Missions',
 	},
 });

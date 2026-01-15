@@ -1,6 +1,6 @@
 import { defineMessages } from 'react-intl';
 
-const SCOPE = 'editEvent';
+const SCOPE = 'flow.screens.EditEvent';
 
 const editEventScreenMessages = defineMessages({
 	screenTitle: {

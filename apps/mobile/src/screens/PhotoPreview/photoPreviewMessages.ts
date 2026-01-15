@@ -1,36 +1,37 @@
 import { defineMessages } from 'react-intl';
 
+const SCOPE = 'flow.screens.PhotoPreview';
 export const photoPreviewMessages = defineMessages({
 	missionCompleteTitle: {
-		id: 'photoPreview.missionCompleteTitle',
+		id: `${SCOPE}.missionCompleteTitle`,
 		defaultMessage: 'Mission',
 	},
 	acceptButton: {
-		id: 'photoPreview.acceptButton',
+		id: `${SCOPE}.acceptButton`,
 		defaultMessage: 'Upload Photos',
 	},
 	declineButton: {
-		id: 'photoPreview.declineButton',
+		id: `${SCOPE}.declineButton`,
 		defaultMessage: 'Retake',
 	},
 	uploadSuccessMessage: {
-		id: 'photoPreview.uploadSuccessMessage',
+		id: `${SCOPE}.uploadSuccessMessage`,
 		defaultMessage: 'Photos uploaded successfully!',
 	},
 	uploadErrorTitle: {
-		id: 'photoPreview.uploadErrorTitle',
+		id: `${SCOPE}.uploadErrorTitle`,
 		defaultMessage: 'Upload Failed',
 	},
 	uploadErrorMessage: {
-		id: 'photoPreview.uploadErrorMessage',
+		id: `${SCOPE}.uploadErrorMessage`,
 		defaultMessage: 'Failed to upload photos. Please try again.',
 	},
 	okButton: {
-		id: 'photoPreview.okButton',
+		id: `${SCOPE}.okButton`,
 		defaultMessage: 'OK',
 	},
 	uploadQueuedMessage: {
-		id: 'photoPreview.uploadQueuedMessage',
+		id: `${SCOPE}.uploadQueuedMessage`,
 		defaultMessage: "Photo saved! Will upload when you're back online.",
 	},
 });

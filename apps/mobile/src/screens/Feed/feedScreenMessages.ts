@@ -1,53 +1,54 @@
-export const scope = 'flow.feed';
 import { defineMessages } from 'react-intl';
 
+const SCOPE = 'flow.screens.Feed';
 export default defineMessages({
 	errorStateTitle: {
-		id: `${scope}.errorState.title`,
+		id: `${SCOPE}.errorState.title`,
 		defaultMessage: 'Something went wrong',
 	},
 	errorStateRetry: {
-		id: `${scope}.errorState.retry`,
+		id: `${SCOPE}.errorState.retry`,
 		defaultMessage: 'Try Again',
 	},
 	emptyStateTitle: {
-		id: `${scope}.emptyState.title`,
+		id: `${SCOPE}.emptyState.title`,
 		defaultMessage: 'Ready to capture your first story?',
 	},
 	emptyStateSubtitle: {
-		id: `${scope}.emptyState.subtitle`,
+		id: `${SCOPE}.emptyState.subtitle`,
 		defaultMessage: 'Create an event and invite friends to start coordinating amazing group photos.',
 	},
 	emptyStateButton: {
-		id: `${scope}.emptyState.button`,
+		id: `${SCOPE}.emptyState.button`,
 		defaultMessage: 'Create Event',
 	},
 	notificationPermissionTitle: {
-		id: `${scope}.notificationPermission.title`,
+		id: `${SCOPE}.notificationPermission.title`,
 		defaultMessage: "Don't miss out on plans",
 	},
 	notificationPermissionDescription: {
-		id: `${scope}.notificationPermission.description`,
-		defaultMessage: 'Get notified when friends invite you to events, when plans change, and when people are heading to the same spots as you.',
+		id: `${SCOPE}.notificationPermission.description`,
+		defaultMessage:
+			'Get notified when friends invite you to events, when plans change, and when people are heading to the same spots as you.',
 	},
 	enableNotifications: {
-		id: `${scope}.notificationPermission.enableNotifications`,
+		id: `${SCOPE}.notificationPermission.enableNotifications`,
 		defaultMessage: 'Enable notifications',
 	},
 	maybeLater: {
-		id: `${scope}.notificationPermission.maybeLater`,
+		id: `${SCOPE}.notificationPermission.maybeLater`,
 		defaultMessage: 'Maybe later',
 	},
 	notificationBannerTitle: {
-		id: `${scope}.notificationBanner.title`,
+		id: `${SCOPE}.notificationBanner.title`,
 		defaultMessage: 'Stay in the loop',
 	},
 	notificationBannerDescription: {
-		id: `${scope}.notificationBanner.description`,
+		id: `${SCOPE}.notificationBanner.description`,
 		defaultMessage: 'Enable notifications in Settings to never miss event invites',
 	},
 	notificationBannerAction: {
-		id: `${scope}.notificationBanner.action`,
+		id: `${SCOPE}.notificationBanner.action`,
 		defaultMessage: 'Open Settings',
 	},
 });

@@ -7,14 +7,8 @@ import ThumbnailStack from './components/ThumbnailStack';
 import RequestChangeForm from './components/RequestChangeForm';
 import PhotoPromptInfo from './components/PhotoPromptInfo';
 import { GetEventDetailsResponse } from '@flow/shared';
-import { useIntl, defineMessages } from 'react-intl';
-
-const photoPromptItemMessages = defineMessages({
-	uploading: {
-		id: 'photoPromptItem.uploading',
-		defaultMessage: 'Uploading...',
-	},
-});
+import { useIntl } from 'react-intl';
+import { PhotoPromptItemMessages } from './PhotoPromptItemMessages';
 
 interface Participant {
 	userId?: string;
@@ -153,7 +147,7 @@ const PhotoPromptItem = ({
 								<Stack direction="horizontal" align="center" gap="xs">
 									<ActivityIndicator size="small" color={theme.colors.primary} />
 									<Text size="sm" style={{ color: theme.colors.textSecondary }}>
-										{intl.formatMessage(photoPromptItemMessages.uploading)}
+										{intl.formatMessage(PhotoPromptItemMessages.uploading)}
 									</Text>
 								</Stack>
 							)}

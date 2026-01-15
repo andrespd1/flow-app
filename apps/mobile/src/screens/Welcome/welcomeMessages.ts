@@ -1,21 +1,21 @@
-export const scope = 'flow.onboarding.welcome';
 import { defineMessages } from 'react-intl';
 
+export const SCOPE = 'flow.onboarding.Welcome';
 export default defineMessages({
 	title: {
-		id: `${scope}.title`,
+		id: `${SCOPE}.title`,
 		defaultMessage: 'Welcome to',
 	},
 	subtitle: {
-		id: `${scope}.subtitle`,
+		id: `${SCOPE}.subtitle`,
 		defaultMessage: "Turn any hangout into a photo story you'll actually want to relive.",
 	},
 	appName: {
-		id: `${scope}.appName`,
+		id: `${SCOPE}.appName`,
 		defaultMessage: 'Flow',
 	},
 	getStarted: {
-		id: `${scope}.getStarted`,
+		id: `${SCOPE}.getStarted`,
 		defaultMessage: 'Get started',
 	},
 });

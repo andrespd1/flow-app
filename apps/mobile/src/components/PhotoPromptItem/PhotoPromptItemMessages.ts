@@ -1,20 +1,26 @@
 import { defineMessages } from 'react-intl';
 
+const SCOPE = 'flow.components.PhotoPromptItem';
+
 export const PhotoPromptItemMessages = defineMessages({
+	uploading: {
+		id: `${SCOPE}.uploading`,
+		defaultMessage: 'Uploading...',
+	},
 	sharedWith: {
-		id: 'photoPromptItem.sharedWith',
+		id: `${SCOPE}.sharedWith`,
 		defaultMessage: 'Shared with: ',
 	},
 	assignedTo: {
-		id: 'photoPromptItem.assignedTo',
+		id: `${SCOPE}.assignedTo`,
 		defaultMessage: 'Assigned to: ',
 	},
 	changeRequestPrompt: {
-		id: 'photoPromptItem.changeRequestPrompt',
+		id: `${SCOPE}.changeRequestPrompt`,
 		defaultMessage: "Don't like this photo mission? Tell us what you'd prefer!",
 	},
 	changeRequestPlaceholder: {
-		id: 'photoPromptItem.changeRequestPlaceholder',
+		id: `${SCOPE}.changeRequestPlaceholder`,
 		defaultMessage: "e.g., 'More action shots' or 'Focus on food'",
 	},
 });

@@ -1,21 +1,21 @@
-export const scope = 'flow.onboarding.validateOtp';
 import { defineMessages } from 'react-intl';
 
+const SCOPE = 'flow.onboarding.ValidateOtp';
 export default defineMessages({
 	title: {
-		id: `${scope}.title`,
+		id: `${SCOPE}.title`,
 		defaultMessage: 'Check your phone',
 	},
 	description: {
-		id: `${scope}.description`,
+		id: `${SCOPE}.description`,
 		defaultMessage: 'Enter the code sent to {phoneNumber}',
 	},
 	primaryAction: {
-		id: `${scope}.primaryAction`,
+		id: `${SCOPE}.primaryAction`,
 		defaultMessage: 'Verify',
 	},
 	secondaryAction: {
-		id: `${scope}.secondaryAction`,
+		id: `${SCOPE}.secondaryAction`,
 		defaultMessage: 'Back',
 	},
 });

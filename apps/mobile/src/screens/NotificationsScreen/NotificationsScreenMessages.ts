@@ -1,64 +1,65 @@
 import { defineMessages } from 'react-intl';
 
+const SCOPE = 'flow.screens.Notifications';
 export const NotificationsScreenMessages = defineMessages({
 	title: {
-		id: 'notificationsScreen.title',
+		id: `${SCOPE}.title`,
 		defaultMessage: 'Notifications',
 	},
 	markAllAsRead: {
-		id: 'notificationsScreen.markAllAsRead',
+		id: `${SCOPE}.markAllAsRead`,
 		defaultMessage: 'Mark all as read',
 	},
 	today: {
-		id: 'notificationsScreen.today',
+		id: `${SCOPE}.today`,
 		defaultMessage: 'Today',
 	},
 	yesterday: {
-		id: 'notificationsScreen.yesterday',
+		id: `${SCOPE}.yesterday`,
 		defaultMessage: 'Yesterday',
 	},
 	thisWeek: {
-		id: 'notificationsScreen.thisWeek',
+		id: `${SCOPE}.thisWeek`,
 		defaultMessage: 'This Week',
 	},
 	thisMonth: {
-		id: 'notificationsScreen.thisMonth',
+		id: `${SCOPE}.thisMonth`,
 		defaultMessage: 'This Month',
 	},
 	older: {
-		id: 'notificationsScreen.older',
+		id: `${SCOPE}.older`,
 		defaultMessage: 'Older',
 	},
 	emptyStatePrimary: {
-		id: 'notificationsScreen.emptyStatePrimary',
+		id: `${SCOPE}.emptyStatePrimary`,
 		defaultMessage: "You're all caught up!",
 	},
 	emptyStateSecondary: {
-		id: 'notificationsScreen.emptyStateSecondary',
+		id: `${SCOPE}.emptyStateSecondary`,
 		defaultMessage: "You'll receive notifications for:",
 	},
 	emptyStateInvitations: {
-		id: 'notificationsScreen.emptyStateInvitations',
+		id: `${SCOPE}.emptyStateInvitations`,
 		defaultMessage: 'Event invitations',
 	},
 	emptyStatePhotos: {
-		id: 'notificationsScreen.emptyStatePhotos',
+		id: `${SCOPE}.emptyStatePhotos`,
 		defaultMessage: 'New photos & prompts',
 	},
 	emptyStateUpdates: {
-		id: 'notificationsScreen.emptyStateUpdates',
+		id: `${SCOPE}.emptyStateUpdates`,
 		defaultMessage: 'Event updates',
 	},
 	errorLoading: {
-		id: 'notificationsScreen.errorLoading',
+		id: `${SCOPE}.errorLoading`,
 		defaultMessage: 'Failed to load notifications',
 	},
 	errorMarkingAsRead: {
-		id: 'notificationsScreen.errorMarkingAsRead',
+		id: `${SCOPE}.errorMarkingAsRead`,
 		defaultMessage: 'Failed to mark notifications as read',
 	},
 	retry: {
-		id: 'notificationsScreen.retry',
+		id: `${SCOPE}.retry`,
 		defaultMessage: 'Retry',
 	},
 });

@@ -8,9 +8,10 @@ import UserAvatar from './UserAvatar';
 import { useIntl, defineMessages } from 'react-intl';
 import { formatSmartDateTime } from '@src/utils/dateUtils';
 
+const SCOPE = 'flow.components.ImageCarousel';
 const ImageCarouselMessages = defineMessages({
 	seeAllMissions: {
-		id: 'imageCarousel.seeAllMissions',
+		id: `${SCOPE}.seeAllMissions`,
 		defaultMessage: 'See all missions',
 	},
 });

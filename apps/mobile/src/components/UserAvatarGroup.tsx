@@ -5,9 +5,10 @@ import { Text } from './base';
 import { DEFAULT_PROFILE_PICTURE_URL } from '@src/constants/defaults';
 import { defineMessages, useIntl } from 'react-intl';
 
+const SCOPE = 'flow.components.UserAvatarGroup';
 const messages = defineMessages({
 	others: {
-		id: 'userAvatarGroup.others',
+		id: `${SCOPE}.others`,
 		defaultMessage: 'others',
 	},
 });

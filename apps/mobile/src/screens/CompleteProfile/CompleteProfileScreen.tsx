@@ -1,4 +1,4 @@
-import { defineMessages, useIntl } from 'react-intl';
+import { useIntl } from 'react-intl';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useLocales, getCalendars } from 'expo-localization';
 import { StackNavigationProp } from '@react-navigation/stack';
@@ -12,18 +12,6 @@ import { AuthStackParamList } from '@src/navigation/types';
 import { useNotification } from '@src/hooks/useNotification';
 import { useNavigation } from '@react-navigation/native';
 import { Stack } from '@src/components';
-// Messages
-const SCOPE = 'flow.components.Input';
-const messages = defineMessages({
-	inputLabel: {
-		id: `${SCOPE}.inputLabel`,
-		defaultMessage: 'Full name',
-	},
-	inputPlaceholder: {
-		id: `${SCOPE}.inputPlaceholder`,
-		defaultMessage: 'Your full name here',
-	},
-});
 
 type BasicInfoScreenNavigationProp = StackNavigationProp<AuthStackParamList, 'CompleteProfile'>;
 
@@ -236,8 +224,8 @@ const CompleteProfileScreen = () => {
 				<Input
 					value={name}
 					onChangeText={handleNameChange}
-					label={intl.formatMessage(messages.inputLabel)}
-					placeholder={intl.formatMessage(messages.inputPlaceholder)}
+					label={intl.formatMessage(basicInfoMessages.fullNameLabel)}
+					placeholder={intl.formatMessage(basicInfoMessages.fullNamePlaceholder)}
 					error={nameError}
 				/>
 			</Stack>

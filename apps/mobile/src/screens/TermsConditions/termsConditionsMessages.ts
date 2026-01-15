@@ -1,37 +1,37 @@
-export const scope = 'flow.onboarding.termsConditions';
 import { defineMessages } from 'react-intl';
 
+const SCOPE = 'flow.onboarding.TermsConditions';
 export default defineMessages({
 	title: {
-		id: `${scope}.title`,
+		id: `${SCOPE}.title`,
 		defaultMessage: 'Terms & Privacy',
 	},
 	description: {
-		id: `${scope}.description`,
+		id: `${SCOPE}.description`,
 		defaultMessage: 'Please read and accept our Terms of Service and Privacy Policy to continue.',
 	},
 	primaryAction: {
-		id: `${scope}.primaryAction`,
+		id: `${SCOPE}.primaryAction`,
 		defaultMessage: 'Accept and Continue',
 	},
 	secondaryAction: {
-		id: `${scope}.secondaryAction`,
+		id: `${SCOPE}.secondaryAction`,
 		defaultMessage: 'Cancel',
 	},
 	modalTitle: {
-		id: `${scope}.modalTitle`,
+		id: `${SCOPE}.modalTitle`,
 		defaultMessage: 'Terms required to continue',
 	},
 	modalDescription: {
-		id: `${scope}.modalDescription`,
+		id: `${SCOPE}.modalDescription`,
 		defaultMessage: 'Accepting our Terms and Privacy Policy is required to use Flow.',
 	},
 	modalAcceptButton: {
-		id: `${scope}.modalAcceptButton`,
+		id: `${SCOPE}.modalAcceptButton`,
 		defaultMessage: 'Accept terms',
 	},
 	modalBackButton: {
-		id: `${scope}.modalBackButton`,
+		id: `${SCOPE}.modalBackButton`,
 		defaultMessage: 'Back',
 	},
 });

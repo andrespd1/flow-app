@@ -1,18 +1,19 @@
-export const scope = 'flow.eventDetails';
 import { defineMessages } from 'react-intl';
+
+const SCOPE = 'flow.screens.EventDetails';
 
 // Tab Labels
 const tabsMessages = defineMessages({
 	galleryLabel: {
-		id: `${scope}.tabs.galleryLabel`,
+		id: `${SCOPE}.tabs.galleryLabel`,
 		defaultMessage: 'Gallery',
 	},
 	detailsLabel: {
-		id: `${scope}.tabs.detailsLabel`,
+		id: `${SCOPE}.tabs.detailsLabel`,
 		defaultMessage: 'Details',
 	},
 	guestsLabel: {
-		id: `${scope}.tabs.guestsLabel`,
+		id: `${SCOPE}.tabs.guestsLabel`,
 		defaultMessage: 'Guests',
 	},
 });
@@ -20,71 +21,71 @@ const tabsMessages = defineMessages({
 // Gallery Tab Messages
 const galleryTabMessages = defineMessages({
 	photosComingSoon: {
-		id: `${scope}.galleryTab.photosComingSoon`,
+		id: `${SCOPE}.galleryTab.photosComingSoon`,
 		defaultMessage: 'Photos coming soon!',
 	},
 	eventStartsIn: {
-		id: `${scope}.galleryTab.eventStartsIn`,
+		id: `${SCOPE}.galleryTab.eventStartsIn`,
 		defaultMessage: 'Event starts in:',
 	},
 	photosWillAppear: {
-		id: `${scope}.galleryTab.photosWillAppear`,
+		id: `${SCOPE}.galleryTab.photosWillAppear`,
 		defaultMessage: 'Photos will appear here when the event begins',
 	},
 	locationNotAvailable: {
-		id: `${scope}.galleryTab.locationNotAvailable`,
+		id: `${SCOPE}.galleryTab.locationNotAvailable`,
 		defaultMessage: 'Location not available',
 	},
 	peopleReadyCountZero: {
-		id: `${scope}.galleryTab.peopleReadyCountZero`,
+		id: `${SCOPE}.galleryTab.peopleReadyCountZero`,
 		defaultMessage: 'No confirmations yet - invite your friends!',
 	},
 	peopleReadyCountSingular: {
-		id: `${scope}.galleryTab.peopleReadyCountSingular`,
+		id: `${SCOPE}.galleryTab.peopleReadyCountSingular`,
 		defaultMessage: '1 person is ready to capture moments',
 	},
 	peopleReadyCountPlural: {
-		id: `${scope}.galleryTab.peopleReadyCountPlural`,
+		id: `${SCOPE}.galleryTab.peopleReadyCountPlural`,
 		defaultMessage: '{count} people are ready to capture moments',
 	},
 	seeAllDetailsBtn: {
-		id: `${scope}.galleryTab.seeAllDetailsBtn`,
+		id: `${SCOPE}.galleryTab.seeAllDetailsBtn`,
 		defaultMessage: 'See all details',
 	},
 	invitePeopleBtn: {
-		id: `${scope}.galleryTab.invitePeopleBtn`,
+		id: `${SCOPE}.galleryTab.invitePeopleBtn`,
 		defaultMessage: 'Invite people',
 	},
 	dayUnit: {
-		id: `${scope}.galleryTab.dayUnit`,
+		id: `${SCOPE}.galleryTab.dayUnit`,
 		defaultMessage: 'day',
 	},
 	daysUnit: {
-		id: `${scope}.galleryTab.daysUnit`,
+		id: `${SCOPE}.galleryTab.daysUnit`,
 		defaultMessage: 'days',
 	},
 	hourUnit: {
-		id: `${scope}.galleryTab.hourUnit`,
+		id: `${SCOPE}.galleryTab.hourUnit`,
 		defaultMessage: 'hour',
 	},
 	hoursUnit: {
-		id: `${scope}.galleryTab.hoursUnit`,
+		id: `${SCOPE}.galleryTab.hoursUnit`,
 		defaultMessage: 'hours',
 	},
 	minuteUnit: {
-		id: `${scope}.galleryTab.minuteUnit`,
+		id: `${SCOPE}.galleryTab.minuteUnit`,
 		defaultMessage: 'min',
 	},
 	minutesUnit: {
-		id: `${scope}.galleryTab.minutesUnit`,
+		id: `${SCOPE}.galleryTab.minutesUnit`,
 		defaultMessage: 'mins',
 	},
 	lessThanMin: {
-		id: `${scope}.galleryTab.lessThanMin`,
+		id: `${SCOPE}.galleryTab.lessThanMin`,
 		defaultMessage: 'Less than 1 min',
 	},
 	startingNow: {
-		id: `${scope}.galleryTab.startingNow`,
+		id: `${SCOPE}.galleryTab.startingNow`,
 		defaultMessage: 'Event starting now!',
 	},
 });
@@ -92,27 +93,27 @@ const galleryTabMessages = defineMessages({
 // Details Tab Messages
 const detailsTabMessages = defineMessages({
 	dateTime: {
-		id: `${scope}.detailsTab.dateTime`,
+		id: `${SCOPE}.detailsTab.dateTime`,
 		defaultMessage: 'Date & Time',
 	},
 	location: {
-		id: `${scope}.detailsTab.location`,
+		id: `${SCOPE}.detailsTab.location`,
 		defaultMessage: 'Location',
 	},
 	weather: {
-		id: `${scope}.detailsTab.weather`,
+		id: `${SCOPE}.detailsTab.weather`,
 		defaultMessage: 'Weather',
 	},
 	hostedBy: {
-		id: `${scope}.detailsTab.hostedBy`,
+		id: `${SCOPE}.detailsTab.hostedBy`,
 		defaultMessage: 'Hosted by',
 	},
 	highTemp: {
-		id: `${scope}.detailsTab.highTemp`,
+		id: `${SCOPE}.detailsTab.highTemp`,
 		defaultMessage: 'H:',
 	},
 	lowTemp: {
-		id: `${scope}.detailsTab.lowTemp`,
+		id: `${SCOPE}.detailsTab.lowTemp`,
 		defaultMessage: 'L:',
 	},
 });
@@ -120,99 +121,99 @@ const detailsTabMessages = defineMessages({
 // Options Menu Messages
 const optionsMenuMessages = defineMessages({
 	editDetails: {
-		id: `${scope}.optionsMenu.editDetails`,
+		id: `${SCOPE}.optionsMenu.editDetails`,
 		defaultMessage: 'Edit details',
 	},
 	cancelEvent: {
-		id: `${scope}.optionsMenu.cancelEvent`,
+		id: `${SCOPE}.optionsMenu.cancelEvent`,
 		defaultMessage: 'Cancel event',
 	},
 	leaveEvent: {
-		id: `${scope}.optionsMenu.leaveEvent`,
+		id: `${SCOPE}.optionsMenu.leaveEvent`,
 		defaultMessage: 'Leave event',
 	},
 	deleteParticipation: {
-		id: `${scope}.optionsMenu.deleteParticipation`,
+		id: `${SCOPE}.optionsMenu.deleteParticipation`,
 		defaultMessage: 'Delete my participation',
 	},
 	// Cancel Event Confirmation
 	cancelEventTitle: {
-		id: `${scope}.optionsMenu.cancelEventTitle`,
+		id: `${SCOPE}.optionsMenu.cancelEventTitle`,
 		defaultMessage: 'Cancel this event?',
 	},
 	cancelEventDescription: {
-		id: `${scope}.optionsMenu.cancelEventDescription`,
+		id: `${SCOPE}.optionsMenu.cancelEventDescription`,
 		defaultMessage:
 			'This will permanently cancel the event for everyone. All guests will be notified immediately.',
 	},
 	cancelEventAction: {
-		id: `${scope}.optionsMenu.cancelEventAction`,
+		id: `${SCOPE}.optionsMenu.cancelEventAction`,
 		defaultMessage: 'This action will:',
 	},
 	cancelEventActionItem1: {
-		id: `${scope}.optionsMenu.cancelEventActionItem1`,
+		id: `${SCOPE}.optionsMenu.cancelEventActionItem1`,
 		defaultMessage: 'Send cancellation notifications to all {guestsNumber} guests',
 	},
 	cancelEventActionItem2: {
-		id: `${scope}.optionsMenu.cancelEventActionItem2`,
+		id: `${SCOPE}.optionsMenu.cancelEventActionItem2`,
 		defaultMessage: "Remove the event from everyone's calendar",
 	},
 	cancelEventActionItem3: {
-		id: `${scope}.optionsMenu.cancelEventActionItem3`,
+		id: `${SCOPE}.optionsMenu.cancelEventActionItem3`,
 		defaultMessage: 'Cannot be undone',
 	},
 	cancelEventNote: {
-		id: `${scope}.optionsMenu.cancelEventNote`,
+		id: `${SCOPE}.optionsMenu.cancelEventNote`,
 		defaultMessage: 'Consider rescheduling instead if plans just changed.',
 	},
 	cancelEventButton: {
-		id: `${scope}.optionsMenu.cancelEventButton`,
+		id: `${SCOPE}.optionsMenu.cancelEventButton`,
 		defaultMessage: 'Cancel event',
 	},
 	// Leave Event Confirmation
 	leaveEventTitle: {
-		id: `${scope}.optionsMenu.leaveEventTitle`,
+		id: `${SCOPE}.optionsMenu.leaveEventTitle`,
 		defaultMessage: 'Leave this event?',
 	},
 	leaveEventDescription: {
-		id: `${scope}.optionsMenu.leaveEventDescription`,
+		id: `${SCOPE}.optionsMenu.leaveEventDescription`,
 		defaultMessage: 'You will no longer receive updates and your photo missions will be removed.',
 	},
 	leaveEventButton: {
-		id: `${scope}.optionsMenu.leaveEventButton`,
+		id: `${SCOPE}.optionsMenu.leaveEventButton`,
 		defaultMessage: 'Leave event',
 	},
 	// Delete Participation Confirmation
 	deleteParticipationTitle: {
-		id: `${scope}.optionsMenu.deleteParticipationTitle`,
+		id: `${SCOPE}.optionsMenu.deleteParticipationTitle`,
 		defaultMessage: 'Delete your participation?',
 	},
 	deleteParticipationDescription: {
-		id: `${scope}.optionsMenu.deleteParticipationDescription`,
+		id: `${SCOPE}.optionsMenu.deleteParticipationDescription`,
 		defaultMessage: 'This will remove:',
 	},
 	deleteParticipationItem1: {
-		id: `${scope}.optionsMenu.deleteParticipationItem1`,
+		id: `${SCOPE}.optionsMenu.deleteParticipationItem1`,
 		defaultMessage: 'Your photos from this event',
 	},
 	deleteParticipationItem2: {
-		id: `${scope}.optionsMenu.deleteParticipationItem2`,
+		id: `${SCOPE}.optionsMenu.deleteParticipationItem2`,
 		defaultMessage: 'Your name from the guest list',
 	},
 	deleteParticipationItem3: {
-		id: `${scope}.optionsMenu.deleteParticipationItem3`,
+		id: `${SCOPE}.optionsMenu.deleteParticipationItem3`,
 		defaultMessage: 'This event from your history',
 	},
 	deleteParticipationNote: {
-		id: `${scope}.optionsMenu.deleteParticipationNote`,
+		id: `${SCOPE}.optionsMenu.deleteParticipationNote`,
 		defaultMessage: 'Other participants will still see the event and their photos. ',
 	},
 	deleteParticipationNote2: {
-		id: `${scope}.optionsMenu.deleteParticipationNote2`,
+		id: `${SCOPE}.optionsMenu.deleteParticipationNote2`,
 		defaultMessage: 'This action cannot be undone. ',
 	},
 	deleteParticipationButton: {
-		id: `${scope}.optionsMenu.deleteParticipationButton`,
+		id: `${SCOPE}.optionsMenu.deleteParticipationButton`,
 		defaultMessage: 'Delete',
 	},
 });
