@@ -126,6 +126,18 @@ const globalMessages = defineMessages({
 		id: `${SCOPE}.notNow`,
 		defaultMessage: 'Not now',
 	},
+	selectStartEndDates: {
+		id: `${SCOPE}.selectStartEndDates`,
+		defaultMessage: 'Please select start and end dates',
+	},
+	selectLocation: {
+		id: `${SCOPE}.selectLocation`,
+		defaultMessage: 'Please select a location',
+	},
+	provideDescription: {
+		id: `${SCOPE}.provideDescription`,
+		defaultMessage: 'Please provide a description',
+	},
 });
 
 // Compose into nested structure for easy access

@@ -112,20 +112,26 @@ const CreateEventScreen = () => {
 					if (!formValues.startDateUtc || !formValues.endDateUtc) {
 						Alert.alert(
 							intl.formatMessage(messages.createEventErrorTitle),
-							'Please select start and end dates',
+							intl.formatMessage(messages.selectStartEndDates),
 						);
 						return;
 					}
 
 					// Validate required location field
 					if (!formValues.locationPlace) {
-						Alert.alert(intl.formatMessage(messages.createEventErrorTitle), 'Please select a location');
+						Alert.alert(
+						intl.formatMessage(messages.createEventErrorTitle),
+						intl.formatMessage(messages.selectLocation),
+					);
 						return;
 					}
 
 					// Validate required description field
 					if (!formValues.description || formValues.description.trim() === '') {
-						Alert.alert(intl.formatMessage(messages.createEventErrorTitle), 'Please provide a description');
+						Alert.alert(
+						intl.formatMessage(messages.createEventErrorTitle),
+						intl.formatMessage(messages.provideDescription),
+					);
 						return;
 					}
 

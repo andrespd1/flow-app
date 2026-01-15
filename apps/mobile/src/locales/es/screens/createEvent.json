@@ -24,5 +24,8 @@
   "flow.screens.CreateEvent.notificationPermissionTitle": "No te pierdas nada",
   "flow.screens.CreateEvent.notificationPermissionDescription": "Recibe notificaciones cuando invitados confirmen tu evento, cuando alguien comente y cuando recibas invitaciones de otros.",
   "flow.screens.CreateEvent.enableNotifications": "Activar notificaciones",
-  "flow.screens.CreateEvent.notNow": "Ahora no"
+  "flow.screens.CreateEvent.notNow": "Ahora no",
+  "flow.screens.CreateEvent.selectStartEndDates": "Por favor selecciona fechas de inicio y fin",
+  "flow.screens.CreateEvent.selectLocation": "Por favor selecciona una ubicación",
+  "flow.screens.CreateEvent.provideDescription": "Por favor proporciona una descripción"
 }

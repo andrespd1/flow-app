@@ -81,15 +81,24 @@ export default function ProfileScreen() {
 					if (userResponse.success && userResponse.user) {
 						setAuthUser(userResponse.user);
 					}
-					Alert.alert('Success', 'Profile photo updated successfully');
+					Alert.alert(
+						intl.formatMessage(ProfileScreenMessages.successTitle),
+						intl.formatMessage(ProfileScreenMessages.profilePhotoUpdated),
+					);
 				} else {
-					Alert.alert('Error', response.error || 'Failed to update profile photo');
+					Alert.alert(
+						intl.formatMessage(ProfileScreenMessages.errorTitle),
+						response.error || intl.formatMessage(ProfileScreenMessages.profilePhotoUpdateFailed),
+					);
 				}
 			} catch (error) {
-				Alert.alert('Error', 'Failed to update profile photo');
+				Alert.alert(
+					intl.formatMessage(ProfileScreenMessages.errorTitle),
+					intl.formatMessage(ProfileScreenMessages.profilePhotoUpdateFailed),
+				);
 			}
 		},
-		[setAuthUser],
+		[setAuthUser, intl],
 	);
 
 	useEffect(() => {

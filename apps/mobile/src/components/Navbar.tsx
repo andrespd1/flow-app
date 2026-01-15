@@ -6,6 +6,19 @@ import { useTheme } from '@src/theme';
 import { IconLibrary } from './base/Icon';
 import { CommonActions, getFocusedRouteNameFromRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { defineMessages, useIntl } from 'react-intl';
+
+const SCOPE = 'flow.components.Navbar';
+const messages = defineMessages({
+	feedLabel: {
+		id: `${SCOPE}.feedLabel`,
+		defaultMessage: 'Feed',
+	},
+	profileLabel: {
+		id: `${SCOPE}.profileLabel`,
+		defaultMessage: 'Profile',
+	},
+});
 
 interface NavItemIcon {
 	default: string;
@@ -16,13 +29,14 @@ interface NavItemIcon {
 interface NavItemConfig {
 	id: string;
 	icon: NavItemIcon;
-	label?: string;
+	labelKey?: 'feedLabel' | 'profileLabel';
 	primaryAction?: boolean;
 	tabName: string;
 	rootScreen: string;
 }
 
-interface NavItemProps extends NavItemConfig {
+interface NavItemProps extends Omit<NavItemConfig, 'labelKey'> {
+	label?: string;
 	isActive: boolean;
 	color: string;
 	onPress: () => void;
@@ -32,7 +46,7 @@ const NAVBAR_ITEMS: NavItemConfig[] = [
 	{
 		id: 'feed',
 		icon: { default: 'cards-outline', active: 'cards', library: 'material-community' },
-		label: 'Feed',
+		labelKey: 'feedLabel',
 		tabName: 'FeedTab',
 		rootScreen: 'FeedRoot',
 	},
@@ -46,7 +60,7 @@ const NAVBAR_ITEMS: NavItemConfig[] = [
 	{
 		id: 'profile',
 		icon: { default: 'person-outline', active: 'person' },
-		label: 'Profile',
+		labelKey: 'profileLabel',
 		tabName: 'ProfileTab',
 		rootScreen: 'ProfileRoot',
 	},
@@ -105,6 +119,7 @@ const isOnRootScreen = (route: any, rootScreen: string): boolean => {
 const Navbar = ({ state, navigation }: BottomTabBarProps) => {
 	const { theme } = useTheme();
 	const insets = useSafeAreaInsets();
+	const intl = useIntl();
 
 	const handleNavigation = useCallback(
 		(tabName: string, rootScreen: string) => {
@@ -151,14 +166,17 @@ const Navbar = ({ state, navigation }: BottomTabBarProps) => {
 				color = isActive ? theme.colors.selectedActionNavigation : theme.colors.unselectedActionNavigation;
 			}
 
+			const label = item.labelKey ? intl.formatMessage(messages[item.labelKey]) : undefined;
+
 			return {
 				...item,
+				label,
 				isActive,
 				color,
 				onPress: () => handleNavigation(item.tabName, item.rootScreen),
 			};
 		});
-	}, [state, theme, handleNavigation]);
+	}, [state, theme, handleNavigation, intl]);
 
 	return (
 		<View style={{ paddingBottom: insets.bottom }}>

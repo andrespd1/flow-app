@@ -8,5 +8,9 @@
   "flow.screens.Profile.people": "{count, plural, =0 {No people} one {# person} other {# people}}",
   "flow.screens.Profile.loading": "Loading profile...",
   "flow.screens.Profile.errorLoadingProfile": "Failed to load profile",
-  "flow.screens.Profile.retry": "Retry"
+  "flow.screens.Profile.retry": "Retry",
+  "flow.screens.Profile.successTitle": "Success",
+  "flow.screens.Profile.profilePhotoUpdated": "Profile photo updated successfully",
+  "flow.screens.Profile.errorTitle": "Error",
+  "flow.screens.Profile.profilePhotoUpdateFailed": "Failed to update profile photo"
 }

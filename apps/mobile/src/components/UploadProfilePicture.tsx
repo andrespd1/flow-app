@@ -3,6 +3,27 @@ import { useState, useCallback, useMemo } from 'react';
 import * as ImagePicker from 'expo-image-picker';
 import { Icon } from './base';
 import { useTheme } from '@src/theme';
+import { defineMessages, useIntl } from 'react-intl';
+
+const SCOPE = 'flow.components.UploadProfilePicture';
+export const messages = defineMessages({
+	permissionTitle: {
+		id: `${SCOPE}.permissionTitle`,
+		defaultMessage: 'Permission needed',
+	},
+	permissionMessage: {
+		id: `${SCOPE}.permissionMessage`,
+		defaultMessage: 'Please allow access to your photo library to upload a profile picture.',
+	},
+	errorTitle: {
+		id: `${SCOPE}.errorTitle`,
+		defaultMessage: 'Error',
+	},
+	errorMessage: {
+		id: `${SCOPE}.errorMessage`,
+		defaultMessage: 'Failed to select image. Please try again.',
+	},
+});
 
 // Constants outside component to prevent recreation
 const DEFAULT_CONTAINER_SIZE = 160;
@@ -15,8 +36,13 @@ interface UploadProfilePictureProps {
 	size?: number;
 }
 
-const UploadProfilePicture = ({ onImageSelected, initialImageUrl, size = DEFAULT_CONTAINER_SIZE }: UploadProfilePictureProps) => {
+const UploadProfilePicture = ({
+	onImageSelected,
+	initialImageUrl,
+	size = DEFAULT_CONTAINER_SIZE,
+}: UploadProfilePictureProps) => {
 	const { theme } = useTheme();
+	const intl = useIntl();
 
 	// State variables
 	const [selectedImage, setSelectedImage] = useState<string | null>(initialImageUrl || null);
@@ -33,8 +59,8 @@ const UploadProfilePicture = ({ onImageSelected, initialImageUrl, size = DEFAULT
 
 			if (status !== 'granted') {
 				Alert.alert(
-					'Permission needed',
-					'Please allow access to your photo library to upload a profile picture.',
+					intl.formatMessage(messages.permissionTitle),
+					intl.formatMessage(messages.permissionMessage),
 				);
 				return;
 			}
@@ -53,9 +79,9 @@ const UploadProfilePicture = ({ onImageSelected, initialImageUrl, size = DEFAULT
 				onImageSelected?.(imageUri);
 			}
 		} catch (error) {
-			Alert.alert('Error', 'Failed to select image. Please try again.');
+			Alert.alert(intl.formatMessage(messages.errorTitle), intl.formatMessage(messages.errorMessage));
 		}
-	}, [onImageSelected]);
+	}, [onImageSelected, intl]);
 
 	// Styles with memoization
 	const styles = useMemo(

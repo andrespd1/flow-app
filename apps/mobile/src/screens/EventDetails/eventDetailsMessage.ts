@@ -118,6 +118,78 @@ const detailsTabMessages = defineMessages({
 	},
 });
 
+// Guests Tab Messages
+const guestsTabMessages = defineMessages({
+	guestsCount: {
+		id: `${SCOPE}.guestsTab.guestsCount`,
+		defaultMessage: 'Guests({count})',
+	},
+	invitePeople: {
+		id: `${SCOPE}.guestsTab.invitePeople`,
+		defaultMessage: 'Invite People',
+	},
+	searchPlaceholder: {
+		id: `${SCOPE}.guestsTab.searchPlaceholder`,
+		defaultMessage: 'Search guests by name...',
+	},
+	filterAll: {
+		id: `${SCOPE}.guestsTab.filterAll`,
+		defaultMessage: 'All',
+	},
+	filterGoing: {
+		id: `${SCOPE}.guestsTab.filterGoing`,
+		defaultMessage: 'Going',
+	},
+	filterPending: {
+		id: `${SCOPE}.guestsTab.filterPending`,
+		defaultMessage: 'Pending',
+	},
+	filterDeclined: {
+		id: `${SCOPE}.guestsTab.filterDeclined`,
+		defaultMessage: 'Declined',
+	},
+	errorTitle: {
+		id: `${SCOPE}.guestsTab.errorTitle`,
+		defaultMessage: 'Error',
+	},
+	eventIdNotFound: {
+		id: `${SCOPE}.guestsTab.eventIdNotFound`,
+		defaultMessage: 'Event ID not found',
+	},
+	successTitle: {
+		id: `${SCOPE}.guestsTab.successTitle`,
+		defaultMessage: 'Success',
+	},
+	invitedPerson: {
+		id: `${SCOPE}.guestsTab.invitedPerson`,
+		defaultMessage: 'Invited {count} person!',
+	},
+	invitedPeople: {
+		id: `${SCOPE}.guestsTab.invitedPeople`,
+		defaultMessage: 'Invited {count} people!',
+	},
+	partialSuccessTitle: {
+		id: `${SCOPE}.guestsTab.partialSuccessTitle`,
+		defaultMessage: 'Partial Success',
+	},
+	partialSuccessMessage: {
+		id: `${SCOPE}.guestsTab.partialSuccessMessage`,
+		defaultMessage: 'Invited {successful}. {failed} failed.',
+	},
+	invitationsFailed: {
+		id: `${SCOPE}.guestsTab.invitationsFailed`,
+		defaultMessage: 'Failed to send invitations',
+	},
+	unexpectedError: {
+		id: `${SCOPE}.guestsTab.unexpectedError`,
+		defaultMessage: 'An unexpected error occurred',
+	},
+	okButton: {
+		id: `${SCOPE}.guestsTab.okButton`,
+		defaultMessage: 'OK',
+	},
+});
+
 // Options Menu Messages
 const optionsMenuMessages = defineMessages({
 	editDetails: {
@@ -222,5 +294,6 @@ export default {
 	tabs: tabsMessages,
 	galleryTab: galleryTabMessages,
 	detailsTab: detailsTabMessages,
+	guestsTab: guestsTabMessages,
 	optionsMenu: optionsMenuMessages,
 };

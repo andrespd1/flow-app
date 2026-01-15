@@ -8,7 +8,7 @@ import { BASE_COLORS } from '@src/theme/colors';
 import { Icon, Stack, Text } from '@src/components/base';
 import { POV } from '../../hooks/useGalleryNavigation';
 
-const SCOPE = 'flow.screens.GridView';
+const SCOPE = 'flow.screens.EventDetails.GridView';
 const GridViewMessages = defineMessages({
 	photos: {
 		id: `${SCOPE}.photos`,

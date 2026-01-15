@@ -5,6 +5,26 @@ import { useTheme } from '@src/theme';
 import { LinearGradient } from 'expo-linear-gradient';
 import MaskedView from '@react-native-masked-view/masked-view';
 import SkeletonCalendarActivity from '@src/skeletons/SkeletonCalendarActivity';
+import { defineMessages, useIntl } from 'react-intl';
+
+const SCOPE = 'flow.components.CalendarActivity';
+const messages = defineMessages({
+	event: {
+		id: `${SCOPE}.event`,
+		defaultMessage: 'event',
+	},
+	events: {
+		id: `${SCOPE}.events`,
+		defaultMessage: 'events',
+	},
+	sunday: { id: `${SCOPE}.sunday`, defaultMessage: 'S' },
+	monday: { id: `${SCOPE}.monday`, defaultMessage: 'M' },
+	tuesday: { id: `${SCOPE}.tuesday`, defaultMessage: 'T' },
+	wednesday: { id: `${SCOPE}.wednesday`, defaultMessage: 'W' },
+	thursday: { id: `${SCOPE}.thursday`, defaultMessage: 'T' },
+	friday: { id: `${SCOPE}.friday`, defaultMessage: 'F' },
+	saturday: { id: `${SCOPE}.saturday`, defaultMessage: 'S' },
+});
 import {
 	startOfMonth,
 	endOfMonth,
@@ -33,18 +53,19 @@ interface DayInfo {
 	eventCount: number;
 }
 
-const DAYS_OF_WEEK = [
-	{ key: 'sun', label: 'S' },
-	{ key: 'mon', label: 'M' },
-	{ key: 'tue', label: 'T' },
-	{ key: 'wed', label: 'W' },
-	{ key: 'thu', label: 'T' },
-	{ key: 'fri', label: 'F' },
-	{ key: 'sat', label: 'S' },
+const DAYS_OF_WEEK_KEYS = [
+	{ key: 'sun', labelKey: 'sunday' as const },
+	{ key: 'mon', labelKey: 'monday' as const },
+	{ key: 'tue', labelKey: 'tuesday' as const },
+	{ key: 'wed', labelKey: 'wednesday' as const },
+	{ key: 'thu', labelKey: 'thursday' as const },
+	{ key: 'fri', labelKey: 'friday' as const },
+	{ key: 'sat', labelKey: 'saturday' as const },
 ];
 
 export default function CalendarActivity({ userId }: CalendarActivityProps) {
 	const { theme } = useTheme();
+	const intl = useIntl();
 	const [currentMonth, setCurrentMonth] = useState(new Date());
 	const [selectedDate, setSelectedDate] = useState<Date | null>(null);
 	const [loading, setLoading] = useState(true);
@@ -210,7 +231,7 @@ export default function CalendarActivity({ userId }: CalendarActivityProps) {
 					<MaskedView
 						maskElement={
 							<Text size="md" weight="semibold">
-								{totalEventsCount} {totalEventsCount === 1 ? 'event' : 'events'}
+								{totalEventsCount} {intl.formatMessage(totalEventsCount === 1 ? messages.event : messages.events)}
 							</Text>
 						}
 					>
@@ -220,7 +241,7 @@ export default function CalendarActivity({ userId }: CalendarActivityProps) {
 							end={{ x: 1, y: 0 }}
 						>
 							<Text size="md" weight="semibold" style={{ opacity: 0 }}>
-								{totalEventsCount} {totalEventsCount === 1 ? 'event' : 'events'}
+								{totalEventsCount} {intl.formatMessage(totalEventsCount === 1 ? messages.event : messages.events)}
 							</Text>
 						</LinearGradient>
 					</MaskedView>
@@ -229,14 +250,14 @@ export default function CalendarActivity({ userId }: CalendarActivityProps) {
 				{/* Days of Week Header */}
 				<View style={styles.gridContainer}>
 					<View style={styles.weekDaysRow}>
-						{DAYS_OF_WEEK.map((day) => (
+						{DAYS_OF_WEEK_KEYS.map((day) => (
 							<View key={day.key} style={styles.weekDayCell}>
 								<Text
 									size="sm"
 									weight="semibold"
 									style={{ color: theme.colors.calendarActivity.weekDayText }}
 								>
-									{day.label}
+									{intl.formatMessage(messages[day.labelKey])}
 								</Text>
 							</View>
 						))}

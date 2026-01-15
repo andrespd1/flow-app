@@ -11,13 +11,17 @@ import { InvitationStatus } from '@flow/shared/enums';
 import { invitationsService } from '@src/services';
 import { formatPhoneForAPI } from '@src/utils';
 import { useAuth } from '@src/contexts/AuthContext';
+import { useIntl } from 'react-intl';
+import eventDetailsMessages from '../eventDetailsMessage';
 
 const GuestsTab = () => {
+	const intl = useIntl();
+
 	const FILTER_OPTIONS = [
-		{ label: 'All', value: 'all' },
-		{ label: 'Going', value: 'going' },
-		{ label: 'Pending', value: 'pending' },
-		{ label: 'Declined', value: 'declined' },
+		{ label: intl.formatMessage(eventDetailsMessages.guestsTab.filterAll), value: 'all' },
+		{ label: intl.formatMessage(eventDetailsMessages.guestsTab.filterGoing), value: 'going' },
+		{ label: intl.formatMessage(eventDetailsMessages.guestsTab.filterPending), value: 'pending' },
+		{ label: intl.formatMessage(eventDetailsMessages.guestsTab.filterDeclined), value: 'declined' },
 	];
 
 	const [filter, setFilter] = useState<string>(FILTER_OPTIONS[0].value);
@@ -32,7 +36,10 @@ const GuestsTab = () => {
 
 	const handleInvite = async (selectedGuests: any[]) => {
 		if (!details?.id) {
-			Alert.alert('Error', 'Event ID not found');
+			Alert.alert(
+				intl.formatMessage(eventDetailsMessages.guestsTab.errorTitle),
+				intl.formatMessage(eventDetailsMessages.guestsTab.eventIdNotFound),
+			);
 			return;
 		}
 
@@ -66,18 +73,42 @@ const GuestsTab = () => {
 
 				// Handle success/partial success
 				if (totalFailed === 0) {
-					Alert.alert('Success', `Invited ${totalSuccess} ${totalSuccess === 1 ? 'person' : 'people'}!`, [
-						{ text: 'OK', onPress: () => setOpenInviteModal(false) },
-					]);
+					const message =
+						totalSuccess === 1
+							? eventDetailsMessages.guestsTab.invitedPerson
+							: eventDetailsMessages.guestsTab.invitedPeople;
+					Alert.alert(
+						intl.formatMessage(eventDetailsMessages.guestsTab.successTitle),
+						intl.formatMessage(message, { count: totalSuccess }),
+						[
+							{
+								text: intl.formatMessage(eventDetailsMessages.guestsTab.okButton),
+								onPress: () => setOpenInviteModal(false),
+							},
+						],
+					);
 				} else {
-					Alert.alert('Partial Success', `Invited ${totalSuccess}. ${totalFailed} failed.`, [{ text: 'OK' }]);
+					Alert.alert(
+						intl.formatMessage(eventDetailsMessages.guestsTab.partialSuccessTitle),
+						intl.formatMessage(eventDetailsMessages.guestsTab.partialSuccessMessage, {
+							successful: totalSuccess,
+							failed: totalFailed,
+						}),
+						[{ text: intl.formatMessage(eventDetailsMessages.guestsTab.okButton) }],
+					);
 				}
 			} else {
-				Alert.alert('Error', response.error || 'Failed to send invitations');
+				Alert.alert(
+					intl.formatMessage(eventDetailsMessages.guestsTab.errorTitle),
+					response.error || intl.formatMessage(eventDetailsMessages.guestsTab.invitationsFailed),
+				);
 			}
 		} catch (error: any) {
 			console.error('Error sending invitations:', error);
-			Alert.alert('Error', 'An unexpected error occurred');
+			Alert.alert(
+				intl.formatMessage(eventDetailsMessages.guestsTab.errorTitle),
+				intl.formatMessage(eventDetailsMessages.guestsTab.unexpectedError),
+			);
 		} finally {
 			setIsInviting(false);
 		}
@@ -116,7 +147,9 @@ const GuestsTab = () => {
 	return (
 		<Stack spacing={{ paddingHorizontal: 'xl' }} gap={'xl'}>
 			<Stack direction="horizontal" justify="space-between" align="center">
-				<Text>{`Guests(${guests?.totalCount ?? 0})`}</Text>
+				<Text>
+					{intl.formatMessage(eventDetailsMessages.guestsTab.guestsCount, { count: guests?.totalCount ?? 0 })}
+				</Text>
 				{isHost && !isEventCompleted && (
 					<Button
 						icon={{ name: 'add' }}
@@ -125,13 +158,13 @@ const GuestsTab = () => {
 						size="small"
 						onPress={() => setOpenInviteModal(true)}
 					>
-						Invite People
+						{intl.formatMessage(eventDetailsMessages.guestsTab.invitePeople)}
 					</Button>
 				)}
 			</Stack>
 			<Input
 				showLabel={false}
-				placeholder="Search guests by name..."
+				placeholder={intl.formatMessage(eventDetailsMessages.guestsTab.searchPlaceholder)}
 				value={searchQuery}
 				onChangeText={setSearchQuery}
 				leftIcon={{ name: 'search', library: 'feather' }}

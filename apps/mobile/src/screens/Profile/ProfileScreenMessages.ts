@@ -42,4 +42,20 @@ export const ProfileScreenMessages = defineMessages({
 		id: `${SCOPE}.retry`,
 		defaultMessage: 'Retry',
 	},
+	successTitle: {
+		id: `${SCOPE}.successTitle`,
+		defaultMessage: 'Success',
+	},
+	profilePhotoUpdated: {
+		id: `${SCOPE}.profilePhotoUpdated`,
+		defaultMessage: 'Profile photo updated successfully',
+	},
+	errorTitle: {
+		id: `${SCOPE}.errorTitle`,
+		defaultMessage: 'Error',
+	},
+	profilePhotoUpdateFailed: {
+		id: `${SCOPE}.profilePhotoUpdateFailed`,
+		defaultMessage: 'Failed to update profile photo',
+	},
 });

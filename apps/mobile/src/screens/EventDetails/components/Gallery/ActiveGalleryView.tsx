@@ -9,7 +9,7 @@ import { GetEventDetailsResponse } from '@flow/shared/responses';
 import { useNavigation, CommonActions } from '@react-navigation/native';
 import { optimisticMissionService, photoUploadQueue, PhotoUploadQueueItem } from '@src/services/queues';
 
-const SCOPE = 'flow.screens.ActiveGalleryView';
+const SCOPE = 'flow.screens.EventDetails.ActiveGalleryView';
 const ActiveGalleryViewMessages = defineMessages({
 	headerTitle: {
 		id: `${SCOPE}.headerTitle`,

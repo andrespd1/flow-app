@@ -24,5 +24,8 @@
   "flow.screens.CreateEvent.notificationPermissionTitle": "Never miss a beat",
   "flow.screens.CreateEvent.notificationPermissionDescription": "Get notified when guests RSVP to your events, when someone comments, and when you receive invitations from others.",
   "flow.screens.CreateEvent.enableNotifications": "Enable notifications",
-  "flow.screens.CreateEvent.notNow": "Not now"
+  "flow.screens.CreateEvent.notNow": "Not now",
+  "flow.screens.CreateEvent.selectStartEndDates": "Please select start and end dates",
+  "flow.screens.CreateEvent.selectLocation": "Please select a location",
+  "flow.screens.CreateEvent.provideDescription": "Please provide a description"
 }

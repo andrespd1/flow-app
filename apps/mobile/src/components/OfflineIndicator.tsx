@@ -3,11 +3,21 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from './base/Text';
 import { useNetworkState } from '@src/hooks/useNetworkState';
 import { useTheme } from '@src/theme';
+import { defineMessages, useIntl } from 'react-intl';
+
+const SCOPE = 'flow.components.OfflineIndicator';
+const messages = defineMessages({
+	noConnection: {
+		id: `${SCOPE}.noConnection`,
+		defaultMessage: 'No Internet Connection',
+	},
+});
 
 export const OfflineIndicator = () => {
 	const { isOffline } = useNetworkState();
 	const { theme } = useTheme();
 	const insets = useSafeAreaInsets();
+	const intl = useIntl();
 
 	if (!isOffline) return null;
 
@@ -22,7 +32,7 @@ export const OfflineIndicator = () => {
 			]}
 		>
 			<Text size="sm" weight="medium" style={{ color: '#FFFFFF' }}>
-				No Internet Connection
+				{intl.formatMessage(messages.noConnection)}
 			</Text>
 		</View>
 	);
