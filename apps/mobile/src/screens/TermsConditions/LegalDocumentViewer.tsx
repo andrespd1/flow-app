@@ -107,7 +107,7 @@ const LegalDocumentViewer = ({
 					alignSelf: 'center',
 					flexDirection: 'row',
 					alignItems: 'center',
-					backgroundColor: theme.colors.surface,
+					backgroundColor: theme.colors.surfaceVariant,
 					paddingHorizontal: theme.spacing.md,
 					paddingVertical: theme.spacing.xs,
 					borderRadius: 16,
@@ -162,8 +162,11 @@ const LegalDocumentViewer = ({
 			</Animated.View>
 
 			<Animated.View style={[styles.scrollIndicator, { opacity: fadeAnim }]}>
-				<Icon name="chevron-down" size="xs" color={theme.colors.textSecondary} />
-				<Text size="xs" style={{ marginLeft: theme.spacing.xs, color: theme.colors.textSecondary } as TextStyle}>
+				<Icon name="chevron-down" size="sm" color={theme.colors.textOnSurface} />
+				<Text
+					size="sm"
+					style={{ marginLeft: theme.spacing.xs, color: theme.colors.textOnSurface } as TextStyle}
+				>
 					Scroll to read
 				</Text>
 			</Animated.View>
