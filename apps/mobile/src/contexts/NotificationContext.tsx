@@ -15,6 +15,15 @@ import { IconLibrary } from '@src/components/base/Icon';
 import { notificationsService } from '@src/services/notificationsService';
 import { getDeviceId } from '@src/utils/deviceInfo';
 import { useAuth } from './AuthContext';
+import { useNavigation } from '@react-navigation/native';
+import { StackNavigationProp } from '@react-navigation/stack';
+import { RootStackParamList } from '@src/navigation/types';
+import {
+	isValidNotificationPayload,
+	validateRequiredFields,
+	NotificationPayload,
+} from '@src/types/notificationPayload';
+import { navigateFromPushNotification } from '@src/utils/notificationNavigation';
 
 // Configure how notifications should be handled when app is in foreground
 Notifications.setNotificationHandler({
@@ -87,12 +96,26 @@ export const NotificationProvider = ({
 	defaultPosition = 'top',
 }: NotificationProviderProps) => {
 	const { isAuthenticated } = useAuth();
+	const navigation = useNavigation<StackNavigationProp<RootStackParamList>>();
 	const [notifications, setNotifications] = useState<NotificationItem[]>([]);
 	const [pushPermissionStatus, setPushPermissionStatus] = useState<PushNotificationPermissionStatus | null>(
 		null,
 	);
 	const previousGrantedStatus = useRef<boolean | null>(null);
 	const lastRegisteredToken = useRef<string | null>(null);
+
+	// Handler for routing based on notification payload
+	const handleNotificationRoute = useCallback(
+		async (payload: NotificationPayload) => {
+			try {
+				await notificationsService.markNotificationsAsRead([payload.notificationId]);
+			} catch (error) {
+				console.error('Failed to mark notification as read:', error);
+			}
+			navigateFromPushNotification(navigation, payload);
+		},
+		[navigation],
+	);
 
 	// Setup Android notification channel (required for Android 8.0+)
 	useEffect(() => {
@@ -172,17 +195,45 @@ export const NotificationProvider = ({
 		// Check permission status on mount
 		checkAndUpdatePermissionStatus();
 
+		// Handle cold start - check if app was opened from a notification
+		const handleColdStart = () => {
+			try {
+				const lastNotificationResponse = Notifications.getLastNotificationResponse();
+				if (lastNotificationResponse) {
+					const data = lastNotificationResponse.notification.request.content.data;
+
+					if (!isValidNotificationPayload(data) || !validateRequiredFields(data)) {
+						return;
+					}
+
+					handleNotificationRoute(data);
+				}
+			} catch (error) {
+				console.error('Error handling cold start notification:', error);
+			}
+		};
+
+		handleColdStart();
+
 		// Listen for notifications received while app is in foreground
 		const notificationReceivedSubscription = Notifications.addNotificationReceivedListener((notification) => {
 			console.log('Notification received:', notification);
-			// TODO: Handle foreground notification (e.g., show in-app notification, update badge, etc.)
 		});
 
 		// Listen for user tapping on notifications
 		const notificationResponseSubscription = Notifications.addNotificationResponseReceivedListener(
 			(response) => {
-				console.log('Notification tapped:', response);
-				// TODO: Handle notification tap (e.g., navigate to event details, open specific screen, etc.)
+				const data = response.notification.request.content.data;
+
+				if (!isValidNotificationPayload(data) || !validateRequiredFields(data)) {
+					navigation.navigate('Main', {
+						screen: 'FeedTab',
+						params: { screen: 'Notifications' },
+					});
+					return;
+				}
+				
+				handleNotificationRoute(data);
 			},
 		);
 
@@ -198,8 +249,7 @@ export const NotificationProvider = ({
 			notificationResponseSubscription.remove();
 			appStateSubscription.remove();
 		};
-	}, [isAuthenticated, checkAndUpdatePermissionStatus]);
-
+	}, [isAuthenticated, checkAndUpdatePermissionStatus, handleNotificationRoute, navigation]);
 
 	const addNotification = useCallback(
 		(message: string, notificationType: NotificationType, options?: NotificationOptions): string => {

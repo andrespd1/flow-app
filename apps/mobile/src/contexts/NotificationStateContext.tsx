@@ -1,4 +1,5 @@
-import { createContext, useState, useContext, useCallback, useEffect, ReactNode } from 'react';
+import { createContext, useState, useContext, useCallback, useEffect, ReactNode, useMemo } from 'react';
+import * as Notifications from 'expo-notifications';
 import { notificationsService } from '@services/notificationsService';
 import { useAuth } from './AuthContext';
 
@@ -44,6 +45,10 @@ export function NotificationStateProvider({ children }: Readonly<NotificationSta
 		}
 	}, [isAuthenticated]);
 
+	useEffect(() => {
+		Notifications.setBadgeCountAsync(unreadCount);
+	}, [unreadCount]);
+
 	const incrementUnreadCount = useCallback(() => {
 		setUnreadCount((prev) => prev + 1);
 	}, []);
@@ -56,19 +61,27 @@ export function NotificationStateProvider({ children }: Readonly<NotificationSta
 		setUnreadCount(0);
 	}, []);
 
+	const contextValue = useMemo(
+		() => ({
+			unreadCount,
+			setUnreadCount,
+			incrementUnreadCount,
+			decrementUnreadCount,
+			resetUnreadCount,
+			refreshUnreadCount,
+		}),
+		[
+			unreadCount,
+			setUnreadCount,
+			incrementUnreadCount,
+			decrementUnreadCount,
+			resetUnreadCount,
+			refreshUnreadCount,
+		],
+	);
+
 	return (
-		<NotificationStateContext.Provider
-			value={{
-				unreadCount,
-				setUnreadCount,
-				incrementUnreadCount,
-				decrementUnreadCount,
-				resetUnreadCount,
-				refreshUnreadCount,
-			}}
-		>
-			{children}
-		</NotificationStateContext.Provider>
+		<NotificationStateContext.Provider value={contextValue}>{children}</NotificationStateContext.Provider>
 	);
 }
 

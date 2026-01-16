@@ -1,4 +1,4 @@
-import { useState, useCallback, useLayoutEffect } from 'react';
+import { useState, useLayoutEffect, useEffect } from 'react';
 import {
 	View,
 	StyleSheet,
@@ -8,7 +8,7 @@ import {
 	Alert,
 	Pressable,
 } from 'react-native';
-import { CommonActions, useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
 import { Container } from '@components/base/Container';
 import { Text } from '@components/base/Text';
 import { useTheme } from '@theme/context';
@@ -18,8 +18,9 @@ import { NotificationItem } from './components/NotificationItem';
 import { NotificationEmptyState } from './components/NotificationEmptyState';
 import { notificationsService } from '@services/notificationsService';
 import { Notification } from '@flow/shared/entities';
-import { isToday, isYesterday, parseISO, isThisWeek, isThisMonth, differenceInMonths } from 'date-fns';
+import { isToday, isYesterday, parseISO, isThisWeek, isThisMonth } from 'date-fns';
 import { useNotificationState } from '@src/contexts/NotificationStateContext';
+import { navigateFromNotification } from '@src/utils/notificationNavigation';
 
 interface NotificationSection {
 	title: string;
@@ -157,28 +158,10 @@ export function NotificationsScreen() {
 			if (response.success) {
 				// Refresh the unread count from the server
 				await refreshUnreadCount();
-			} else {
-				setNotifications(notifications);
-				setSections(groupNotificationsByDate(notifications));
-				Alert.alert(
-					'Error',
-					response.error || intl.formatMessage(NotificationsScreenMessages.errorMarkingAsRead),
-				);
 			}
 		}
 
-		// Navigate to EventDetails if eventId exists
-		if (notification.eventId) {
-			navigation.dispatch(
-				CommonActions.navigate({
-					name: 'FeedTab',
-					params: {
-						screen: 'EventDetails',
-						params: { eventId: notification.eventId },
-					},
-				}),
-			);
-		}
+		navigateFromNotification(navigation, notification);
 	};
 
 	const markAllAsRead = async () => {
@@ -224,19 +207,14 @@ export function NotificationsScreen() {
 		}
 	}, [hasUnreadNotifications, loading, navigation, intl, markAllAsRead]);
 
-	useFocusEffect(
-		useCallback(() => {
-			fetchNotifications();
-			refreshUnreadCount();
-		}, [refreshUnreadCount]),
-	);
+	useEffect(() => {
+		fetchNotifications();
+		refreshUnreadCount();
+	}, []);
 
 	const renderSectionHeader = ({ section }: { section: NotificationSection }) => (
 		<View
-			style={[
-				styles.sectionHeader,
-				{ backgroundColor: theme.colors.notification.sectionHeaderBackground },
-			]}
+			style={[styles.sectionHeader, { backgroundColor: theme.colors.notification.sectionHeaderBackground }]}
 		>
 			<Text
 				size="base"
