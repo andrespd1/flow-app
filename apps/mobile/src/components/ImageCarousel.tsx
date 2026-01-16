@@ -85,11 +85,11 @@ const ImageCarousel = ({
 	const cornerPositions = useMemo((): Record<Corner, CornerPosition> => {
 		return {
 			topLeft: { x: PIP_MARGIN, y: PIP_MARGIN },
-			topRight: { x: SCREEN_WIDTH - PIP_WIDTH - PIP_MARGIN * 2, y: PIP_MARGIN },
-			bottomLeft: { x: PIP_MARGIN, y: imageHeight - PIP_HEIGHT - PIP_MARGIN * 2 },
+			topRight: { x: SCREEN_WIDTH - PIP_WIDTH - PIP_MARGIN, y: PIP_MARGIN },
+			bottomLeft: { x: PIP_MARGIN, y: imageHeight - PIP_HEIGHT - PIP_MARGIN },
 			bottomRight: {
-				x: SCREEN_WIDTH - PIP_WIDTH - PIP_MARGIN * 2,
-				y: imageHeight - PIP_HEIGHT - PIP_MARGIN * 2,
+				x: SCREEN_WIDTH - PIP_WIDTH - PIP_MARGIN,
+				y: imageHeight - PIP_HEIGHT - PIP_MARGIN,
 			},
 		};
 	}, [imageHeight]);
