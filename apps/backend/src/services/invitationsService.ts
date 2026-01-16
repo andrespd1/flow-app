@@ -250,8 +250,10 @@ export class InvitationsService {
 									: 'Join us on'
 							} ${event.startDateUtc.toLocaleDateString()}`,
 							data: {
+								type: NotificationType.INVITATIONS,
+								verb: 'INVITE_RECEIVED',
+								version: 1,
 								eventId,
-								inviter: inviter.userId,
 							},
 							scheduledForUtc: getUtcNow(),
 						},
@@ -402,8 +404,10 @@ export class InvitationsService {
 										: 'Join us on'
 								} ${event.startDateUtc.toLocaleDateString()}`,
 								data: {
+									type: NotificationType.INVITATIONS,
+									verb: 'INVITE_RECEIVED',
+									version: 1,
 									eventId,
-									inviterUserId: inviter.userId,
 								},
 								scheduledForUtc: getUtcNow(),
 							},
@@ -748,6 +752,9 @@ export class InvitationsService {
 						title: `${user.name} ${response.toLowerCase()}`,
 						body: `Your invitation to ${event.title} has been responded. Tap to view details.`,
 						data: {
+							type: NotificationType.INVITATIONS,
+							verb: 'INVITE_RESPONDED',
+							version: 1,
 							eventId: event.id,
 						},
 						scheduledForUtc: getUtcNow(),
@@ -993,9 +1000,10 @@ export class InvitationsService {
 								: 'Join us on'
 						} ${event.startDateUtc.toLocaleDateString()}`,
 						data: {
+							type: NotificationType.INVITATIONS,
+							verb: 'INVITE_RECEIVED',
+							version: 1,
 							eventId: event.id,
-							inviter: userId,
-							isReminder: true,
 						},
 						scheduledForUtc: getUtcNow(),
 					},
@@ -1205,9 +1213,10 @@ export class InvitationsService {
 						title: `Invitation revoked`,
 						body: `Your invitation to "${invitation.event.title}" has been revoked by the host`,
 						data: {
+							type: NotificationType.INVITATIONS,
+							verb: 'INVITE_REVOKED',
+							version: 1,
 							eventId: invitation.event.id,
-							invitationId: invitation.id,
-							reason: 'revoked_by_host',
 						},
 					},
 				});

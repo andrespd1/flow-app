@@ -611,7 +611,10 @@ export class PushNotificationService {
 				to: token,
 				title: notification.title,
 				body: notification.body,
-				data: notification.data ?? {},
+				data: {
+					...notification.data,
+					notificationId: notification.id,
+				},
 				sound: 'default',
 				priority: 'high',
 			}));
