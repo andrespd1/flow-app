@@ -57,12 +57,13 @@ export type FeedStackParamList = {
 
 // Camera Stack Navigator (root level)
 export type CameraStackParamList = {
-	Camera: { promptId: string; promptTitle: string; eventDetails: GetEventDetailsResponse };
+	Camera: { eventId: string; promptId: string; promptTitle: string; eventDetails?: GetEventDetailsResponse };
 	PhotoPreview: {
+		eventId: string;
 		photos: { backPhoto: string; frontPhoto: string };
 		promptId: string;
 		promptTitle: string;
-		eventDetails: GetEventDetailsResponse;
+		eventDetails?: GetEventDetailsResponse;
 	};
 };
 

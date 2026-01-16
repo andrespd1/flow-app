@@ -28,7 +28,7 @@ const PhotoPreviewScreen = () => {
 	const intl = useIntl();
 	const navigation = useNavigation<PhotoPreviewNavigationProp>();
 	const route = useRoute<PhotoPreviewRouteProp>();
-	const { eventDetails, photos, promptId, promptTitle } = route.params;
+	const { eventId, eventDetails, photos, promptId, promptTitle } = route.params;
 	const [isUploading, setIsUploading] = useState(false);
 	const [selectedPov, setSelectedPov] = useState('front');
 	const { showSnackbar } = useNotification();
@@ -57,7 +57,7 @@ const PhotoPreviewScreen = () => {
 
 	const navigateToEventDetails = useCallback(() => {
 		const parentNav = navigation.getParent();
-		if (parentNav && eventDetails?.details?.id) {
+		if (parentNav && eventId) {
 			parentNav.navigate(
 				'Main',
 				{
@@ -65,7 +65,7 @@ const PhotoPreviewScreen = () => {
 					params: {
 						screen: 'EventDetails',
 						params: {
-							eventId: eventDetails.details?.id,
+							eventId: eventId,
 							refresh: Date.now(),
 							initialEventDetails: eventDetails,
 						},
@@ -74,7 +74,7 @@ const PhotoPreviewScreen = () => {
 				{ pop: true },
 			);
 		}
-	}, [navigation, eventDetails]);
+	}, [navigation, eventId, eventDetails]);
 
 	const handleAccept = useCallback(async () => {
 		setIsUploading(true);
@@ -105,7 +105,7 @@ const PhotoPreviewScreen = () => {
 					throw new Error(result.error || 'Upload failed');
 				}
 			} else {
-				if (!eventDetails?.details?.id) {
+				if (!eventId) {
 					throw new Error('Missing eventId');
 				}
 
@@ -131,7 +131,7 @@ const PhotoPreviewScreen = () => {
 					payload: {
 						promptId,
 						promptTitle,
-						eventId: eventDetails.details.id,
+						eventId: eventId,
 						backImagePath: backImageFile.uri,
 						frontImagePath: frontImageFile.uri,
 					},
@@ -169,7 +169,7 @@ const PhotoPreviewScreen = () => {
 		} finally {
 			setIsUploading(false);
 		}
-	}, [photos, promptId, promptTitle, eventDetails, intl, showSnackbar, navigateToEventDetails]);
+	}, [photos, promptId, promptTitle, eventId, intl, showSnackbar, navigateToEventDetails]);
 
 	const handleDecline = useCallback(() => {
 		navigation.goBack();

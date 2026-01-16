@@ -21,7 +21,7 @@ const CameraScreen = () => {
 	const navigation = useNavigation<CameraScreenNavigationProp>();
 	const route = useRoute<CameraScreenRouteProp>();
 	const isFocused = useIsFocused();
-	const { eventDetails, promptId, promptTitle } = route.params;
+	const { eventId, eventDetails, promptId, promptTitle } = route.params;
 
 	const cameraRef = useRef<CameraView>(null);
 	const [permission, requestPermission] = useCameraPermissions();
@@ -29,6 +29,7 @@ const CameraScreen = () => {
 	const handleCaptureComplete = useCallback(
 		(_photos: CapturedPhotos) => {
 			navigation.navigate('PhotoPreview', {
+				eventId,
 				photos: _photos,
 				promptId,
 				promptTitle,
