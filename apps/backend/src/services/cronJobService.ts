@@ -28,7 +28,7 @@ export class CronJobService {
 
 		// Notification sender job - runs every minute
 		const notificationSenderJob = cron.schedule(
-			'* * * * *',
+			'*/15 * * * *',
 			async () => {
 				await this.runNotificationSenderJob();
 			},
