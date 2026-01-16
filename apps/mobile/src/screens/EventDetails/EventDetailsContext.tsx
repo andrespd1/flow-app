@@ -9,8 +9,8 @@ export interface EventDetailsContextType {
 	error: string | null;
 	refetch: () => Promise<void>;
 	refreshToken: number;
-	selectedTab: string;
-	setSelectedTab: (tab: string) => void;
+	selectedTab: 'gallery' | 'details' | 'guests';
+	setSelectedTab: (tab: 'gallery' | 'details' | 'guests') => void;
 	openInviteModal: boolean;
 	setOpenInviteModal: (open: boolean) => void;
 	initialIndex?: number;

@@ -50,6 +50,7 @@ export type FeedStackParamList = {
 		initialPov?: 'front' | 'rear';
 		refresh?: number;
 		initialEventDetails?: GetEventDetailsResponse;
+		initialTab?: 'gallery' | 'details' | 'guests';
 	};
 	Notifications: undefined;
 	EditEvent: { eventId: string };

@@ -26,7 +26,7 @@ type ScreenNavigationProp = StackNavigationProp<FeedStackParamList, 'EventDetail
 const EventDetailsScreen = () => {
 	const intl = useIntl();
 	const { user } = useAuth();
-	const [selectedTab, setSelectedTab] = useState('gallery');
+	const [selectedTab, setSelectedTab] = useState<'gallery' | 'details' | 'guests'>('gallery');
 	const [openInviteModal, setOpenInviteModal] = useState(false);
 	const [eventDetails, setEventDetails] = useState<GetEventDetailsResponse | null>(null);
 	const [isLoading, setIsLoading] = useState<boolean>(false);
@@ -55,6 +55,7 @@ const EventDetailsScreen = () => {
 		initialPov,
 		refresh,
 		initialEventDetails,
+		initialTab,
 	} = route.params;
 
 	const isHost = useMemo(() => {
@@ -132,6 +133,12 @@ const EventDetailsScreen = () => {
 	}, [shouldOpenInviteModal, isLoading, eventDetails]);
 
 	useEffect(() => {
+		if (initialTab) {
+			setSelectedTab(initialTab);
+		}
+	}, [initialTab]);
+
+	useEffect(() => {
 		if (refresh) {
 			fetchEventDetails(true);
 		}
@@ -160,12 +167,13 @@ const EventDetailsScreen = () => {
 		}, [navigation, isLoading, eventDetails?.details?.title]),
 	);
 
-	if (isLoading) {
-		return <SkeletonEventDetails />;
-	}
-
 	if (!eventId) {
 		navigation.goBack();
+		return null;
+	}
+
+	if (isLoading) {
+		return <SkeletonEventDetails />;
 	}
 
 	return (
@@ -207,7 +215,7 @@ const EventDetailsScreen = () => {
 					<SegmentedControl
 						items={TABS_OPTIONS}
 						selectedValue={selectedTab}
-						setSelectedValue={setSelectedTab}
+						setSelectedValue={(value) => setSelectedTab(value as 'gallery' | 'details' | 'guests')}
 					/>
 				</View>
 				<EventDetailsProvider
