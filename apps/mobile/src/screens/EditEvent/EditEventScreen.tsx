@@ -165,7 +165,7 @@ const EditEventScreen = () => {
 						type: 'success',
 						duration: 3000,
 					});
-					navigation.navigate('EventDetails', { eventId, refresh: Date.now() });
+					navigation.navigate('EventDetails', { eventId, refresh: Date.now() }, { pop: true });
 				} else {
 					showSnackbar(response.error || intl.formatMessage(messages.errorUpdating), {
 						type: 'error',
