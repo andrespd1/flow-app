@@ -107,7 +107,7 @@ export const sendSMS = async (
 ): Promise<{ success: boolean; error?: string }> => {
 	try {
 		logger.info('Sending SMS', {
-			to: to.replace(/\d(?=\d{4})/g, '*'),
+			to: to.replaceAll(/\d(?=\d{4})/g, '*'),
 			bodyLength: body.length,
 		});
 
@@ -118,7 +118,7 @@ export const sendSMS = async (
 		});
 
 		logger.info('SMS sent successfully', {
-			to: to.replace(/\d(?=\d{4})/g, '*'),
+			to: to.replaceAll(/\d(?=\d{4})/g, '*'),
 		});
 
 		return { success: true };
@@ -127,7 +127,7 @@ export const sendSMS = async (
 			error: error.message,
 			code: error.code,
 			status: error.status,
-			to: to.replace(/\d(?=\d{4})/g, '*'),
+			to: to.replaceAll(/\d(?=\d{4})/g, '*'),
 		});
 
 		return {
