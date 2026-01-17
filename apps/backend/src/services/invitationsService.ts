@@ -315,6 +315,7 @@ export class InvitationsService {
 							id: true,
 							name: true,
 							profilePhotoUrl: true,
+							isProfileComplete: true,
 							_count: {
 								select: {
 									pushTokens: true,
@@ -324,11 +325,8 @@ export class InvitationsService {
 					});
 
 					let userCreated = false;
-					let isRegisteredUser = false;
 
-					if (user) {
-						isRegisteredUser = !!(user.name.trim() || user._count.pushTokens > 0 || user.profilePhotoUrl);
-					} else {
+					if (!user) {
 						// Create user if doesn't exist
 						user = await prisma.user.create({
 							data: {
@@ -340,6 +338,7 @@ export class InvitationsService {
 								id: true,
 								name: true,
 								profilePhotoUrl: true,
+								isProfileComplete: true,
 								_count: {
 									select: {
 										pushTokens: true,
@@ -392,7 +391,7 @@ export class InvitationsService {
 						},
 					});
 
-					if (isRegisteredUser) {
+					if (user?.isProfileComplete) {
 						// For registered users, create notification instead of sending SMS
 						await prisma.notification.create({
 							data: {
