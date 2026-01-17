@@ -216,6 +216,9 @@ export function navigateFromNotification(navigation: NavigationType, notificatio
 		if (!payload?.notificationId) {
 			payload.notificationId = notification.id;
 		}
+		if (!payload?.eventId) {
+			payload.eventId = notification.eventId;
+		}
 
 		// Validate the payload and use rich navigation if valid
 		if (isValidNotificationPayload(payload) && validateRequiredFields(payload)) {
