@@ -13,12 +13,14 @@ export function getNumericCountryCode(alphabeticCode?: string): string {
 		return '1';
 	}
 }
- 
+
 /**
  * Format phone number for API: +{numericCountryCode}{digits}
  */
 export function formatPhoneForAPI(digits?: string, alphabeticCountryCode?: string): string | null {
 	if (!digits) return null;
+
+	if (digits.includes('+')) return digits;
 
 	const numericCode = getNumericCountryCode(alphabeticCountryCode);
 	return `+${numericCode}${digits}`;
