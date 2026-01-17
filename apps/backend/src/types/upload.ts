@@ -33,8 +33,8 @@ export interface PhotoUploadResult {
 	backImageUrl: string;
 	frontImageUrl?: string;
 	thumbnailUrl?: string;
-	backImagePublicId: string;
-	frontImagePublicId?: string;
+	backImageFileName?: string;
+	frontImageFileName?: string;
 }
 
 // Types for GCP Storage upload functionality

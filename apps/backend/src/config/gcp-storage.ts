@@ -23,20 +23,20 @@ const storage = new Storage({
 // Validate configuration
 if (
 	!process.env.GCP_PROJECT_ID ||
-	!process.env.GCP_PROFILE_PICTURES_BUCKET_NAME
+	!process.env.GCP_PROFILE_PICTURES_BUCKET_NAME ||
+	!process.env.GCP_EVENT_PHOTOS_BUCKET_NAME
 ) {
-	logger.error(
-		'GCP Storage configuration incomplete - missing environment variables',
-	);
+	logger.error('GCP Storage configuration incomplete - missing environment variables');
 	throw new Error('GCP Storage configuration is incomplete');
 }
 
 const profilePicturesBucketName = process.env.GCP_PROFILE_PICTURES_BUCKET_NAME;
-const bucket = storage.bucket(profilePicturesBucketName);
+const eventPhotosBucketName = process.env.GCP_EVENT_PHOTOS_BUCKET_NAME;
 
 logger.info('GCP Storage configured successfully', {
 	projectId: process.env.GCP_PROJECT_ID,
-	bucketName: profilePicturesBucketName,
+	profilePicturesBucket: profilePicturesBucketName,
+	eventPhotosBucket: eventPhotosBucketName,
 });
 
 // Image resize configurations
@@ -51,6 +51,9 @@ export const RESIZE_OPTIONS = {
 		height: 150,
 		quality: 80,
 	},
+	eventPhoto: {
+		quality: 90,
+	},
 } as const;
 
 // Helper function to resize image
@@ -60,6 +63,7 @@ export const resizeImage = async (
 ): Promise<Buffer> => {
 	try {
 		return await sharp(buffer)
+			.rotate() // Auto-rotate based on EXIF orientation
 			.resize(options.width, options.height, {
 				fit: 'cover',
 				position: 'center',
@@ -76,11 +80,13 @@ export const resizeImage = async (
 export const uploadBufferToGCP = async (
 	buffer: Buffer,
 	fileName: string,
+	bucketName: string,
 	folder: string = '',
 	metadata?: any,
 ): Promise<GCPUploadResult> => {
 	try {
 		const fullPath = folder ? `${folder}/${fileName}` : fileName;
+		const bucket = storage.bucket(bucketName);
 		const file = bucket.file(fullPath);
 
 		// Upload the buffer as a stream
@@ -101,7 +107,7 @@ export const uploadBufferToGCP = async (
 			stream.on('finish', async () => {
 				try {
 					// File is publicly accessible via bucket-level uniform permissions
-					const publicUrl = `https://storage.googleapis.com/${profilePicturesBucketName}/${fullPath}`;
+					const publicUrl = `https://storage.googleapis.com/${bucketName}/${fullPath}`;
 
 					logger.info('GCP Storage upload successful', {
 						fileName: fullPath,
@@ -112,7 +118,7 @@ export const uploadBufferToGCP = async (
 					resolve({
 						publicUrl,
 						fileName: fullPath,
-						bucket: profilePicturesBucketName,
+						bucket: bucketName,
 						size: buffer.length,
 					});
 				} catch (error: any) {
@@ -150,8 +156,8 @@ export const uploadProfilePhoto = async (
 
 		// Upload both versions concurrently
 		const [profileResult, thumbnailResult] = await Promise.all([
-			uploadBufferToGCP(profileBuffer, profileFileName, folder),
-			uploadBufferToGCP(thumbnailBuffer, thumbnailFileName, folder),
+			uploadBufferToGCP(profileBuffer, profileFileName, profilePicturesBucketName, folder),
+			uploadBufferToGCP(thumbnailBuffer, thumbnailFileName, profilePicturesBucketName, folder),
 		]);
 
 		return {
@@ -164,22 +170,80 @@ export const uploadProfilePhoto = async (
 	}
 };
 
-// Helper function to delete file from GCP Storage
-export const deleteFromGCP = async (fileName: string): Promise<void> => {
+// Helper function to fix orientation without resizing
+const fixOrientation = async (buffer: Buffer): Promise<Buffer> => {
 	try {
+		return await sharp(buffer)
+			.rotate() // Auto-rotate based on EXIF orientation
+			.toBuffer();
+	} catch (error: any) {
+		logger.error('Error fixing image orientation', { error: error.message });
+		throw new Error('Failed to fix image orientation');
+	}
+};
+
+// Helper function to upload event photo with thumbnail
+export const uploadEventPhoto = async (
+	buffer: Buffer,
+	eventId: string,
+	promptId: string,
+	userId: string,
+	cameraType: 'back_camera' | 'front_camera',
+): Promise<{ imageUrl: string; thumbnailUrl: string; fileName: string }> => {
+	try {
+		const timestamp = Date.now();
+		const baseFileName = `${cameraType}_${timestamp}`;
+		const folder = `events/${eventId}/prompts/${promptId}/${userId}`;
+
+		// Fix orientation for main image (no resize, keep original quality and dimensions)
+		const imageBuffer = await fixOrientation(buffer);
+		const imageFileName = `${baseFileName}.jpg`;
+
+		// Resize for thumbnail
+		const thumbnailBuffer = await resizeImage(buffer, RESIZE_OPTIONS.thumbnail);
+		const thumbnailFileName = `${baseFileName}_thumbnail.jpg`;
+
+		// Upload both versions concurrently
+		const [imageResult, thumbnailResult] = await Promise.all([
+			uploadBufferToGCP(imageBuffer, imageFileName, eventPhotosBucketName, folder),
+			uploadBufferToGCP(thumbnailBuffer, thumbnailFileName, eventPhotosBucketName, folder),
+		]);
+
+		return {
+			imageUrl: imageResult.publicUrl,
+			thumbnailUrl: thumbnailResult.publicUrl,
+			fileName: imageResult.fileName,
+		};
+	} catch (error: any) {
+		logger.error('Error uploading event photo', { error: error.message });
+		throw error;
+	}
+};
+
+// Helper function to delete file from GCP Storage
+export const deleteFromGCP = async (fileName: string, bucketName: string): Promise<void> => {
+	try {
+		const bucket = storage.bucket(bucketName);
 		await bucket.file(fileName).delete();
-		logger.info('GCP Storage file deleted', { fileName });
+		logger.info('GCP Storage file deleted', { fileName, bucket: bucketName });
 	} catch (error: any) {
 		logger.error('Failed to delete from GCP Storage', {
 			fileName,
+			bucket: bucketName,
 			error: error.message,
 		});
 		throw error;
 	}
 };
 
-// Helper function to extract file name from GCP URL
-export const extractFileNameFromGCPUrl = (url: string): string => {
-	const match = url.match(/\/([^/]+)$/);
-	return match ? match[1] : '';
+// Helper function to extract file path from GCP URL
+export const extractFilePathFromGCPUrl = (url: string): string | null => {
+	const match = new RegExp(/storage\.googleapis\.com\/[^/]+\/(.+)$/).exec(url);
+	return match ? match[1] : null;
+};
+
+// Helper function to extract bucket name from GCP URL
+export const extractBucketNameFromGCPUrl = (url: string): string | null => {
+	const match = new RegExp(/storage\.googleapis\.com\/([^/]+)\//).exec(url);
+	return match ? match[1] : null;
 };

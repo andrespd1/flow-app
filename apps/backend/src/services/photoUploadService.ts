@@ -1,6 +1,11 @@
 import { prisma } from '@config/db-client';
 import logger from '@config/logger';
-import { uploadEventPhoto, deleteFromCloudinary } from '@config/cloudinary';
+import {
+	uploadEventPhoto,
+	deleteFromGCP,
+	extractFilePathFromGCPUrl,
+	extractBucketNameFromGCPUrl,
+} from '@config/gcp-storage';
 import { getUtcNow } from '@utilities';
 import { OPERATION_ERRORS, PHOTO_ERRORS } from '@constants/messages';
 import type { UploadPhotoResponse } from '@flow/shared/responses';
@@ -94,14 +99,18 @@ export class PhotoUploadService {
 					error: PHOTO_ERRORS.NOT_AUTHORIZED_FOR_EVENT,
 				};
 			}
-
 			// Step 2: Check if photo already exists for this prompt
 			const existingPhoto = await prisma.eventPhoto.findFirst({
-				where: { photoPromptId: photoPromptId },
+				where: { photoPromptId, userId },
 			});
 
-			// Step 3: Upload images to Cloudinary
-			const uploadResult = await this.uploadImagesToCloudinary(files, photoPrompt.event.id, userId);
+			// Step 3: Upload images to GCS
+			const uploadResult = await this.uploadImagesToGCS(
+				files,
+				photoPrompt.event.id,
+				photoPromptId,
+				userId,
+			);
 
 			// Step 4: Create or update EventPhoto record
 			const eventPhotoData = {
@@ -124,12 +133,18 @@ export class PhotoUploadService {
 					promptId: photoPromptId,
 				});
 
-				// Delete old images from Cloudinary if they exist
+				// Delete old images from GCS if they exist
 				if (existingPhoto.backImageUrl) {
 					await this.deleteImageSafely(existingPhoto.backImageUrl);
 				}
+				if (existingPhoto.backThumbnailUrl) {
+					await this.deleteImageSafely(existingPhoto.backThumbnailUrl);
+				}
 				if (existingPhoto.frontImageUrl) {
 					await this.deleteImageSafely(existingPhoto.frontImageUrl);
+				}
+				if (existingPhoto.frontThumbnailUrl) {
+					await this.deleteImageSafely(existingPhoto.frontThumbnailUrl);
 				}
 
 				eventPhoto = await prisma.eventPhoto.update({
@@ -179,48 +194,48 @@ export class PhotoUploadService {
 		}
 	}
 
-	private async uploadImagesToCloudinary(
+	private async uploadImagesToGCS(
 		files: PhotoUploadFiles,
 		eventId: string,
+		promptId: string,
 		userId: string,
 	): Promise<PhotoUploadResult> {
-		const uploadPromises: Promise<any>[] = [];
-
-		// Upload back image (required)
-		const backImagePromise = uploadEventPhoto(files.backImage.buffer, eventId, userId, 'back_camera');
-		uploadPromises.push(backImagePromise);
-
-		// Upload front image if provided
-		let frontImagePromise: Promise<any> | null = null;
-		if (files.frontImage) {
-			frontImagePromise = uploadEventPhoto(files.frontImage.buffer, eventId, userId, 'front_camera');
-			uploadPromises.push(frontImagePromise);
-		}
-
 		try {
+			// Upload back image (required)
+			const backImagePromise = uploadEventPhoto(
+				files.backImage.buffer,
+				eventId,
+				promptId,
+				userId,
+				'back_camera',
+			);
+
+			// Upload front image if provided
+			const frontImagePromise = files.frontImage
+				? uploadEventPhoto(files.frontImage.buffer, eventId, promptId, userId, 'front_camera')
+				: null;
+
 			// Wait for all uploads to complete
+			const uploadPromises = frontImagePromise
+				? [backImagePromise, frontImagePromise]
+				: [backImagePromise];
+
 			const results = await Promise.all(uploadPromises);
 			const backImageResult = results[0];
-			const frontImageResult = files.frontImage ? results[1] : null;
-
-			// Extract thumbnail URL from eager transformations
-			const thumbnailUrl =
-				backImageResult.eager && backImageResult.eager.length > 0
-					? backImageResult.eager[0].secure_url
-					: null;
+			const frontImageResult = frontImagePromise ? results[1] : null;
 
 			const uploadResult: PhotoUploadResult = {
-				backImageUrl: backImageResult.secure_url,
-				backImagePublicId: backImageResult.public_id,
-				thumbnailUrl,
+				backImageUrl: backImageResult.imageUrl,
+				thumbnailUrl: backImageResult.thumbnailUrl,
+				backImageFileName: backImageResult.fileName,
 			};
 
 			if (frontImageResult) {
-				uploadResult.frontImageUrl = frontImageResult.secure_url;
-				uploadResult.frontImagePublicId = frontImageResult.public_id;
+				uploadResult.frontImageUrl = frontImageResult.imageUrl;
+				uploadResult.frontImageFileName = frontImageResult.fileName;
 			}
 
-			logger.info('All images uploaded to Cloudinary successfully', {
+			logger.info('All images uploaded to GCS successfully', {
 				backImageUrl: uploadResult.backImageUrl,
 				frontImageUrl: uploadResult.frontImageUrl,
 				thumbnailUrl: uploadResult.thumbnailUrl,
@@ -228,9 +243,10 @@ export class PhotoUploadService {
 
 			return uploadResult;
 		} catch (error: any) {
-			logger.error('Failed to upload images to Cloudinary', {
+			logger.error('Failed to upload images to GCS', {
 				error: error.message,
 				eventId,
+				promptId,
 				userId,
 			});
 			throw new Error('Failed to upload images to cloud storage');
@@ -239,19 +255,19 @@ export class PhotoUploadService {
 
 	private async deleteImageSafely(imageUrl: string): Promise<void> {
 		try {
-			// Extract public_id from Cloudinary URL
-			const urlParts = imageUrl.split('/');
-			const filename = urlParts[urlParts.length - 1];
-			const publicId = filename.split('.')[0]; // Remove file extension
+			const filePath = extractFilePathFromGCPUrl(imageUrl);
+			const bucketName = extractBucketNameFromGCPUrl(imageUrl);
 
-			// Reconstruct full public_id with folder path
-			const folderPath = urlParts.slice(-4, -1).join('/'); // events/eventId/photos/userId
-			const fullPublicId = `${folderPath}/${publicId}`;
+			if (!filePath || !bucketName) {
+				logger.warn('Failed to extract file path or bucket from GCS URL', {
+					imageUrl,
+				});
+				return;
+			}
 
-			await deleteFromCloudinary(fullPublicId);
+			await deleteFromGCP(filePath, bucketName);
 		} catch (error: any) {
-			// Log error but don't fail the upload process
-			logger.warn('Failed to delete old image from Cloudinary', {
+			logger.warn('Failed to delete old image from GCS', {
 				imageUrl,
 				error: error.message,
 			});
