@@ -1,6 +1,6 @@
 import { prisma } from '@config/db-client';
 import logger from '@config/logger';
-import { EventStatus, InvitationStatus, NotificationType } from '@flow/shared/enums';
+import { EventStatus, InvitationStatus, NotificationsVerb, NotificationType } from '@flow/shared/enums';
 import type {
 	RespondToInvitationResponse,
 	GetInvitationsResponse,
@@ -251,9 +251,8 @@ export class InvitationsService {
 							} ${event.startDateUtc.toLocaleDateString()}`,
 							data: {
 								type: NotificationType.INVITATIONS,
-								verb: 'INVITE_RECEIVED',
+								verb: NotificationsVerb.INVITE_RECEIVED,
 								version: 1,
-								eventId,
 							},
 							scheduledForUtc: getUtcNow(),
 						},
@@ -405,9 +404,8 @@ export class InvitationsService {
 								} ${event.startDateUtc.toLocaleDateString()}`,
 								data: {
 									type: NotificationType.INVITATIONS,
-									verb: 'INVITE_RECEIVED',
+									verb: NotificationsVerb.INVITE_RECEIVED,
 									version: 1,
-									eventId,
 								},
 								scheduledForUtc: getUtcNow(),
 							},
@@ -753,9 +751,8 @@ export class InvitationsService {
 						body: `Your invitation to ${event.title} has been responded. Tap to view details.`,
 						data: {
 							type: NotificationType.INVITATIONS,
-							verb: 'INVITE_RESPONDED',
+							verb: NotificationsVerb.INVITE_RESPONDED,
 							version: 1,
-							eventId: event.id,
 						},
 						scheduledForUtc: getUtcNow(),
 					},
@@ -1001,9 +998,8 @@ export class InvitationsService {
 						} ${event.startDateUtc.toLocaleDateString()}`,
 						data: {
 							type: NotificationType.INVITATIONS,
-							verb: 'INVITE_RECEIVED',
+							verb: NotificationsVerb.INVITE_RECEIVED,
 							version: 1,
-							eventId: event.id,
 						},
 						scheduledForUtc: getUtcNow(),
 					},
@@ -1214,9 +1210,8 @@ export class InvitationsService {
 						body: `Your invitation to "${invitation.event.title}" has been revoked by the host`,
 						data: {
 							type: NotificationType.INVITATIONS,
-							verb: 'INVITE_REVOKED',
+							verb: NotificationsVerb.INVITE_REVOKED,
 							version: 1,
-							eventId: invitation.event.id,
 						},
 					},
 				});
