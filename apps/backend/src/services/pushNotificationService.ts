@@ -13,6 +13,7 @@ import type {
 } from '@flow/shared/responses';
 import { NotificationType } from '@flow/shared/enums';
 import type { TokenPlatform } from '@prisma/client';
+import { NotificationToSend } from '@src/types/notifications';
 
 export class PushNotificationService {
 	private readonly expo: Expo;
@@ -41,12 +42,21 @@ export class PushNotificationService {
 					},
 					sentAtUtc: null,
 				},
-				include: {
+				select: {
+					id: true,
+					title: true,
+					body: true,
+					data: true,
+					eventId: true,
 					user: {
-						include: {
+						select: {
+							id: true,
 							pushTokens: {
 								where: {
 									active: true,
+								},
+								select: {
+									token: true,
 								},
 							},
 						},
@@ -557,7 +567,7 @@ export class PushNotificationService {
 	// PRIVATE METHODS / HELPERS
 	// ================================================
 
-	private async sendNotificationToUser(notification: any): Promise<{
+	private async sendNotificationToUser(notification: NotificationToSend): Promise<{
 		success: boolean;
 		error?: string;
 	}> {
@@ -614,6 +624,7 @@ export class PushNotificationService {
 				data: {
 					...notification.data,
 					notificationId: notification.id,
+					eventId: notification.eventId,
 				},
 				sound: 'default',
 				priority: 'high',
