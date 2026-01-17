@@ -1,6 +1,12 @@
 import { prisma } from '@config/db-client';
 import logger from '@config/logger';
-import { EventVisibility, EventStatus, InvitationStatus, NotificationType } from '@flow/shared/enums';
+import {
+	EventVisibility,
+	EventStatus,
+	InvitationStatus,
+	NotificationType,
+	NotificationsVerb,
+} from '@flow/shared/enums';
 import { EVENT_ERRORS, USER_ERRORS, OPERATION_ERRORS, VALIDATION_ERRORS } from '@constants/messages';
 import type { CreateEventRequestBody, UpdateEventRequestBody } from '@flow/shared/requests';
 import type {
@@ -1827,13 +1833,18 @@ export class EventsService {
 						userId: invitation.invitedUserId,
 						eventId,
 						type: NotificationType.EVENT_UPDATES,
-						title: `Event Updated: ${eventTitle}`,
-						body: `Event details have been updated: ${changesText}`,
+						title: 'flow.notifications.events.updated.title',
+						body: 'flow.notifications.events.updated.body',
 						data: {
-							eventId,
-							updatedFields: changedFields,
-							updateType: 'event_details_changed',
+							version: 1,
+							type: NotificationType.EVENT_UPDATES,
+							verb: NotificationsVerb.EVENT_UPDATED,
+							translationParams: {
+								eventTitle,
+								changesText,
+							},
 						},
+						scheduledForUtc: getUtcNow(),
 					},
 				}),
 			);
@@ -1934,12 +1945,15 @@ export class EventsService {
 						userId: invitation.invitedUserId,
 						eventId,
 						type: NotificationType.INVITATIONS,
-						title: `Event Cancelled`,
-						body: `"${eventTitle}" has been cancelled by the host`,
+						title: 'flow.notifications.events.canceled.title',
+						body: 'flow.notifications.events.canceled.body',
 						data: {
-							eventId,
-							reason: 'host_deleted',
-							updateType: 'event_cancelled',
+							version: 1,
+							type: NotificationType.EVENT_UPDATES,
+							verb: NotificationsVerb.EVENT_CANCELED,
+							translationParams: {
+								eventTitle,
+							},
 						},
 						scheduledForUtc: getUtcNow(),
 					},

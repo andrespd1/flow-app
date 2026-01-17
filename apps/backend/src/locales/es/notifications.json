@@ -1,0 +1,16 @@
+{
+  "flow.notifications.invitations.received.title": "Estás invitado a {{eventTitle}}",
+  "flow.notifications.invitations.received.bodyWithLocation": "Únete a nosotros en {{locationName}} el {{eventDate}}",
+  "flow.notifications.invitations.received.bodyWithoutLocation": "Únete a nosotros el {{eventDate}}",
+  "flow.notifications.invitations.reminder.title": "Recordatorio: Estás invitado a {{eventTitle}}",
+  "flow.notifications.invitations.reminder.bodyWithLocation": "Únete a nosotros en {{locationName}} el {{eventDate}}",
+  "flow.notifications.invitations.reminder.bodyWithoutLocation": "Únete a nosotros el {{eventDate}}",
+  "flow.notifications.invitations.responded.title": "{{userName}} {{response}}",
+  "flow.notifications.invitations.responded.body": "Tu invitación a {{eventTitle}} ha sido respondida. Toca para ver detalles.",
+  "flow.notifications.invitations.revoked.title": "Invitación revocada",
+  "flow.notifications.invitations.revoked.body": "Tu invitación a \"{{eventTitle}}\" ha sido revocada por el anfitrión",
+  "flow.notifications.events.updated.title": "Evento Actualizado: {{eventTitle}}",
+  "flow.notifications.events.updated.body": "Los detalles del evento han sido actualizados: {{changesText}}",
+  "flow.notifications.events.canceled.title": "Evento Cancelado",
+  "flow.notifications.events.canceled.body": "\"{{eventTitle}}\" ha sido cancelado por el anfitrión"
+}

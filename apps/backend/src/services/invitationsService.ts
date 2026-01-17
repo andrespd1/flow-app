@@ -243,16 +243,19 @@ export class InvitationsService {
 							userId,
 							eventId,
 							type: NotificationType.INVITATIONS,
-							title: `You're invited to ${event.title}`,
-							body: `${
-								event.locationPlace?.displayName
-									? `Join us at ${event.locationPlace.displayName} on`
-									: 'Join us on'
-							} ${event.startDateUtc.toLocaleDateString()}`,
+							title: 'flow.notifications.invitations.received.title',
+							body: event.locationPlace?.displayName
+								? 'flow.notifications.invitations.received.bodyWithLocation'
+								: 'flow.notifications.invitations.received.bodyWithoutLocation',
 							data: {
 								type: NotificationType.INVITATIONS,
 								verb: NotificationsVerb.INVITE_RECEIVED,
 								version: 1,
+								translationParams: {
+									eventTitle: event.title,
+									locationName: event.locationPlace?.displayName || '',
+									eventDate: event.startDateUtc.toLocaleDateString(),
+								},
 							},
 							scheduledForUtc: getUtcNow(),
 						},
@@ -396,16 +399,19 @@ export class InvitationsService {
 								userId: user.id,
 								eventId,
 								type: NotificationType.INVITATIONS,
-								title: `You're invited to ${event.title}`,
-								body: `${
-									event.locationPlace?.displayName
-										? `Join us at ${event.locationPlace.displayName} on`
-										: 'Join us on'
-								} ${event.startDateUtc.toLocaleDateString()}`,
+								title: 'flow.notifications.invitations.received.title',
+								body: event.locationPlace?.displayName
+									? 'flow.notifications.invitations.received.bodyWithLocation'
+									: 'flow.notifications.invitations.received.bodyWithoutLocation',
 								data: {
 									type: NotificationType.INVITATIONS,
 									verb: NotificationsVerb.INVITE_RECEIVED,
 									version: 1,
+									translationParams: {
+										eventTitle: event.title,
+										locationName: event.locationPlace?.displayName || '',
+										eventDate: event.startDateUtc.toLocaleDateString(),
+									},
 								},
 								scheduledForUtc: getUtcNow(),
 							},
@@ -747,12 +753,17 @@ export class InvitationsService {
 						userId: invitation.inviterUserId,
 						eventId: event.id,
 						type: NotificationType.INVITATIONS,
-						title: `${user.name} ${response.toLowerCase()}`,
-						body: `Your invitation to ${event.title} has been responded. Tap to view details.`,
+						title: 'flow.notifications.invitations.responded.title',
+						body: 'flow.notifications.invitations.responded.body',
 						data: {
 							type: NotificationType.INVITATIONS,
 							verb: NotificationsVerb.INVITE_RESPONDED,
 							version: 1,
+							translationParams: {
+								userName: user.name,
+								response: response.toLowerCase(),
+								eventTitle: event.title,
+							},
 						},
 						scheduledForUtc: getUtcNow(),
 					},
@@ -990,16 +1001,19 @@ export class InvitationsService {
 						userId: user.id,
 						eventId: event.id,
 						type: NotificationType.INVITATIONS,
-						title: `Reminder: You're invited to ${event.title}`,
-						body: `${
-							event.locationPlace?.displayName
-								? `Join us at ${event.locationPlace.displayName} on`
-								: 'Join us on'
-						} ${event.startDateUtc.toLocaleDateString()}`,
+						title: 'flow.notifications.invitations.reminder.title',
+						body: event.locationPlace?.displayName
+							? 'flow.notifications.invitations.reminder.bodyWithLocation'
+							: 'flow.notifications.invitations.reminder.bodyWithoutLocation',
 						data: {
 							type: NotificationType.INVITATIONS,
 							verb: NotificationsVerb.INVITE_RECEIVED,
 							version: 1,
+							translationParams: {
+								eventTitle: event.title,
+								locationName: event.locationPlace?.displayName || '',
+								eventDate: event.startDateUtc.toLocaleDateString(),
+							},
 						},
 						scheduledForUtc: getUtcNow(),
 					},
@@ -1206,12 +1220,15 @@ export class InvitationsService {
 						userId: invitation.invitedUser.id,
 						eventId: invitation.event.id,
 						type: NotificationType.INVITATIONS,
-						title: `Invitation revoked`,
-						body: `Your invitation to "${invitation.event.title}" has been revoked by the host`,
+						title: 'flow.notifications.invitations.revoked.title',
+						body: 'flow.notifications.invitations.revoked.body',
 						data: {
 							type: NotificationType.INVITATIONS,
 							verb: NotificationsVerb.INVITE_REVOKED,
 							version: 1,
+							translationParams: {
+								eventTitle: invitation.event.title,
+							},
 						},
 					},
 				});

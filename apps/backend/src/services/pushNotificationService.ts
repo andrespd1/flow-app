@@ -14,6 +14,7 @@ import type {
 import { NotificationType } from '@flow/shared/enums';
 import type { TokenPlatform } from '@prisma/client';
 import { NotificationToSend } from '@src/types/notifications';
+import { translate } from '@config/i18n';
 
 export class PushNotificationService {
 	private readonly expo: Expo;
@@ -51,6 +52,7 @@ export class PushNotificationService {
 					user: {
 						select: {
 							id: true,
+							language: true,
 							pushTokens: {
 								where: {
 									active: true,
@@ -180,7 +182,7 @@ export class PushNotificationService {
 			// Check if user exists and is not deleted
 			const user = await prisma.user.findUnique({
 				where: { id: userId },
-				select: { id: true, deletedAtUtc: true },
+				select: { id: true, deletedAtUtc: true, language: true },
 			});
 
 			if (!user) {
@@ -240,7 +242,7 @@ export class PushNotificationService {
 			// Generate next cursor from the last notification
 			const nextCursor =
 				actualNotifications.length > 0 && hasMore
-					? actualNotifications[actualNotifications.length - 1].createdAtUtc.toISOString()
+					? actualNotifications.at(-1)?.createdAtUtc.toISOString()
 					: undefined;
 
 			// Generate previous cursor from the first notification
@@ -250,19 +252,23 @@ export class PushNotificationService {
 					: undefined;
 
 			// Transform notifications to match the shared entity interface
-			const transformedNotifications = actualNotifications.map((notification) => ({
-				id: notification.id,
-				userId: notification.userId,
-				eventId: notification.eventId,
-				type: notification.type as NotificationType,
-				title: notification.title,
-				body: notification.body,
-				data: notification.data,
-				scheduledForUtc: notification.scheduledForUtc?.toISOString() || null,
-				sentAtUtc: notification.sentAtUtc?.toISOString() || null,
-				readAtUtc: notification.readAtUtc?.toISOString() || null,
-				createdAtUtc: notification.createdAtUtc.toISOString(),
-			}));
+			const transformedNotifications = actualNotifications.map((notification) => {
+				const data = notification?.data as Record<string, any>;
+
+				return {
+					id: notification.id,
+					userId: notification.userId,
+					eventId: notification.eventId,
+					type: notification.type as NotificationType,
+					title: translate(user.language, notification.title, data?.translationParams),
+					body: translate(user.language, notification.body, data?.translationParams),
+					data: notification.data,
+					scheduledForUtc: notification.scheduledForUtc?.toISOString() || null,
+					sentAtUtc: notification.sentAtUtc?.toISOString() || null,
+					readAtUtc: notification.readAtUtc?.toISOString() || null,
+					createdAtUtc: notification.createdAtUtc.toISOString(),
+				};
+			});
 
 			logger.info('Retrieved notifications for user', {
 				userId,
@@ -616,11 +622,15 @@ export class PushNotificationService {
 				};
 			}
 
+			const userLocale = notification.user.language;
+			const localizedTitle = translate(userLocale, notification.title, notification?.data?.translationParams);
+			const localizedBody = translate(userLocale, notification.body, notification?.data?.translationParams);
+
 			// Prepare push messages
 			const messages: ExpoPushMessage[] = validTokens.map((token: string) => ({
 				to: token,
-				title: notification.title,
-				body: notification.body,
+				title: localizedTitle,
+				body: localizedBody,
 				data: {
 					...notification.data,
 					notificationId: notification.id,
