@@ -71,3 +71,29 @@ export const isValidTimezone = (timezone: string): boolean => {
 		return false;
 	}
 };
+
+/**
+ * Get time period from date (morning, afternoon, evening, night)
+ */
+export const getTimePeriodFromDate = (startDateUtc: Date, timezone: string): string => {
+	const dt = DateTime.fromJSDate(startDateUtc, { zone: timezone });
+	const hour = dt.hour;
+
+	if (hour >= 5 && hour < 12) {
+		return 'morning';
+	} else if (hour >= 12 && hour < 17) {
+		return 'afternoon';
+	} else if (hour >= 17 && hour < 21) {
+		return 'evening';
+	} else {
+		return 'night';
+	}
+};
+
+/**
+ * Get day of week from date (monday, tuesday, etc.)
+ */
+export const getDayOfWeek = (startDateUtc: Date, timezone: string): string => {
+	const dt = DateTime.fromJSDate(startDateUtc, { zone: timezone });
+	return (dt.weekdayLong ?? 'monday').toLowerCase();
+};
