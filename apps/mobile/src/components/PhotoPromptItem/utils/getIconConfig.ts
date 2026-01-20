@@ -22,17 +22,18 @@ export const getIconConfig = (
 	}
 
 	if (variant === 'pending') {
-		if (isRequestingChange) {
-			return {
-				name: 'close',
-				backgroundColor: theme.colors.photoPromptItem.iconCircleError,
-				color: theme.colors.photoPromptItem.iconTextError,
-			};
-		}
-		return {
-			name: 'sync',
-			backgroundColor: theme.colors.photoPromptItem.iconCirclePending,
-		};
+		// TODO: Needs to be implemented for Rerolling mission
+		// if (isRequestingChange) {
+		// 	return {
+		// 		name: 'close',
+		// 		backgroundColor: theme.colors.photoPromptItem.iconCircleError,
+		// 		color: theme.colors.photoPromptItem.iconTextError,
+		// 	};
+		// }
+		// return {
+		// 	name: 'sync',
+		// 	backgroundColor: theme.colors.photoPromptItem.iconCirclePending,
+		// };
 	}
 
 	if (variant === 'others') {

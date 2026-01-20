@@ -190,6 +190,22 @@ const guestsTabMessages = defineMessages({
 	},
 });
 
+// Error State Messages
+const errorStateMessages = defineMessages({
+	title: {
+		id: `${SCOPE}.errorState.title`,
+		defaultMessage: 'Unable to load event',
+	},
+	description: {
+		id: `${SCOPE}.errorState.description`,
+		defaultMessage: "We couldn't load the event details. Please check your connection and try again.",
+	},
+	retryButton: {
+		id: `${SCOPE}.errorState.retryButton`,
+		defaultMessage: 'Try again',
+	},
+});
+
 // Options Menu Messages
 const optionsMenuMessages = defineMessages({
 	editDetails: {
@@ -296,4 +312,5 @@ export default {
 	detailsTab: detailsTabMessages,
 	guestsTab: guestsTabMessages,
 	optionsMenu: optionsMenuMessages,
+	errorState: errorStateMessages,
 };

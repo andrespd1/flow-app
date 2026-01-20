@@ -10,7 +10,11 @@ import {
 	GetBasicEventInfoResponse,
 	BaseResponse,
 } from '@flow/shared/responses';
-import { ClassifyEventRequestBody, CreateEventRequestBody, UpdateEventRequestBody } from '@flow/shared/requests';
+import {
+	ClassifyEventRequestBody,
+	CreateEventRequestBody,
+	UpdateEventRequestBody,
+} from '@flow/shared/requests';
 import { apiService } from './api';
 
 class EventsService {
@@ -51,6 +55,7 @@ class EventsService {
 	async getEventDetails(eventId: string): Promise<GetEventDetailsResponse> {
 		return apiService.get<GetEventDetailsResponse>(`/events/${eventId}`, {
 			requireAuth: true,
+			config: { timeout: 30000 },
 		});
 	}
 
@@ -82,11 +87,7 @@ class EventsService {
 		});
 	}
 
-	async getMonthlySummary(
-		userId: string,
-		month: number,
-		year: number,
-	): Promise<GetMonthlySummaryResponse> {
+	async getMonthlySummary(userId: string, month: number, year: number): Promise<GetMonthlySummaryResponse> {
 		const queryParams = new URLSearchParams({
 			userId,
 			month: month.toString(),

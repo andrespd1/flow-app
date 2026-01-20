@@ -1,4 +1,5 @@
-import { BottomSheet, Container } from '@src/components';
+import { BottomSheet, Container, Button } from '@src/components';
+import { Text, Icon } from '@src/components/base';
 import SegmentedControl, { SegmentedControlItem } from '@src/components/SegmentedControl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, ScrollView, RefreshControl } from 'react-native';
@@ -19,6 +20,7 @@ import GuestsTab from './tabs/GuestsTab';
 import EventDetailsOptionsView from './options/EventDetailsOptionsView';
 import { useAuth } from '@src/contexts/AuthContext';
 import { useModalReducer } from './options/useModalReducer';
+import { useTheme } from '@src/theme';
 
 type ScreenRouteProp = RouteProp<FeedStackParamList, 'EventDetails'>;
 type ScreenNavigationProp = StackNavigationProp<FeedStackParamList, 'EventDetails'>;
@@ -26,6 +28,7 @@ type ScreenNavigationProp = StackNavigationProp<FeedStackParamList, 'EventDetail
 const EventDetailsScreen = () => {
 	const intl = useIntl();
 	const { user } = useAuth();
+	const { theme } = useTheme();
 	const [selectedTab, setSelectedTab] = useState<'gallery' | 'details' | 'guests'>('gallery');
 	const [openInviteModal, setOpenInviteModal] = useState(false);
 	const [eventDetails, setEventDetails] = useState<GetEventDetailsResponse | null>(null);
@@ -174,6 +177,31 @@ const EventDetailsScreen = () => {
 
 	if (isLoading) {
 		return <SkeletonEventDetails />;
+	}
+
+	if (!eventDetails?.success || error) {
+		return (
+			<Container centerHorizontal centerVertical spacing={{ padding: 'xl' }}>
+				<View style={{ alignItems: 'center', gap: 24, maxWidth: 320 }}>
+					<Icon name="alert-circle-outline" size="4xl" color="error" />
+					<View style={{ alignItems: 'center', gap: 8 }}>
+						<Text size="2xl" weight="semibold" align="center">
+							{intl.formatMessage(messages.errorState.title)}
+						</Text>
+						<Text size="md" align="center" style={{ color: theme.colors.textSecondary }}>
+							{intl.formatMessage(messages.errorState.description)}
+						</Text>
+					</View>
+					<Button
+						onPress={() => fetchEventDetails(true)}
+						icon={{ name: 'refresh-outline' }}
+						iconDirection="left"
+					>
+						{intl.formatMessage(messages.errorState.retryButton)}
+					</Button>
+				</View>
+			</Container>
+		);
 	}
 
 	return (

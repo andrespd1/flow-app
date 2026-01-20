@@ -114,7 +114,8 @@ const PhotoPromptItem = ({
 			>
 				<Pressable
 					onPress={() => {
-						if (variant === 'pending') setIsRequestingChange(!isRequestingChange);
+						//TODO: Future implementation
+						// if (variant === 'pending') setIsRequestingChange(!isRequestingChange);
 					}}
 				>
 					<Icon

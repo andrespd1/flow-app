@@ -18,7 +18,13 @@ interface PhotoPromptInfo {
 	onPressParticipants?: () => void;
 }
 
-const PhotoPromptInfo = ({ title, participants, variant, hasThumbnails, onPressParticipants }: PhotoPromptInfo) => {
+const PhotoPromptInfo = ({
+	title,
+	participants,
+	variant,
+	hasThumbnails,
+	onPressParticipants,
+}: PhotoPromptInfo) => {
 	const { theme } = useTheme();
 	const intl = useIntl();
 
@@ -27,7 +33,6 @@ const PhotoPromptInfo = ({ title, participants, variant, hasThumbnails, onPressP
 			<Text
 				weight="semibold"
 				size="lg"
-				numberOfLines={3}
 				style={{
 					textDecorationLine: variant === 'completed' && !hasThumbnails ? 'line-through' : 'none',
 				}}
