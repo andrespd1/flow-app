@@ -13,7 +13,7 @@ import ImageCarousel, { ImageItem } from '@src/components/ImageCarousel';
 import Button from '@src/components/Button';
 import { photoPreviewMessages } from './photoPreviewMessages';
 import { Container, Stack, Text } from '@src/components';
-import { apiService } from '@src/services';
+import { apiService, analyticsService } from '@src/services';
 import { photoUploadQueue, optimisticMissionService } from '@src/services/queues';
 import { File, Directory, Paths } from 'expo-file-system';
 import * as Crypto from 'expo-crypto';
@@ -78,6 +78,13 @@ const PhotoPreviewScreen = () => {
 
 	const handleAccept = useCallback(async () => {
 		setIsUploading(true);
+		const uploadStartTime = Date.now();
+
+		analyticsService.track('photo_accepted', {
+			event_id: eventId,
+			photo_prompt_id: promptId,
+			is_online: true,
+		});
 
 		try {
 			// Check network state first
@@ -93,7 +100,16 @@ const PhotoPreviewScreen = () => {
 				);
 
 				if (result.success && result.eventPhoto) {
-					// Success - navigate back with snackbar
+					const uploadTime = Date.now() - uploadStartTime;
+
+					analyticsService.track('photo_upload_succeeded', {
+						event_id: eventId,
+						photo_prompt_id: promptId,
+						upload_time_ms: uploadTime,
+						was_queued: false,
+						retry_count: 0,
+					});
+
 					showSnackbar(intl.formatMessage(photoPreviewMessages.uploadSuccessMessage), {
 						type: 'success',
 						duration: 3000,
@@ -139,10 +155,15 @@ const PhotoPreviewScreen = () => {
 				});
 
 				if (result.success) {
+					analyticsService.track('photo_upload_queued', {
+						event_id: eventId,
+						photo_prompt_id: promptId,
+						queue_size: 1,
+					});
+
 					// Mark mission as optimistically complete
 					await optimisticMissionService.addPendingMission(promptId);
 
-					// Show queued message and navigate
 					showSnackbar(intl.formatMessage(photoPreviewMessages.uploadQueuedMessage), {
 						type: 'info',
 						duration: 3000,
@@ -156,7 +177,15 @@ const PhotoPreviewScreen = () => {
 			}
 		} catch (error) {
 			console.error('Photo upload error:', error);
-			// Show error alert for permanent failures
+
+			analyticsService.track('photo_upload_failed', {
+				event_id: eventId,
+				photo_prompt_id: promptId,
+				error_type: error instanceof Error ? error.message : 'unknown_error',
+				retry_count: 0,
+				was_queued: false,
+			});
+
 			Alert.alert(
 				intl.formatMessage(photoPreviewMessages.uploadErrorTitle),
 				intl.formatMessage(photoPreviewMessages.uploadErrorMessage),
@@ -172,8 +201,13 @@ const PhotoPreviewScreen = () => {
 	}, [photos, promptId, promptTitle, eventId, intl, showSnackbar, navigateToEventDetails]);
 
 	const handleDecline = useCallback(() => {
+		analyticsService.track('photo_declined', {
+			event_id: eventId,
+			photo_prompt_id: promptId,
+		});
+
 		navigation.goBack();
-	}, [navigation]);
+	}, [navigation, eventId, promptId]);
 
 	return (
 		<Container>

@@ -4,7 +4,7 @@ import validateOtpMessages from './validateOtpMessages';
 import { useNavigation, useRoute, RouteProp, CommonActions } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import CodeVerification from '@src/components/CodeVerification';
-import { authService } from '@src/services';
+import { authService, analyticsService } from '@src/services';
 import { useAuth } from '@src/contexts/AuthContext';
 import { AuthStackParamList } from '@src/navigation/types';
 
@@ -37,9 +37,16 @@ const ValidateOtpScreen = () => {
 
 		setIsLoading(true);
 		setError('');
+
 		try {
 			const response = await authService.verifyOTP(phoneNumber.raw, otpCode);
 			if (response.success && response.token && response.user) {
+				// Track OTP verified successfully
+				await analyticsService.track('onboarding_otp_verified', {
+					// TODO: Modify this to keep track of actual attempt_count
+					attempt_count: 1,
+				});
+
 				await login(response.token, response.user);
 				if (response.isProfileComplete && response.hasAcceptedTerms) {
 					const rootNavigation = navigation.getParent();

@@ -4,6 +4,7 @@ import OnboardingTemplate from '../Templates/Onboarding/OnboardingTemplate';
 import termsConditionsMessages from './termsConditionsMessages';
 import { useNavigation, CommonActions } from '@react-navigation/native';
 import { authService } from '@src/services/authService';
+import { analyticsService } from '@src/services';
 import BottomSheet from '@src/components/BottomSheet';
 import { Text } from '@src/components/base/Text';
 import { Button, Stack } from '@src/components';
@@ -33,6 +34,14 @@ const TermsConditionsScreen = () => {
 			const response = await authService.acceptTerms(LEGAL_VERSION);
 
 			if (response.success) {
+				await analyticsService.track('onboarding_terms_accepted', {});
+
+				await analyticsService.track('onboarding_completed', {
+					//TODO: Implement timer from WelcomeScreen
+					total_time_seconds: 0,
+					had_errors: false,
+				});
+
 				const rootNavigation = navigation.getParent();
 				if (rootNavigation) {
 					rootNavigation.dispatch(

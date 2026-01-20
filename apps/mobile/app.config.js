@@ -17,6 +17,8 @@ module.exports = {
 			apiUrl: process.env.API_URL || null,
 			// Sentry DSN from environment
 			sentryDsn: process.env.SENTRY_DSN || null,
+			// Mixpanel token from environment
+			mixpanelToken: process.env.MIXPANEL_TOKEN || null,
 		},
 		owner: 'flow-app',
 		orientation: 'portrait',

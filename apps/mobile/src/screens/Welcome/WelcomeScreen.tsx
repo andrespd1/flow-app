@@ -2,19 +2,26 @@ import { Container } from '@src/components/base/Container';
 import { Text } from '@src/components/base/Text';
 import { Image } from 'react-native';
 import { FormattedMessage, useIntl } from 'react-intl';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import type { StackNavigationProp } from '@react-navigation/stack';
 import welcomeMessages from './welcomeMessages';
 import Button from '@src/components/Button';
 import { AuthStackParamList } from '@src/navigation/types';
 import { useAuth } from '@src/contexts/AuthContext';
+import { analyticsService } from '@src/services';
+import { useCallback } from 'react';
 
 type WelcomeScreenNavigationProp = StackNavigationProp<AuthStackParamList, 'Welcome'>;
-
 const WelcomeScreen = () => {
 	const intl = useIntl();
 	const navigation = useNavigation<WelcomeScreenNavigationProp>();
 	const { needsProfileCompletion, needsTermsAcceptance } = useAuth();
+
+	useFocusEffect(
+		useCallback(() => {
+			analyticsService.track('onboarding_started', {});
+		}, [])
+	);
 
 	const handleGetStarted = () => {
 		if (needsProfileCompletion) {

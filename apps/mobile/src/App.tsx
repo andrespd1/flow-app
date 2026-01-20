@@ -25,6 +25,7 @@ import { AppState } from 'react-native';
 import { photoUploadQueue } from '@src/services/queues';
 import { networkManager } from '@src/services/network/networkManager';
 import { OfflineIndicator } from '@src/components';
+import { analyticsService } from '@src/services/analytics';
 
 Sentry.init(sentryConfig);
 
@@ -50,6 +51,13 @@ function AppContent() {
 		SystemUI.setBackgroundColorAsync(theme.colors.background);
 	}, [theme]);
 
+	// Initialize analytics on app launch
+	useEffect(() => {
+		analyticsService.initialize().catch((error: unknown) => {
+			console.error('Failed to initialize analytics:', error);
+		});
+	}, []);
+
 	// Initialize network manager and queue processing
 	useEffect(() => {
 		// Initialize network monitoring
@@ -65,11 +73,18 @@ function AppContent() {
 			}
 		});
 
-		// AppState listener - process queue when app becomes active
+		// AppState listener - process queue when app becomes active and track app lifecycle
 		const appStateSubscription = AppState.addEventListener('change', (nextAppState) => {
 			if (nextAppState === 'active') {
 				photoUploadQueue.processQueue().catch((error: unknown) => {
 					console.error('Queue processing on app active failed:', error);
+				});
+			} else if (nextAppState === 'background') {
+				analyticsService.trackAppBackgrounded().catch((error: unknown) => {
+					console.error('Failed to track app backgrounded:', error);
+				});
+				analyticsService.flush().catch((error: unknown) => {
+					console.error('Failed to flush analytics:', error);
 				});
 			}
 		});

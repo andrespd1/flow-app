@@ -6,7 +6,7 @@ import { Button, Stack, Text, Icon } from '@src/components';
 import BottomSheet from '@src/components/BottomSheet';
 import { useTheme } from '@src/theme';
 import { useIntl, FormattedMessage } from 'react-intl';
-import { invitationsService } from '@src/services/invitationsService';
+import { invitationsService, analyticsService } from '@src/services';
 import { useEventDetails } from '../../EventDetailsContext';
 import { useAuth } from '@src/contexts/AuthContext';
 import { DEFAULT_PROFILE_PICTURE_URL } from '@src/constants/defaults';
@@ -59,6 +59,14 @@ const InvitationManagementView = ({ invitationId }: InvitationManagementViewProp
 			const response = await invitationsService.respondToInvitation(invitationId, 'accept');
 
 			if (response.success) {
+				// Track RSVP response
+				if (details?.id) {
+					analyticsService.track('event_rsvp_responded', {
+						event_id: details.id,
+						response_type: 'accept',
+					});
+				}
+
 				await refetch();
 				Alert.alert(
 					intl.formatMessage(messages.acceptSuccessTitle),
@@ -75,7 +83,7 @@ const InvitationManagementView = ({ invitationId }: InvitationManagementViewProp
 		} finally {
 			setIsAccepting(false);
 		}
-	}, [invitationId, refetch, intl]);
+	}, [invitationId, refetch, intl, details?.id]);
 
 	const handleDeclinePress = useCallback(() => {
 		setIsDeclineModalVisible(true);
@@ -88,6 +96,14 @@ const InvitationManagementView = ({ invitationId }: InvitationManagementViewProp
 			const response = await invitationsService.respondToInvitation(invitationId, 'decline');
 
 			if (response.success) {
+				// Track RSVP response
+				if (details?.id) {
+					analyticsService.track('event_rsvp_responded', {
+						event_id: details.id,
+						response_type: 'decline',
+					});
+				}
+
 				setIsDeclineModalVisible(false);
 				await refetch();
 				Alert.alert(
@@ -105,7 +121,7 @@ const InvitationManagementView = ({ invitationId }: InvitationManagementViewProp
 		} finally {
 			setIsDeclining(false);
 		}
-	}, [invitationId, refetch, intl]);
+	}, [invitationId, refetch, intl, details?.id]);
 
 	const handleDeclineCancel = useCallback(() => {
 		setIsDeclineModalVisible(false);

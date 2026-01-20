@@ -9,7 +9,7 @@ import * as Localization from 'expo-localization';
 import { BottomSheet, Button, Container, PaginationDots, Stack } from '@src/components';
 import CreateEventProvider from '@src/contexts/CreateEventContext';
 import type { StackScreenOptions } from '@src/navigation/types';
-import { eventsService } from '@src/services/eventsService';
+import { eventsService, analyticsService } from '@src/services';
 import messages from './createEventScreenMessages';
 import EventTitleStep from './steps/EventTitleStep';
 import EventDateStep from './steps/EventDateStep';
@@ -96,6 +96,13 @@ const CreateEventScreen = () => {
 		if (isValid) {
 			const nextStep = FORM_STEPS?.[currentStep.index + 1];
 			if (nextStep) {
+				// Track step completion
+				const stepNames = ['title', 'date', 'location', 'details'] as const;
+				analyticsService.track('event_creation_step_completed', {
+					step_number: currentStep.index + 1,
+					step_name: stepNames[currentStep.index],
+				});
+
 				setCurrentStep(nextStep);
 			} else {
 				// Create event
@@ -151,17 +158,35 @@ const CreateEventScreen = () => {
 					const response = await eventsService.createEvent(eventData);
 
 					if (response.success) {
+						const durationDays = Math.ceil(
+							(formValues.endDateUtc.getTime() - formValues.startDateUtc.getTime()) / (1000 * 60 * 60 * 24),
+						);
+
+						analyticsService.track('event_created', {
+							event_id: response.event?.id || '',
+							event_type: formValues.eventType || 'other',
+							has_description: !!formValues.description?.trim(),
+							has_location: !!formValues.locationPlace,
+							duration_days: durationDays,
+						});
+
 						setIsEventCreated(true);
 						setEventCreated(response.event);
 					} else {
-						// Show error
+						analyticsService.track('event_creation_failed', {
+							error_type: response.error || 'unknown_error',
+						});
+
 						Alert.alert(
 							intl.formatMessage(messages.createEventErrorTitle),
 							response.error || intl.formatMessage(messages.createEventErrorMessage),
 						);
 					}
 				} catch (error) {
-					// Handle unexpected error
+					analyticsService.track('event_creation_failed', {
+						error_type: 'network_error',
+					});
+
 					Alert.alert(
 						intl.formatMessage(messages.createEventErrorTitle),
 						intl.formatMessage(messages.createEventErrorMessage),
@@ -171,7 +196,7 @@ const CreateEventScreen = () => {
 				}
 			}
 		}
-	}, [setCurrentStep, setIsCreatingEvent, setIsEventCreated, form, currentStep]);
+	}, [setCurrentStep, setIsCreatingEvent, setIsEventCreated, form, currentStep, intl]);
 
 	const handleStepBack = useCallback(
 		(previousStep: any) => {
@@ -210,6 +235,14 @@ const CreateEventScreen = () => {
 	);
 
 	const handleGoBack = useCallback(() => {
+		if (!isEventCreated && unsavedChanges) {
+			const formValues = form.getValues() as any;
+			analyticsService.track('event_creation_abandoned', {
+				last_step_number: currentStep.index + 1,
+				had_title: !!formValues.title?.trim(),
+			});
+		}
+
 		resetFormState();
 
 		const previousTab = route.params?.previousTab || 'FeedTab';
@@ -231,9 +264,21 @@ const CreateEventScreen = () => {
 				}),
 			);
 		}
-	}, [navigation, resetFormState, isEventCreated, route.params?.previousTab]);
+	}, [
+		navigation,
+		resetFormState,
+		isEventCreated,
+		unsavedChanges,
+		currentStep.index,
+		form,
+		route.params?.previousTab,
+	]);
 
 	// Effects
+	useEffect(() => {
+		analyticsService.track('event_creation_started');
+	}, []);
+
 	useEffect(() => {
 		setUnsavedChanges(form.formState.isDirty);
 	}, [form.formState.isDirty]);

@@ -81,8 +81,9 @@ const messages = defineMessages({
 
 const resendMethods: Array<ResendItemProps> = [
 	{ label: messages.sms, value: OTPChannel.SMS },
-	{ label: messages.call, value: OTPChannel.CALL },
-	{ label: messages.whatsapp, value: OTPChannel.WHATSAPP },
+	// TODO: Enable when implemented
+	// { label: messages.call, value: OTPChannel.CALL },
+	// { label: messages.whatsapp, value: OTPChannel.WHATSAPP },
 ];
 
 const timerDurations = [30, 60, 90];
@@ -289,7 +290,7 @@ const CodeVerification = ({
 	const handleChangeText = (text: string, index: number) => {
 		if (!onChangeText || value.length + text.length > length) return;
 
-		text = text.replace(/\D/g, '').slice(0, length);
+		text = text.replaceAll(/\D/g, '').slice(0, length);
 		// Handle paste of multiple characters
 		if (text.length > 1) {
 			onChangeText(text);

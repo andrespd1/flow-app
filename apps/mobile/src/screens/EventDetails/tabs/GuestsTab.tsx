@@ -8,7 +8,7 @@ import GuestList from '../components/Guests/GuestList';
 import InvitePeopleModal from '../components/Guests/InvitePeopleModal';
 import GuestOptionsModal from '../components/Guests/GuestOptionsModal';
 import { InvitationStatus } from '@flow/shared/enums';
-import { invitationsService } from '@src/services';
+import { invitationsService, analyticsService } from '@src/services';
 import { formatPhoneForAPI } from '@src/utils';
 import { useAuth } from '@src/contexts/AuthContext';
 import { useIntl } from 'react-intl';
@@ -47,7 +47,7 @@ const GuestsTab = () => {
 
 		try {
 			// Separate Flow users from device contacts
-			const flowUsers: string[] = [];
+			const registeredUsers: string[] = [];
 			const contactPhoneNumbers: string[] = [];
 
 			for (const guest of selectedGuests) {
@@ -57,16 +57,47 @@ const GuestsTab = () => {
 						contactPhoneNumbers.push(formatted);
 					}
 				} else {
-					flowUsers.push(guest.id);
+					registeredUsers.push(guest.id);
 				}
 			}
 			// Send invitations
-			const response = await invitationsService.sendInvitations(details.id, flowUsers, contactPhoneNumbers);
+			const response = await invitationsService.sendInvitations(
+				details.id,
+				registeredUsers,
+				contactPhoneNumbers,
+			);
 
 			if (response.success && response.results) {
 				const totalSuccess =
 					response.results.registeredUsers.successful + response.results.phoneNumbers.successful;
 				const totalFailed = response.results.registeredUsers.failed + response.results.phoneNumbers.failed;
+
+				// Track invitation sends
+				if (totalSuccess > 0) {
+					// Determine recipient type based on invitation distribution
+					let recipientType: 'user_id' | 'phone_number' | 'mixed';
+					if (registeredUsers.length > 0 && contactPhoneNumbers.length > 0) {
+						recipientType = 'mixed';
+					} else if (registeredUsers.length > 0) {
+						recipientType = 'user_id';
+					} else {
+						recipientType = 'phone_number';
+					}
+
+					analyticsService.track('invitation_sent', {
+						event_id: details.id,
+						recipient_count: totalSuccess,
+						recipient_type: recipientType,
+					});
+				}
+
+				// Track invitation failures
+				if (totalFailed > 0) {
+					analyticsService.track('invitation_failed', {
+						event_id: details.id,
+						error_type: 'partial_failure',
+					});
+				}
 
 				// Always refetch to update guest list
 				await refetch();
@@ -98,6 +129,12 @@ const GuestsTab = () => {
 					);
 				}
 			} else {
+				// Track complete failure
+				analyticsService.track('invitation_failed', {
+					event_id: details.id,
+					error_type: response.error || 'unknown_error',
+				});
+
 				Alert.alert(
 					intl.formatMessage(eventDetailsMessages.guestsTab.errorTitle),
 					response.error || intl.formatMessage(eventDetailsMessages.guestsTab.invitationsFailed),
@@ -105,6 +142,13 @@ const GuestsTab = () => {
 			}
 		} catch (error: any) {
 			console.error('Error sending invitations:', error);
+
+			// Track invitation failure
+			analyticsService.track('invitation_failed', {
+				event_id: details.id,
+				error_type: 'network_error',
+			});
+
 			Alert.alert(
 				intl.formatMessage(eventDetailsMessages.guestsTab.errorTitle),
 				intl.formatMessage(eventDetailsMessages.guestsTab.unexpectedError),

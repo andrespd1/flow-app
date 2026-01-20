@@ -7,6 +7,7 @@ import { UserBasicData } from '@flow/shared';
 import { setGlobalLogoutCallback, resetLogoutFlag } from '@src/services/api';
 import { authService } from '@src/services/authService';
 import { usersService } from '@src/services/usersService';
+import { analyticsService } from '@src/services/analytics';
 
 // Flexible user type that accepts partial user data
 
@@ -51,6 +52,15 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 			await SecureStore.setItemAsync(JWT_TOKEN_KEY, newToken);
 			setToken(newToken);
 			setUser(userData);
+
+			// Identify user in analytics with language preference
+			await analyticsService.identify(userData.id, {
+				$name: userData.name || undefined,
+				$username: userData.username || undefined,
+				$phone: userData.phoneNumber || undefined,
+				language: userData.language || undefined,
+				has_profile_photo: !!userData.profilePhotoUrl,
+			});
 		} catch (error) {
 			console.error('Failed to save auth token:', error);
 			throw error;
@@ -59,8 +69,12 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 
 	const clearAuthState = useCallback(async () => {
 		await SecureStore.deleteItemAsync(JWT_TOKEN_KEY);
+		await SecureStore.deleteItemAsync(USER_LANGUAGE_KEY);
 		setToken(null);
 		setUser(null);
+
+		// Reset analytics on logout
+		await analyticsService.reset();
 	}, []);
 
 	const logout = useCallback(async () => {
@@ -122,7 +136,39 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 								console.error('Failed to sync language to storage:', storageError);
 							}
 						}
+
+						// Identify user in analytics with language preference
+						await analyticsService.identify(response.user.id, {
+							$name: response.user.name || undefined,
+							$username: response.user.username || undefined,
+							$phone: response.user.phoneNumber || undefined,
+							language: response.user.language || undefined,
+							has_profile_photo: !!response.user.profilePhotoUrl,
+						});
+
+						// Track app opened with auth state
+						const needsProfileCompletion = !response.user.isProfileComplete;
+						const needsTermsAcceptance = response.user.isProfileComplete && !response.user.hasAcceptedTerms;
+						const isAuthenticated = response.user.isProfileComplete && response.user.hasAcceptedTerms;
+
+						let authState: 'authenticated' | 'onboarding' | 'logged_out' = 'logged_out';
+						if (isAuthenticated) {
+							authState = 'authenticated';
+						} else if (needsProfileCompletion || needsTermsAcceptance) {
+							authState = 'onboarding';
+						}
+
+						await analyticsService.trackAppOpened({
+							is_fresh_launch: true,
+							auth_state: authState,
+						});
 					}
+				} else {
+					// No token, user is logged out
+					await analyticsService.trackAppOpened({
+						is_fresh_launch: true,
+						auth_state: 'logged_out',
+					});
 				}
 			} catch (error) {
 				console.error('Failed to initialize auth:', error);

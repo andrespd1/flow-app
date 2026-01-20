@@ -4,7 +4,7 @@ import authMessages from './authMessages';
 import OnboardingTemplate from '@src/screens/Templates/Onboarding/OnboardingTemplate';
 import PhoneInput, { PhoneValue } from '@src/components/PhoneInput';
 import countryCodes from '@src/data/countryCodes.json';
-import { authService } from '@src/services';
+import { authService, analyticsService } from '@src/services';
 import { OTPChannel } from '@flow/shared';
 import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
@@ -36,11 +36,22 @@ const AuthScreen = () => {
 		async (channel: OTPChannel) => {
 			if (!isPhoneValid || !phoneNumber.raw || loadingChannel) return;
 
+			// Track phone submitted
+			await analyticsService.track('onboarding_phone_submitted', {
+				country_code: countryCode.code,
+				otp_channel: channel,
+			});
+
 			setLoadingChannel(channel);
 			try {
 				const response = await authService.sendOTP(countryCode.code + phoneNumber.raw, channel);
 
 				if (response.success) {
+					// Track OTP sent successfully
+					await analyticsService.track('onboarding_otp_sent', {
+						otp_channel: channel,
+					});
+
 					navigation.navigate('ValidateOtp', {
 						phoneNumber: {
 							raw: countryCode.code + phoneNumber.raw,
@@ -48,15 +59,34 @@ const AuthScreen = () => {
 						},
 					});
 				} else {
+					// Track OTP failed
+					await analyticsService.track('onboarding_otp_failed', {
+						error_type: response.error || 'unknown_error',
+						otp_channel: channel,
+					});
+
 					Alert.alert('Error', response.error || 'Failed to send OTP', [{ text: 'OK' }]);
 				}
 			} catch (error) {
+				// Track OTP failed
+				await analyticsService.track('onboarding_otp_failed', {
+					error_type: 'network_error',
+					otp_channel: channel,
+				});
+
 				Alert.alert('Error', 'Network error. Please try again.', [{ text: 'OK' }]);
 			} finally {
 				setLoadingChannel(null);
 			}
 		},
-		[phoneNumber.raw, phoneNumber.formattedWithCountryCode, isPhoneValid, loadingChannel, countryCode.code],
+		[
+			phoneNumber.raw,
+			phoneNumber.formattedWithCountryCode,
+			isPhoneValid,
+			loadingChannel,
+			countryCode.code,
+			navigation,
+		],
 	);
 
 	// Memoized configurations for OnboardingTemplate
@@ -80,20 +110,21 @@ const AuthScreen = () => {
 
 	const secondaryActions = useMemo(
 		() => [
-			{
-				id: 2,
-				label: authMessages.callMe,
-				onPress: () => handleSendCode(OTPChannel.CALL),
-				disabled: !isPhoneValid || Boolean(loadingChannel && loadingChannel !== OTPChannel.CALL),
-				loading: loadingChannel === OTPChannel.CALL,
-			},
-			{
-				id: 3,
-				label: authMessages.sendViaWhatsapp,
-				onPress: () => handleSendCode(OTPChannel.WHATSAPP),
-				disabled: !isPhoneValid || Boolean(loadingChannel && loadingChannel !== OTPChannel.WHATSAPP),
-				loading: loadingChannel === OTPChannel.WHATSAPP,
-			},
+			// TODO: Enable when implemented
+			// {
+			// 	id: 2,
+			// 	label: authMessages.callMe,
+			// 	onPress: () => handleSendCode(OTPChannel.CALL),
+			// 	disabled: !isPhoneValid || Boolean(loadingChannel && loadingChannel !== OTPChannel.CALL),
+			// 	loading: loadingChannel === OTPChannel.CALL,
+			// },
+			// {
+			// 	id: 3,
+			// 	label: authMessages.sendViaWhatsapp,
+			// 	onPress: () => handleSendCode(OTPChannel.WHATSAPP),
+			// 	disabled: !isPhoneValid || Boolean(loadingChannel && loadingChannel !== OTPChannel.WHATSAPP),
+			// 	loading: loadingChannel === OTPChannel.WHATSAPP,
+			// },
 		],
 		[isPhoneValid, loadingChannel, handleSendCode],
 	);

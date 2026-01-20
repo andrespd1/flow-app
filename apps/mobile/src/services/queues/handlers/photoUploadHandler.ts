@@ -3,6 +3,7 @@ import { apiService } from '@src/services/api';
 import { optimisticMissionService } from './optimisticMissionService';
 import { QueueActionHandler, PhotoUploadQueueItem, ActionResult } from '../types';
 import { UploadPhotoResponse } from '@flow/shared/responses';
+import { analyticsService } from '@src/services';
 
 export class PhotoUploadHandler implements QueueActionHandler<PhotoUploadQueueItem> {
 	readonly type = 'PHOTO_UPLOAD';
@@ -60,6 +61,14 @@ export class PhotoUploadHandler implements QueueActionHandler<PhotoUploadQueueIt
 	 * Called on successful upload
 	 */
 	async onSuccess(item: PhotoUploadQueueItem): Promise<void> {
+		// Track photo prompt completion
+		if (item.payload.eventId) {
+			analyticsService.track('event_photo_prompt_completed', {
+				event_id: item.payload.eventId,
+				photo_prompt_id: item.payload.promptId,
+			});
+		}
+
 		// Clear optimistic state
 		await optimisticMissionService.clearPendingMission(item.payload.promptId);
 

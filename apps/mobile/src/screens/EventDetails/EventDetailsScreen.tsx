@@ -21,6 +21,7 @@ import EventDetailsOptionsView from './options/EventDetailsOptionsView';
 import { useAuth } from '@src/contexts/AuthContext';
 import { useModalReducer } from './options/useModalReducer';
 import { useTheme } from '@src/theme';
+import { analyticsService } from '@src/services';
 
 type ScreenRouteProp = RouteProp<FeedStackParamList, 'EventDetails'>;
 type ScreenNavigationProp = StackNavigationProp<FeedStackParamList, 'EventDetails'>;
@@ -64,6 +65,13 @@ const EventDetailsScreen = () => {
 	const isHost = useMemo(() => {
 		return user?.id === eventDetails?.details?.creator?.id;
 	}, [user?.id, eventDetails?.details?.creator?.id]);
+
+	const userRole = useMemo((): 'creator' | 'invited' | 'participant' => {
+		if (isHost) return 'creator';
+		const currentUserGuest = eventDetails?.guests?.users.find((guest) => guest.id === user?.id);
+		if (currentUserGuest?.invitationStatus === 'PENDING') return 'invited';
+		return 'participant';
+	}, [isHost, eventDetails?.guests?.users, user?.id]);
 
 	const TABS_OPTIONS: SegmentedControlItem[] = useMemo(
 		() => [
@@ -126,6 +134,17 @@ const EventDetailsScreen = () => {
 		if (initialEventDetails) setEventDetails(initialEventDetails);
 		fetchEventDetails();
 	}, [fetchEventDetails]);
+
+	// Track event details viewed
+	useEffect(() => {
+		if (eventDetails?.success && eventDetails?.details?.id) {
+			analyticsService.track('event_details_viewed', {
+				event_id: eventDetails.details.id,
+				initial_tab: initialTab || 'gallery',
+				user_role: userRole,
+			});
+		}
+	}, [eventDetails?.success, eventDetails?.details?.id, initialTab, userRole]);
 
 	useEffect(() => {
 		if (shouldOpenInviteModal && !isLoading && eventDetails && !hasHandledInitialModal.current) {
@@ -243,7 +262,18 @@ const EventDetailsScreen = () => {
 					<SegmentedControl
 						items={TABS_OPTIONS}
 						selectedValue={selectedTab}
-						setSelectedValue={(value) => setSelectedTab(value as 'gallery' | 'details' | 'guests')}
+						setSelectedValue={(value) => {
+							const newTab = value as 'gallery' | 'details' | 'guests';
+							setSelectedTab(newTab);
+
+							// Track tab change
+							if (eventDetails?.details?.id) {
+								analyticsService.track('event_details_tab_changed', {
+									event_id: eventDetails.details.id,
+									to_tab: newTab,
+								});
+							}
+						}}
 					/>
 				</View>
 				<EventDetailsProvider

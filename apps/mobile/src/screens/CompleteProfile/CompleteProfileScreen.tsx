@@ -6,7 +6,7 @@ import OnboardingTemplate from '../Templates/Onboarding/OnboardingTemplate';
 import basicInfoMessages from './completeProfileMessages';
 import Input from '@src/components/Input';
 import UploadProfilePicture from '@src/components/UploadProfilePicture';
-import { authService } from '@src/services';
+import { authService, analyticsService } from '@src/services';
 import { validateName, validateUsername } from '@src/utils';
 import { AuthStackParamList } from '@src/navigation/types';
 import { useNotification } from '@src/hooks/useNotification';
@@ -166,11 +166,27 @@ const CompleteProfileScreen = () => {
 				profilePhotoUri || undefined,
 			);
 			if (result.success) {
+				// Track profile completed successfully
+				await analyticsService.track('onboarding_profile_completed', {
+					has_profile_photo: !!profilePhotoUri,
+					username_length: username.trim().length,
+				});
+
 				navigation.navigate('TermsConditions');
 			} else {
+				// Track profile completion failed
+				await analyticsService.track('onboarding_profile_failed', {
+					error_type: result.error || 'unknown_error',
+				});
+
 				showSnackbar('Error completing profile', { type: 'error' });
 			}
 		} catch (error) {
+			// Track profile completion failed
+			await analyticsService.track('onboarding_profile_failed', {
+				error_type: 'network_error',
+			});
+
 			showSnackbar('Error completing profile:', { type: 'error' });
 		} finally {
 			setIsLoading(false);

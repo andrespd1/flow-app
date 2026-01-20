@@ -3,7 +3,7 @@ import { User } from '../entities/';
 
 export type UserBasicData = Pick<
 	User,
-	'id' | 'phoneNumber' | 'username' | 'name' | 'profilePhotoUrl' | 'isProfileComplete' | 'hasAcceptedTerms'
+	'id' | 'phoneNumber' | 'username' | 'name' | 'language' | 'profilePhotoUrl' | 'isProfileComplete' | 'hasAcceptedTerms'
 >;
 
 export interface VerifyOTPResponse extends BaseResponse {

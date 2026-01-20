@@ -1,4 +1,4 @@
-import { useRef, useCallback } from 'react';
+import { useRef, useCallback, useEffect } from 'react';
 import { View, StyleSheet, ActivityIndicator, Platform, Linking } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useNavigation, useRoute, RouteProp, useIsFocused } from '@react-navigation/native';
@@ -7,6 +7,7 @@ import { CameraStackParamList } from '@src/navigation/types';
 import { useTheme } from '@src/theme';
 import { PermissionDeniedView, CameraControls, CaptureOverlay, PromptCard } from './components';
 import { useDualCameraCapture } from './hooks/useDualCameraCapture';
+import { analyticsService } from '@src/services';
 
 type CameraScreenRouteProp = RouteProp<CameraStackParamList, 'Camera'>;
 type CameraScreenNavigationProp = StackNavigationProp<CameraStackParamList, 'Camera'>;
@@ -26,8 +27,26 @@ const CameraScreen = () => {
 	const cameraRef = useRef<CameraView>(null);
 	const [permission, requestPermission] = useCameraPermissions();
 
+	useEffect(() => {
+		analyticsService.track('camera_opened', {
+			event_id: eventId,
+			photo_prompt_id: promptId,
+		});
+	}, [eventId, promptId]);
+
+	useEffect(() => {
+		if (permission?.granted) {
+			analyticsService.track('camera_permission_granted', {});
+		}
+	}, [permission?.granted]);
+
 	const handleCaptureComplete = useCallback(
 		(_photos: CapturedPhotos) => {
+			analyticsService.track('photo_captured', {
+				event_id: eventId,
+				photo_prompt_id: promptId,
+			});
+
 			navigation.navigate('PhotoPreview', {
 				eventId,
 				photos: _photos,
@@ -36,11 +55,20 @@ const CameraScreen = () => {
 				eventDetails,
 			});
 		},
-		[navigation, promptId, promptTitle, eventDetails],
+		[navigation, eventId, promptId, promptTitle, eventDetails],
 	);
 
 	const { facing, isCameraReady, isCapturing, capturePhotos, toggleCamera, handleCameraReady } =
 		useDualCameraCapture(cameraRef, handleCaptureComplete);
+
+	const handleRequestPermission = useCallback(async () => {
+		const result = await requestPermission();
+		if (!result.granted) {
+			analyticsService.track('camera_permission_denied', {
+				denial_count: 1,
+			});
+		}
+	}, [requestPermission]);
 
 	const handleOpenSettings = useCallback(async () => {
 		await Linking.openSettings();
@@ -63,7 +91,7 @@ const CameraScreen = () => {
 			<View style={styles.container}>
 				<PermissionDeniedView
 					canAskAgain={permission.canAskAgain}
-					onRequestPermission={requestPermission}
+					onRequestPermission={handleRequestPermission}
 					onOpenSettings={handleOpenSettings}
 					onCancel={handleGoBack}
 				/>

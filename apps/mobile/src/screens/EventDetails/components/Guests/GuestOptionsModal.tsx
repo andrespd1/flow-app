@@ -4,7 +4,7 @@ import { InvitationStatus } from '@flow/shared/enums';
 import { useState } from 'react';
 import { useEventDetails } from '../../EventDetailsContext';
 import GuestItem from './GuestItem';
-import { invitationsService } from '@src/services';
+import { invitationsService, analyticsService } from '@src/services';
 
 interface Guest {
 	id: string;
@@ -22,7 +22,7 @@ interface GuestOptionsModalProps {
 }
 
 const GuestOptionsModal = ({ visible, onClose, guest }: GuestOptionsModalProps) => {
-	const { refetch } = useEventDetails();
+	const { refetch, details } = useEventDetails();
 	const [isLoading, setIsLoading] = useState(false);
 
 	if (!guest) return null;
@@ -66,6 +66,14 @@ const GuestOptionsModal = ({ visible, onClose, guest }: GuestOptionsModalProps) 
 					const response = await invitationsService.revokeInvitation(guest.invitationId);
 
 					if (response.success) {
+						// Track RSVP response (remove)
+						if (details?.id) {
+							analyticsService.track('event_rsvp_responded', {
+								event_id: details.id,
+								response_type: 'remove',
+							});
+						}
+
 						await refetch();
 					} else {
 						console.error('Failed to revoke invitation:', response.error);
