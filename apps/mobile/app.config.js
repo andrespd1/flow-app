@@ -71,7 +71,7 @@ module.exports = {
 				{
 					icon: './assets/notification-icon.png',
 					color: '#ffffff',
-					sounds: [],
+					sounds: ['./assets/notification.wav'],
 				},
 			],
 			[
