@@ -200,13 +200,10 @@ export class EventPhotosService {
 					eventId,
 				},
 				include: {
-					prompt: {
+					photoPromptInstance: {
 						select: {
 							id: true,
-							perspective: true,
-							description: true,
 							scheduledAtUtc: true,
-							isDualCamera: true,
 						},
 					},
 					user: {
@@ -231,13 +228,10 @@ export class EventPhotosService {
 				isDualCamera: photo.isDualCamera,
 				takenAtUtc: photo.takenAtUtc.toISOString(),
 				createdAt: photo.createdAtUtc.toISOString(),
-				prompt: photo.prompt
+				prompt: photo.photoPromptInstance
 					? {
-							id: photo.prompt.id,
-							perspective: photo.prompt.perspective,
-							description: photo.prompt.description,
-							scheduledAtUtc: photo.prompt.scheduledAtUtc.toISOString(),
-							isDualCamera: photo.prompt.isDualCamera,
+							id: photo.photoPromptInstance.id,
+							scheduledAtUtc: photo.photoPromptInstance.scheduledAtUtc.toISOString(),
 						}
 					: null,
 				user: {

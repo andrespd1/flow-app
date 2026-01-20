@@ -31,6 +31,7 @@ model User {
   sentInvitations      Invitation[]          @relation("InvitationSender")
   receivedInvitations  Invitation[]          @relation("InvitationReceiver")
   photoPrompts         PhotoPrompt[]
+  photoPromptInstances PhotoPromptInstance[]
   eventPhotos          EventPhoto[]
   notifications        Notification[]
   pushTokens           PushToken[]
@@ -77,33 +78,40 @@ model LocationPlace {
 }
 
 model Event {
-  id               String          @id @default(cuid())
-  title            String
-  description      String?
-  startDateUtc     DateTime        @map("start_date_utc")
-  endDateUtc       DateTime        @map("end_date_utc")
-  timezone         String // IANA timezone identifier (e.g., "America/Bogota", "Europe/London")
-  locationPlaceId  String          @map("location_place_id")
-  locationDetails  String?         @map("location_details")
-  eventType        String          @map("event_type")
-  visibility       EventVisibility @default(PRIVATE)
-  status           EventStatus     @default(UPCOMING)
-  promptsGenerated Boolean         @default(false) @map("prompts_generated")
-  creatorId        String          @map("creator_id")
-  deletedAtUtc     DateTime?       @map("deleted_at_utc")
-  createdAtUtc     DateTime        @default(now()) @map("created_at_utc")
-  updatedAtUtc     DateTime        @updatedAt @map("updated_at_utc")
+  id                  String          @id @default(cuid())
+  title               String
+  description         String?
+  startDateUtc        DateTime        @map("start_date_utc")
+  endDateUtc          DateTime        @map("end_date_utc")
+  timezone            String // IANA timezone identifier (e.g., "America/Bogota", "Europe/London")
+  locationPlaceId     String          @map("location_place_id")
+  locationDetails     String?         @map("location_details")
+  eventType           String          @map("event_type")
+  visibility          EventVisibility @default(PRIVATE)
+  status              EventStatus     @default(UPCOMING)
+  promptsGenerated    Boolean         @default(false) @map("prompts_generated")
+  promptEventVersion  Int             @default(1) @map("prompt_event_version")
+  promptPlanVersion   Int             @default(1) @map("prompt_plan_version")
+  activePipelineRunId String?         @unique @map("active_pipeline_run_id")
+  creatorId           String          @map("creator_id")
+  deletedAtUtc        DateTime?       @map("deleted_at_utc")
+  createdAtUtc        DateTime        @default(now()) @map("created_at_utc")
+  updatedAtUtc        DateTime        @updatedAt @map("updated_at_utc")
 
   // Relations
-  creator          User                   @relation("EventCreator", fields: [creatorId], references: [id], onDelete: Cascade)
-  locationPlace    LocationPlace          @relation(fields: [locationPlaceId], references: [id])
-  invitations      Invitation[]
-  photoPrompts     PhotoPrompt[]
-  eventPhotos      EventPhoto[]
-  notifications    Notification[]
-  weatherCache     WeatherCache[]
-  userRemovals     UserEventRemoval[]
-  promptGeneration EventPromptGeneration?
+  creator              User                     @relation("EventCreator", fields: [creatorId], references: [id], onDelete: Cascade)
+  locationPlace        LocationPlace            @relation(fields: [locationPlaceId], references: [id])
+  invitations          Invitation[]
+  photoPrompts         PhotoPrompt[]
+  photoPromptInstances PhotoPromptInstance[]
+  eventPhotos          EventPhoto[]
+  notifications        Notification[]
+  weatherCache         WeatherCache[]
+  userRemovals         UserEventRemoval[]
+  promptGeneration     EventPromptGeneration?
+  promptSpecs          PhotoPromptSpec[]        @relation("EventPromptSpecs")
+  promptRuns           EventPromptPipelineRun[] @relation("EventPromptRuns")
+  activePipelineRun    EventPromptPipelineRun?  @relation("EventActivePipelineRun", fields: [activePipelineRunId], references: [id])
 
   @@map("events")
 }
@@ -145,31 +153,58 @@ model PhotoPrompt {
   createdAtUtc   DateTime  @default(now()) @map("created_at_utc")
 
   // Relations remain the same
-  event       Event        @relation(fields: [eventId], references: [id])
-  user        User         @relation(fields: [userId], references: [id])
-  eventPhotos EventPhoto[]
+  event Event @relation(fields: [eventId], references: [id])
+  user  User  @relation(fields: [userId], references: [id])
 
   @@map("photo_prompts")
 }
 
-model EventPhoto {
-  id                String   @id @default(cuid())
-  eventId           String   @map("event_id")
-  userId            String   @map("user_id")
-  photoPromptId     String?  @map("photo_prompt_id")
-  frontImageUrl     String?  @map("front_image_url")
-  backImageUrl      String   @map("back_image_url")
-  frontThumbnailUrl String?  @map("front_thumbnail_url")
-  backThumbnailUrl  String   @map("back_thumbnail_url")
-  isDualCamera      Boolean  @default(false) @map("is_dual_camera")
-  takenAtUtc        DateTime @default(now()) @map("taken_at_utc")
-  timezone          String
-  createdAtUtc      DateTime @default(now()) @map("created_at_utc")
+model PhotoPromptInstance {
+  id             String            @id @default(cuid())
+  eventId        String            @map("event_id")
+  specId         String            @map("spec_id")
+  userId         String            @map("user_id")
+  scheduledAtUtc DateTime          @map("scheduled_at_utc")
+  timezone       String
+  status         PhotoPromptStatus @default(PENDING)
+  isShared       Boolean           @default(false) @map("is_shared")
+  sharedWith     String[]          @map("shared_with")
+  deletedAtUtc   DateTime?         @map("deleted_at_utc")
+  createdAtUtc   DateTime          @default(now()) @map("created_at_utc")
+  updatedAtUtc   DateTime          @updatedAt @map("updated_at_utc")
+  planVersion    Int               @default(1) @map("plan_version")
 
-  // Relations remain the same
-  event  Event        @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  user   User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  prompt PhotoPrompt? @relation(fields: [photoPromptId], references: [id], onDelete: SetNull)
+  // relations
+  event       Event           @relation(fields: [eventId], references: [id])
+  user        User            @relation(fields: [userId], references: [id])
+  spec        PhotoPromptSpec @relation(fields: [specId], references: [id])
+  eventPhotos EventPhoto[]
+
+  @@index([eventId, scheduledAtUtc])
+  @@index([userId, scheduledAtUtc])
+  @@index([specId])
+  @@map("photo_prompt_instances")
+}
+
+model EventPhoto {
+  id                    String   @id @default(cuid())
+  eventId               String   @map("event_id")
+  userId                String   @map("user_id")
+  photoPromptId         String?  @map("photo_prompt_id")
+  photoPromptInstanceId String?  @map("photo_prompt_instance_id")
+  frontImageUrl         String?  @map("front_image_url")
+  backImageUrl          String   @map("back_image_url")
+  frontThumbnailUrl     String?  @map("front_thumbnail_url")
+  backThumbnailUrl      String   @map("back_thumbnail_url")
+  isDualCamera          Boolean  @default(false) @map("is_dual_camera")
+  takenAtUtc            DateTime @default(now()) @map("taken_at_utc")
+  timezone              String
+  createdAtUtc          DateTime @default(now()) @map("created_at_utc")
+
+  // Relations
+  event               Event                @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user                User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  photoPromptInstance PhotoPromptInstance? @relation(fields: [photoPromptInstanceId], references: [id], onDelete: SetNull)
 
   @@map("event_photos")
 }
@@ -296,6 +331,108 @@ model EventPromptGeneration {
   @@map("event_prompt_generations")
 }
 
+model PhotoPromptSpec {
+  id             String      @id @default(cuid())
+  eventId        String      @map("event_id")
+  specId         String      @map("spec_id")
+  phase          PromptPhase
+  shotType       ShotType    @map("shot_type")
+  socialRisk     SocialRisk  @map("social_risk")
+  tags           String[]
+  specJson       Json        @map("spec_json")
+  specVersion    Int         @default(1) @map("spec_version")
+  idempotencyKey String      @map("idempotency_key")
+  createdAtUtc   DateTime    @default(now()) @map("created_at_utc")
+  updatedAtUtc   DateTime    @updatedAt @map("updated_at_utc")
+
+  // relations
+  event     Event                 @relation("EventPromptSpecs", fields: [eventId], references: [id], onDelete: Cascade)
+  renders   PhotoPromptRender[]
+  instances PhotoPromptInstance[]
+
+  @@unique([eventId, idempotencyKey, specId])
+  @@index([eventId])
+  @@index([eventId, specId])
+  @@map("photo_prompt_specs")
+}
+
+model PhotoPromptRender {
+  id            String   @id @default(cuid())
+  specId        String   @map("spec_id")
+  locale        String
+  title         String
+  body          String
+  description   String
+  tone          String
+  renderVersion Int      @default(1) @map("render_version")
+  createdAtUtc  DateTime @default(now()) @map("created_at_utc")
+  updatedAtUtc  DateTime @updatedAt @map("updated_at_utc")
+
+  // relations
+  spec PhotoPromptSpec @relation(fields: [specId], references: [id], onDelete: Cascade)
+
+  @@unique([specId, locale, renderVersion])
+  @@index([locale])
+  @@map("photo_prompt_renders")
+}
+
+model EventPromptPipelineRun {
+  id      String @id @default(cuid())
+  eventId String @map("event_id")
+
+  pipelineVersion Int                     @default(1) @map("pipeline_version")
+  eventVersion    Int                     @default(1) @map("event_version")
+  planVersion     Int                     @default(1) @map("plan_version")
+  status          PromptPipelineRunStatus
+  attemptCount    Int                     @default(0) @map("attempt_count")
+  lastError       String?                 @map("last_error")
+  summaryJson     Json?                   @map("summary_json")
+  runMode         String                  @default("AUTO") @map("run_mode")
+  triggerSource   String?                 @map("trigger_source")
+  startedAtUtc    DateTime?               @map("started_at_utc")
+  completedAtUtc  DateTime?               @map("completed_at_utc")
+  createdAtUtc    DateTime                @default(now()) @map("created_at_utc")
+  updatedAtUtc    DateTime                @updatedAt @map("updated_at_utc")
+
+  // relations
+  event Event @relation("EventPromptRuns", fields: [eventId], references: [id], onDelete: Cascade)
+
+  steps          EventPromptPipelineStep[]
+  activeForEvent Event?                    @relation("EventActivePipelineRun")
+
+  @@unique([eventId, eventVersion, pipelineVersion])
+  @@index([status])
+  @@index([eventId, status])
+  @@map("event_prompt_pipeline_runs")
+}
+
+model EventPromptPipelineStep {
+  id             String                   @id @default(cuid())
+  pipelineRunId  String                   @map("pipeline_run_id")
+  stepKey        String                   @map("step_key")
+  status         PromptPipelineStepStatus
+  model          String?
+  paramsJson     Json?                    @map("params_json")
+  inputJson      Json?                    @map("input_json")
+  outputJson     Json?                    @map("output_json")
+  metricsJson    Json?                    @map("metrics_json")
+  error          String?
+  inputHash      String?                  @map("input_hash")
+  attemptCount   Int                      @default(0) @map("attempt_count")
+  startedAtUtc   DateTime?                @map("started_at_utc")
+  completedAtUtc DateTime?                @map("completed_at_utc")
+  createdAtUtc   DateTime                 @default(now()) @map("created_at_utc")
+  updatedAtUtc   DateTime                 @updatedAt @map("updated_at_utc")
+
+  // relations
+  run EventPromptPipelineRun @relation(fields: [pipelineRunId], references: [id], onDelete: Cascade)
+
+  @@unique([pipelineRunId, stepKey])
+  @@index([stepKey, status])
+  @@index([stepKey, inputHash, status])
+  @@map("event_prompt_pipeline_steps")
+}
+
 model Waitlist {
   id           String    @id @default(cuid())
   email        String    @unique
@@ -305,6 +442,38 @@ model Waitlist {
   updatedAtUtc DateTime  @updatedAt @map("updated_at_utc")
 
   @@map("waitlist")
+}
+
+model ShortLink {
+  id             String   @id @default(cuid())
+  slug           String   @unique
+  destinationUrl String   @map("destination_url")
+  createdAtUtc   DateTime @default(now()) @map("created_at_utc")
+  updatedAtUtc   DateTime @updatedAt @map("updated_at_utc")
+
+  // Relations
+  events ShortLinkEvent[]
+
+  @@index([slug])
+  @@map("short_links")
+}
+
+model ShortLinkEvent {
+  id           String   @id @default(cuid())
+  shortLinkId  String   @map("short_link_id")
+  ipAddress    String?  @map("ip_address")
+  userAgent    String?  @map("user_agent")
+  referer      String?
+  country      String?
+  city         String?
+  createdAtUtc DateTime @default(now()) @map("created_at_utc")
+
+  // Relations
+  shortLink ShortLink @relation(fields: [shortLinkId], references: [id], onDelete: Cascade)
+
+  @@index([shortLinkId])
+  @@index([createdAtUtc])
+  @@map("short_link_events")
 }
 
 // Enums
@@ -360,34 +529,53 @@ enum PromptGenerationStatus {
   @@map("prompt_generation_status")
 }
 
-model ShortLink {
-  id             String   @id @default(cuid())
-  slug           String   @unique
-  destinationUrl String   @map("destination_url")
-  createdAtUtc   DateTime @default(now()) @map("created_at_utc")
-  updatedAtUtc   DateTime @updatedAt @map("updated_at_utc")
-
-  // Relations
-  events ShortLinkEvent[]
-
-  @@index([slug])
-  @@map("short_links")
+enum PromptPhase {
+  ARRIVAL
+  WARMUP
+  PEAK
+  CLOSING
+  ANY
 }
 
-model ShortLinkEvent {
-  id           String   @id @default(cuid())
-  shortLinkId  String   @map("short_link_id")
-  ipAddress    String?  @map("ip_address")
-  userAgent    String?  @map("user_agent")
-  referer      String?
-  country      String?
-  city         String?
-  createdAtUtc DateTime @default(now()) @map("created_at_utc")
+enum ShotType {
+  GROUP_SELFIE
+  CANDID
+  DETAIL
+  TWO_PERSPECTIVE
+  REACTION
+  STORY
+  LOCATION_ESTABLISHING
+}
 
-  // Relations
-  shortLink ShortLink @relation(fields: [shortLinkId], references: [id], onDelete: Cascade)
+enum SocialRisk {
+  LOW
+  MED
+  HIGH
+}
 
-  @@index([shortLinkId])
-  @@index([createdAtUtc])
-  @@map("short_link_events")
+enum PhotoPromptStatus {
+  PENDING
+  COMPLETED
+  SKIPPED
+  EXPIRED
+  CANCELLED
+}
+
+enum PromptPipelineRunStatus {
+  PENDING
+  RUNNING
+  SUCCEEDED
+  FAILED
+
+  @@map("PromptRunStatus")
+}
+
+enum PromptPipelineStepStatus {
+  PENDING
+  RUNNING
+  SUCCEEDED
+  FAILED
+  SKIPPED
+
+  @@map("PromptStepStatus")
 }

@@ -26,8 +26,8 @@ export class PhotoUploadService {
 				hasFrontImage: !!files.frontImage,
 			});
 
-			// Step 1: Validate photoPrompt exists and user has access
-			const photoPrompt = await prisma.photoPrompt.findUnique({
+			// Step 1: Validate photoPromptInstance exists and user has access
+			const photoPromptInstance = await prisma.photoPromptInstance.findUnique({
 				where: { id: photoPromptId },
 				include: {
 					event: {
@@ -46,7 +46,7 @@ export class PhotoUploadService {
 				},
 			});
 
-			if (!photoPrompt) {
+			if (!photoPromptInstance) {
 				logger.warn('Photo upload attempted for non-existent prompt', {
 					promptId: photoPromptId,
 					userId,
@@ -57,7 +57,7 @@ export class PhotoUploadService {
 				};
 			}
 
-			if (photoPrompt.deletedAtUtc) {
+			if (photoPromptInstance.deletedAtUtc) {
 				logger.warn('Photo upload attempted for deleted prompt', {
 					promptId: photoPromptId,
 					userId,
@@ -69,15 +69,15 @@ export class PhotoUploadService {
 			}
 
 			// Check if user owns the prompt OR is in sharedWith array
-			const isOwner = photoPrompt.userId === userId;
-			const isSharedWith = photoPrompt.sharedWith.includes(userId);
+			const isOwner = photoPromptInstance.userId === userId;
+			const isSharedWith = photoPromptInstance.sharedWith.includes(userId);
 
 			if (!isOwner && !isSharedWith) {
 				logger.warn("User attempted to upload photo for prompt they don't have access to", {
 					promptId: photoPromptId,
 					userId,
-					actualUserId: photoPrompt.userId,
-					sharedWith: photoPrompt.sharedWith,
+					actualUserId: photoPromptInstance.userId,
+					sharedWith: photoPromptInstance.sharedWith,
 				});
 				return {
 					success: false,
@@ -87,12 +87,12 @@ export class PhotoUploadService {
 
 			// Verify user has access to the event (creator or accepted invitation)
 			const hasEventAccess =
-				photoPrompt.event.creatorId === userId || photoPrompt.event.invitations.length > 0;
+				photoPromptInstance.event.creatorId === userId || photoPromptInstance.event.invitations.length > 0;
 			if (!hasEventAccess) {
 				logger.warn('User attempted to upload photo without event access', {
 					promptId: photoPromptId,
 					userId,
-					eventId: photoPrompt.event.id,
+					eventId: photoPromptInstance.event.id,
 				});
 				return {
 					success: false,
@@ -101,28 +101,28 @@ export class PhotoUploadService {
 			}
 			// Step 2: Check if photo already exists for this prompt
 			const existingPhoto = await prisma.eventPhoto.findFirst({
-				where: { photoPromptId, userId },
+				where: { photoPromptId: photoPromptId, userId },
 			});
 
 			// Step 3: Upload images to GCS
 			const uploadResult = await this.uploadImagesToGCS(
 				files,
-				photoPrompt.event.id,
+				photoPromptInstance.event.id,
 				photoPromptId,
 				userId,
 			);
 
 			// Step 4: Create or update EventPhoto record
 			const eventPhotoData = {
-				eventId: photoPrompt.event.id,
+				eventId: photoPromptInstance.event.id,
 				userId,
-				photoPromptId: photoPromptId,
+				photoPromptInstanceId: photoPromptId,
 				backImageUrl: uploadResult.backImageUrl,
 				frontImageUrl: uploadResult.frontImageUrl,
 				backThumbnailUrl: uploadResult.thumbnailUrl || uploadResult.backImageUrl,
 				isDualCamera: !!uploadResult.frontImageUrl,
 				takenAtUtc: getUtcNow(),
-				timezone: photoPrompt.timezone,
+				timezone: photoPromptInstance.timezone,
 			};
 
 			let eventPhoto;

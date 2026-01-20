@@ -25,10 +25,7 @@ export interface EventPhotoWithPromptAndUser {
 	createdAt: string;
 	prompt: {
 		id: string;
-		perspective: string;
-		description: string;
 		scheduledAtUtc: string;
-		isDualCamera: boolean;
 	} | null;
 	user: {
 		id: string;

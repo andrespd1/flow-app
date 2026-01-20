@@ -28,6 +28,8 @@ import { openaiService } from './openaiService';
 import { calculatePagination, getUtcNow, convertToUtc, isNullOrUndefined, encodeCursor } from '@utilities';
 import { eventPhotosService } from './eventPhotosService';
 import { DateTime } from 'luxon';
+import { photoPromptsService } from './photoPromptsService';
+import { parseFlowRenderLocalesResponse } from '@src/schemas/openai.schema';
 
 export class EventsService {
 	async createEvent(userId: string, eventData: CreateEventRequestBody): Promise<EventResponse> {
@@ -134,7 +136,7 @@ export class EventsService {
 				eventType ?? (await openaiService.classifyEvent(title.trim(), startDateObj, description?.trim()));
 
 			// Upsert LocationPlace (insert if new, update if exists)
-			await prisma.locationPlace.upsert({
+			const locationEntity = await prisma.locationPlace.upsert({
 				where: { id: locationPlace.id },
 				update: {
 					displayName: locationPlace.displayName,
@@ -196,6 +198,8 @@ export class EventsService {
 					locationPlace: true,
 				},
 			});
+
+			photoPromptsService.startPhotoPromptGenerationPipeline(event, locationEntity, 1);
 
 			logger.info('Event created successfully', {
 				eventId: event.id,
@@ -291,14 +295,36 @@ export class EventsService {
 							revokedAtUtc: null,
 						},
 					},
-					photoPrompts: {
+					photoPromptInstances: {
 						select: {
 							id: true,
-							description: true,
 							scheduledAtUtc: true,
 							userId: true,
 							isShared: true,
 							sharedWith: true,
+							spec: {
+								select: {
+									id: true,
+									specId: true,
+									renders: {
+										select: {
+											locale: true,
+											title: true,
+											body: true,
+											description: true,
+										},
+										where: {
+											renderVersion: 1,
+										},
+									},
+								},
+							},
+							user: {
+								select: {
+									id: true,
+									language: true,
+								},
+							},
 							eventPhotos: {
 								select: {
 									id: true,
@@ -308,7 +334,7 @@ export class EventsService {
 									frontThumbnailUrl: true,
 									takenAtUtc: true,
 									isDualCamera: true,
-									photoPromptId: true,
+									photoPromptInstanceId: true,
 									user: {
 										select: {
 											id: true,
@@ -372,27 +398,65 @@ export class EventsService {
 					profilePictureUrl: inv.invitedUser.profilePhotoUrl,
 				}));
 
-			// Process photoPrompts
-			for (const prompt of event.photoPrompts || []) {
-				// Build assigned users list (prompt owner + sharedWith users)
-				const assignedUserIds = new Set([prompt.userId, ...(prompt.sharedWith || [])]);
+			// Helper function to get user locale
+			const getUserLocale = (language: string | null): string => {
+				if (!language) return 'en';
+				const normalized = language.toLowerCase().trim();
+				return normalized.startsWith('es') ? 'es' : 'en';
+			};
+
+			// Process photoPromptInstances
+			for (const instance of event.photoPromptInstances || []) {
+				// Get the appropriate localized render for the user
+				const userLocale = getUserLocale(instance.user.language);
+				let render = instance.spec.renders.find((r) => r.locale === userLocale);
+
+				// If render not found for user's locale and locale is not 'en', try to render on-demand
+				if (!render && userLocale !== 'en') {
+					const newRender = await this.renderMissingLocale(
+						eventId,
+						instance.spec.specId,
+						instance.spec.id,
+						userLocale,
+					);
+					if (newRender) {
+						render = newRender;
+					}
+				}
+
+				// Fallback to 'en' if user's locale still not available
+				render ??= instance.spec.renders.find((r) => r.locale === 'en');
+
+				if (!render) {
+					// Skip instances without any renders (shouldn't happen in production)
+					logger.warn('No render found for PhotoPromptInstance', {
+						eventId,
+						instanceId: instance.id,
+						specId: instance.spec.specId,
+						userLocale,
+					});
+					continue;
+				}
+
+				// Build assigned users list (instance owner + sharedWith users)
+				const assignedUserIds = new Set([instance.userId, ...(instance.sharedWith || [])]);
 				const assignedUsers = acceptedUsers.filter((user) => assignedUserIds.has(user.userId));
 
 				// Store prompt info
-				photoPromptsMap.set(prompt.id, {
-					id: prompt.id,
-					title: prompt.description,
-					scheduledAt: prompt.scheduledAtUtc.toISOString(),
+				photoPromptsMap.set(instance.id, {
+					id: instance.id,
+					title: render.body,
+					scheduledAt: instance.scheduledAtUtc.toISOString(),
 					assignedUsers,
 				});
 
 				// Process submissions (eventPhotos)
-				for (const photo of prompt.eventPhotos || []) {
+				for (const photo of instance.eventPhotos || []) {
 					submissions.push({
 						id: photo.id,
-						photoPromptId: prompt.id,
-						photoPromptTitle: prompt.description,
-						photoPromptScheduledAt: prompt.scheduledAtUtc.toISOString(),
+						photoPromptId: instance.id,
+						photoPromptTitle: render.body,
+						photoPromptScheduledAt: instance.scheduledAtUtc.toISOString(),
 						submittedBy: {
 							userId: photo.user.id,
 							name: photo.user.name,
@@ -401,7 +465,7 @@ export class EventsService {
 						submittedAt: photo.takenAtUtc.toISOString(),
 						frontUrl: photo.frontImageUrl,
 						rearUrl: photo.backImageUrl,
-						thumbnailUrl: photo.backThumbnailUrl, // Use front thumbnail as primary
+						thumbnailUrl: photo.backThumbnailUrl,
 					});
 				}
 			}
@@ -954,7 +1018,7 @@ export class EventsService {
 							},
 							_count: {
 								select: {
-									photoPrompts: {
+									photoPromptInstances: {
 										where: {
 											deletedAtUtc: null,
 										},
@@ -1003,7 +1067,7 @@ export class EventsService {
 						city: event.locationPlace.city,
 					},
 					attendeeProfilePictures,
-					photoPromptsCount: event._count.photoPrompts,
+					photoPromptsCount: event._count.photoPromptInstances,
 				};
 			});
 
@@ -1759,8 +1823,8 @@ export class EventsService {
 						invitationId,
 					},
 				}),
-				// Soft delete any photo prompts created by this user
-				prisma.photoPrompt.updateMany({
+				// Soft delete any photo prompt instances assigned to this user
+				prisma.photoPromptInstance.updateMany({
 					where: {
 						userId,
 						eventId,
@@ -2050,6 +2114,100 @@ export class EventsService {
 		}
 		if (newEndDate <= startDateUtc) {
 			throw new Error(EVENT_ERRORS.END_DATE_AFTER_START);
+		}
+	}
+
+	/**
+	 * Attempt to render a missing locale on-demand for a PhotoPromptSpec
+	 * Returns the newly created render or null if rendering fails
+	 */
+	private async renderMissingLocale(
+		eventId: string,
+		specId: string,
+		specDbId: string,
+		locale: string,
+	): Promise<any | null> {
+		try {
+			logger.info('Attempting on-demand locale rendering', {
+				eventId,
+				specId,
+				locale,
+			});
+
+			// Load the full spec from database
+			const fullSpec = await prisma.photoPromptSpec.findUnique({
+				where: { id: specDbId },
+			});
+
+			if (!fullSpec) {
+				logger.warn('Spec not found for on-demand rendering', {
+					eventId,
+					specId,
+					specDbId,
+				});
+				return null;
+			}
+
+			// Prepare spec JSON for rendering
+			const specsJson = JSON.stringify([
+				{
+					specId: fullSpec.specId,
+					phase: fullSpec.phase,
+					shotType: fullSpec.shotType,
+					socialRisk: fullSpec.socialRisk,
+					tags: fullSpec.tags,
+					...(typeof fullSpec.specJson === 'object' && fullSpec.specJson !== null ? fullSpec.specJson : {}),
+				},
+			]);
+
+			// Call RENDER_LOCALES
+			const result = await openaiService.renderLocales({
+				targetLocale: locale,
+				tonePolicy: 'PLAYFUL',
+				specsJson,
+			});
+
+			if (result.status !== 'completed' || !result.output_text) {
+				throw new Error(result.error?.message || 'RENDER_LOCALES execution failed');
+			}
+
+			// Parse the response
+			const parsed = parseFlowRenderLocalesResponse(result.output_text);
+			if (!parsed.success || parsed.data.missions.length === 0) {
+				throw new Error('RENDER_LOCALES response validation failed');
+			}
+
+			const mission = parsed.data.missions[0];
+
+			// Save the render to database
+			const newRender = await prisma.photoPromptRender.create({
+				data: {
+					specId: specDbId,
+					locale,
+					title: mission.title,
+					body: mission.body,
+					description: mission.uiDescription,
+					tone: mission.tone,
+					renderVersion: 1,
+				},
+			});
+
+			logger.info('On-demand locale rendering succeeded', {
+				eventId,
+				specId,
+				locale,
+				renderId: newRender.id,
+			});
+
+			return newRender;
+		} catch (error: any) {
+			logger.warn('On-demand locale rendering failed', {
+				eventId,
+				specId,
+				locale,
+				error: error.message,
+			});
+			return null;
 		}
 	}
 

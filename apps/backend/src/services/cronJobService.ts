@@ -5,6 +5,7 @@ import logger from '@config/logger';
 import { photoPromptsService } from './photoPromptsService';
 import { pushNotificationService } from './pushNotificationService';
 import { notificationSettingsService } from './notificationSettingsService';
+import { localeRenderingService } from './LocaleRenderingService';
 import { cleanupExpiredBlacklistedTokens, getBlacklistedTokenStats } from '@utilities';
 import { EventStatus, NotificationType } from '@flow/shared/enums';
 
@@ -13,18 +14,6 @@ export class CronJobService {
 
 	async initializeCronJobs() {
 		logger.info('Initializing cron jobs');
-
-		// Photo prompt generation job - runs every minute
-		const promptGenerationJob = cron.schedule(
-			'* * * * *',
-			async () => {
-				await this.runPhotoPromptGenerationJob();
-			},
-			{
-				scheduled: true,
-				timezone: 'UTC', // Run cron in UTC, we'll handle timezone conversion in the job
-			},
-		);
 
 		// Notification sender job - runs every minute
 		const notificationSenderJob = cron.schedule(
@@ -62,15 +51,27 @@ export class CronJobService {
 			},
 		);
 
-		this.jobs.set('photo-prompt-generation', promptGenerationJob);
+		// Event activation job - runs every minute
+		const eventActivationJob = cron.schedule(
+			'* * * * *',
+			async () => {
+				await this.runEventActivationJob();
+			},
+			{
+				scheduled: true,
+				timezone: 'UTC',
+			},
+		);
+
 		this.jobs.set('notification-sender', notificationSenderJob);
 		this.jobs.set('event-completion', eventCompletionJob);
 		this.jobs.set('token-cleanup', tokenCleanupJob);
+		this.jobs.set('event-activation', eventActivationJob);
 
-		logger.info('Photo prompt generation cron job initialized');
 		logger.info('Notification sender cron job initialized');
 		logger.info('Event completion cron job initialized');
 		logger.info('Token cleanup cron job initialized (daily at 2:00 AM UTC)');
+		logger.info('Event activation cron job initialized');
 	}
 
 	private async runPhotoPromptGenerationJob() {
@@ -507,6 +508,156 @@ export class CronJobService {
 	async triggerEventCompletion() {
 		logger.info('Manually triggering event completion job');
 		await this.runEventCompletionJob();
+	}
+
+	async triggerEventActivation() {
+		logger.info('Manually triggering event activation job');
+		await this.runEventActivationJob();
+	}
+
+	private async runEventActivationJob() {
+		logger.debug('Starting event activation job');
+
+		try {
+			const eventsNeedingActivation = await this.findEventsNeedingActivation();
+
+			if (eventsNeedingActivation.length === 0) {
+				logger.debug('No events found needing activation');
+				return;
+			}
+
+			logger.info(`Found ${eventsNeedingActivation.length} events needing activation`);
+
+			let activatedCount = 0;
+			let errorCount = 0;
+
+			for (const event of eventsNeedingActivation) {
+				try {
+					await this.activateEventWithLocaleRendering(event);
+					activatedCount++;
+					logger.info(`Successfully activated event: ${event.id} - ${event.title}`);
+				} catch (error: any) {
+					errorCount++;
+					logger.error('Error activating event', {
+						eventId: event.id,
+						error: error.message,
+					});
+				}
+			}
+
+			logger.info('Event activation job completed', {
+				totalEvents: eventsNeedingActivation.length,
+				activatedCount,
+				errorCount,
+			});
+		} catch (error: any) {
+			logger.error('Error in event activation job', {
+				error: error.message,
+			});
+		}
+	}
+
+	private async findEventsNeedingActivation() {
+		const utcNow = DateTime.utc();
+
+		// Get UPCOMING events that have completed pipeline
+		const candidateEvents = await prisma.event.findMany({
+			where: {
+				status: EventStatus.UPCOMING,
+				deletedAtUtc: null,
+				activePipelineRunId: { not: null },
+			},
+			include: {
+				activePipelineRun: true,
+			},
+		});
+
+		const eventsNeedingActivation = [];
+
+		for (const event of candidateEvents) {
+			// Only activate if pipeline succeeded
+			if (!event.activePipelineRun?.status || event.activePipelineRun.status !== 'SUCCEEDED') {
+				logger.debug('Event pipeline not completed, skipping', {
+					eventId: event.id,
+					pipelineStatus: event.activePipelineRun?.status || 'NO_RUN',
+				});
+				continue;
+			}
+
+			// Convert event start time to UTC for comparison
+			let eventStartTimeUTC: DateTime;
+
+			if (event.timezone) {
+				eventStartTimeUTC = DateTime.fromJSDate(event.startDateUtc, {
+					zone: event.timezone,
+				}).toUTC();
+			} else {
+				eventStartTimeUTC = DateTime.fromJSDate(event.startDateUtc, { zone: 'UTC' });
+				logger.debug('Event has no timezone specified, treating as UTC', {
+					eventId: event.id,
+					startDateUtc: event.startDateUtc.toISOString(),
+				});
+			}
+
+			if (utcNow >= eventStartTimeUTC) {
+				logger.info('Event qualifies for activation', {
+					eventId: event.id,
+					title: event.title,
+					timezone: event.timezone,
+					eventStartTimeUTC: eventStartTimeUTC.toISO(),
+					utcNow: utcNow.toISO(),
+					pipelineRunId: event.activePipelineRun.id,
+				});
+
+				eventsNeedingActivation.push({
+					id: event.id,
+					title: event.title,
+					startDateUtc: event.startDateUtc,
+					timezone: event.timezone,
+				});
+			}
+		}
+
+		return eventsNeedingActivation;
+	}
+
+	private async activateEventWithLocaleRendering(event: any) {
+		logger.info(`Activating event with locale rendering: ${event.id} - ${event.title}`, {
+			timezone: event.timezone,
+			startDateUtc: event.startDateUtc,
+		});
+
+		try {
+			// Step 1: Render locales for all PhotoPromptInstances
+			const renderResult = await localeRenderingService.renderLocalesForEvent(event.id);
+
+			if (!renderResult.success) {
+				throw new Error(`Locale rendering failed: ${renderResult.error}`);
+			}
+
+			logger.info('Locale rendering completed for event', {
+				eventId: event.id,
+				totalInstances: renderResult.totalInstances,
+				renderedCount: renderResult.renderedCount,
+			});
+
+			// Step 2: Update event status to ACTIVE
+			await prisma.event.update({
+				where: { id: event.id },
+				data: {
+					status: EventStatus.ACTIVE,
+					promptsGenerated: true,
+				},
+			});
+
+			logger.info(`Successfully activated event: ${event.id}`);
+		} catch (error: any) {
+			logger.error('Error in activateEventWithLocaleRendering', {
+				eventId: event.id,
+				error: error.message,
+			});
+			throw error;
+		}
 	}
 }
 
