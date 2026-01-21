@@ -129,7 +129,7 @@ const EventDetailsOptionsView = ({
 				icon: { name: 'edit' },
 				label: intl.formatMessage(messages.optionsMenu.editDetails),
 				children: <></>,
-				visible: eventStatus === EventStatus.UPCOMING || eventStatus === EventStatus.ACTIVE,
+				visible: isHost && (eventStatus === EventStatus.UPCOMING || eventStatus === EventStatus.ACTIVE),
 				action: () => {
 					setIsOpenOptionsModal(false);
 					if (eventId) navigation.navigate('EditEvent', { eventId });
@@ -139,7 +139,7 @@ const EventDetailsOptionsView = ({
 				icon: { name: 'person-remove-outline', library: 'ionicons' },
 				label: intl.formatMessage(messages.optionsMenu.deleteParticipation),
 				children: (
-					<Stack direction="horizontal" gap="md" style={{ marginTop: 16 }}>
+					<Stack direction="horizontal" gap="md" style={{ marginTop: 16, paddingHorizontal: 28 }} debug>
 						<Button
 							variant="danger"
 							onPress={onRemoveParticipation}
@@ -227,7 +227,7 @@ const EventDetailsOptionsView = ({
 				modalProps: {
 					title: intl.formatMessage(messages.optionsMenu.leaveEventTitle),
 					description: (
-						<Stack gap={0}>
+						<Stack gap={0} style={{ paddingHorizontal: 28 }}>
 							<Text>{intl.formatMessage(messages.optionsMenu.leaveEventDescription)}</Text>
 						</Stack>
 					),
