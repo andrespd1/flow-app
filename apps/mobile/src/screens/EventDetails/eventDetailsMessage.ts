@@ -206,6 +206,14 @@ const errorStateMessages = defineMessages({
 	},
 });
 
+// Notification Messages
+const notificationMessages = defineMessages({
+	photoPromptPrefix: {
+		id: `${SCOPE}.notifications.photoPromptPrefix`,
+		defaultMessage: 'Time for a picture:',
+	},
+});
+
 // Options Menu Messages
 const optionsMenuMessages = defineMessages({
 	editDetails: {
@@ -313,4 +321,5 @@ export default {
 	guestsTab: guestsTabMessages,
 	optionsMenu: optionsMenuMessages,
 	errorState: errorStateMessages,
+	notifications: notificationMessages,
 };

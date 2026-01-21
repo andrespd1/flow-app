@@ -225,6 +225,17 @@ export const NotificationProvider = ({
 			(response) => {
 				const data = response.notification.request.content.data;
 
+				if (data.type === 'photo_prompt' && data.eventId && data.photoPromptId) {
+					navigation.navigate('Main', {
+						screen: 'FeedTab',
+						params: {
+							screen: 'EventDetails',
+							params: { eventId: data.eventId as string },
+						},
+					});
+					return;
+				}
+
 				if (!isValidNotificationPayload(data) || !validateRequiredFields(data)) {
 					navigation.navigate('Main', {
 						screen: 'FeedTab',
@@ -232,7 +243,7 @@ export const NotificationProvider = ({
 					});
 					return;
 				}
-				
+
 				handleNotificationRoute(data);
 			},
 		);

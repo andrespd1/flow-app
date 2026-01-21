@@ -110,5 +110,6 @@
 	"flow.screens.EventDetails.ActiveGalleryView.notificationHint": "¡Te avisaremos cuando sea hora de tomar algunas fotos!",
 	"flow.screens.EventDetails.errorState.title": "No se pudo cargar el evento",
 	"flow.screens.EventDetails.errorState.description": "No pudimos cargar los detalles del evento. Por favor verifica tu conexión e intenta de nuevo.",
-	"flow.screens.EventDetails.errorState.retryButton": "Intentar de nuevo"
+	"flow.screens.EventDetails.errorState.retryButton": "Intentar de nuevo",
+	"flow.screens.EventDetails.notifications.photoPromptPrefix": "Hora de una foto:"
 }

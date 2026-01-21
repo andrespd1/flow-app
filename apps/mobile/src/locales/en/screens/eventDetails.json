@@ -110,5 +110,6 @@
 	"flow.screens.EventDetails.ActiveGalleryView.notificationHint": "We'll ping you when it's time to snap some photos!",
 	"flow.screens.EventDetails.errorState.title": "Unable to load event",
 	"flow.screens.EventDetails.errorState.description": "We couldn't load the event details. Please check your connection and try again.",
-	"flow.screens.EventDetails.errorState.retryButton": "Try again"
+	"flow.screens.EventDetails.errorState.retryButton": "Try again",
+	"flow.screens.EventDetails.notifications.photoPromptPrefix": "Time for a picture:"
 }

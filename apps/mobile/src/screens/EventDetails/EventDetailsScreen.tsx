@@ -22,6 +22,7 @@ import { useAuth } from '@src/contexts/AuthContext';
 import { useModalReducer } from './options/useModalReducer';
 import { useTheme } from '@src/theme';
 import { analyticsService } from '@src/services';
+import { syncPhotoPromptNotifications } from '@src/utils/photoPromptNotifications';
 
 type ScreenRouteProp = RouteProp<FeedStackParamList, 'EventDetails'>;
 type ScreenNavigationProp = StackNavigationProp<FeedStackParamList, 'EventDetails'>;
@@ -134,6 +135,13 @@ const EventDetailsScreen = () => {
 		if (initialEventDetails) setEventDetails(initialEventDetails);
 		fetchEventDetails();
 	}, [fetchEventDetails]);
+
+	useEffect(() => {
+		if (eventDetails?.success && eventDetails?.gallery?.photoPrompts && user?.id) {
+			const notificationPrefix = intl.formatMessage(messages.notifications.photoPromptPrefix);
+			syncPhotoPromptNotifications(eventId, eventDetails.gallery.photoPrompts, user.id, notificationPrefix);
+		}
+	}, [eventDetails?.success, eventDetails?.gallery?.photoPrompts, eventId, user?.id, intl]);
 
 	// Track event details viewed
 	useEffect(() => {
