@@ -636,7 +636,7 @@ export class PushNotificationService {
 					notificationId: notification.id,
 					eventId: notification.eventId,
 				},
-				sound: 'default',
+				sound: 'notification.wav',
 				priority: 'high',
 			}));
 
