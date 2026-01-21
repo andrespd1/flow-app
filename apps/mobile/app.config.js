@@ -2,7 +2,7 @@ module.exports = {
 	expo: {
 		name: 'Flow',
 		slug: 'flow-app',
-		version: '1.0.0',
+		version: '0.26.0',
 		updates: {
 			url: 'https://u.expo.dev/f29367ee-fbe9-4db9-8e4d-f9106ae4cc7d',
 		},
