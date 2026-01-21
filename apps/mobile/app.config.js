@@ -55,6 +55,7 @@ module.exports = {
 				},
 			},
 			package: 'com.floweventsapp.flow',
+			googleServicesFile: './google-services.json',
 		},
 		plugins: [
 			[
