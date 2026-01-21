@@ -3,16 +3,17 @@ import * as SecureStore from 'expo-secure-store';
 import * as Sentry from '@sentry/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { JWT_TOKEN_KEY, USER_LANGUAGE_KEY } from '@src/constants';
-import { UserBasicData } from '@flow/shared';
 import { setGlobalLogoutCallback, resetLogoutFlag } from '@src/services/api';
 import { authService } from '@src/services/authService';
 import { usersService } from '@src/services/usersService';
 import { analyticsService } from '@src/services/analytics';
+import { GetCurrentUserResponse } from '@flow/shared';
 
 // Flexible user type that accepts partial user data
+type AuthenticatedUser = NonNullable<GetCurrentUserResponse['user']>;
 
 export interface AuthState {
-	user: UserBasicData | null;
+	user: AuthenticatedUser | null;
 	token: string | null;
 	isLoading: boolean;
 	isAuthenticated: boolean;
@@ -22,9 +23,9 @@ export interface AuthState {
 }
 
 interface AuthContextType extends AuthState {
-	login: (token: string, user: UserBasicData) => Promise<void>;
+	login: (token: string, user: AuthenticatedUser) => Promise<void>;
 	logout: () => Promise<void>;
-	setUser: (user: UserBasicData | null) => void;
+	setUser: (user: AuthenticatedUser | null) => void;
 	clearAuthState: () => Promise<void>;
 }
 
@@ -43,11 +44,11 @@ interface AuthProviderProps {
 }
 
 export const AuthProvider = ({ children }: AuthProviderProps) => {
-	const [user, setUser] = useState<UserBasicData | null>(null);
+	const [user, setUser] = useState<AuthenticatedUser | null>(null);
 	const [token, setToken] = useState<string | null>(null);
 	const [isLoading, setIsLoading] = useState(true);
 
-	const login = useCallback(async (newToken: string, userData: UserBasicData) => {
+	const login = useCallback(async (newToken: string, userData: AuthenticatedUser) => {
 		try {
 			await SecureStore.setItemAsync(JWT_TOKEN_KEY, newToken);
 			setToken(newToken);
