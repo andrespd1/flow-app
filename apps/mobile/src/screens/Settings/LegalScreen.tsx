@@ -1,15 +1,32 @@
-import { useMemo } from 'react';
-import { View, ScrollView, StyleSheet, ViewStyle, TextStyle } from 'react-native';
+import { useMemo, useCallback } from 'react';
+import { View, ScrollView, StyleSheet, ViewStyle, TextStyle, Linking, Pressable, Alert } from 'react-native';
 import { Container, Text, Icon } from '@src/components';
 import { useTheme } from '@src/theme';
 import getLegalContent, { LEGAL_VERSION } from '../TermsConditions/legalContent';
 import { useLanguage } from '@src/contexts/LanguageContext';
+import { useIntl } from 'react-intl';
+import termsConditionsMessages from '../TermsConditions/termsConditionsMessages';
 
 export default function LegalScreen() {
 	const { theme } = useTheme();
+	const intl = useIntl();
 	const { locale } = useLanguage();
 
 	const legalContent = useMemo(() => getLegalContent(locale), [locale]);
+
+	const handleOpenPrivacyPolicy = useCallback(async () => {
+		const url = 'https://joinflow.app/privacy';
+		try {
+			const supported = await Linking.canOpenURL(url);
+			if (supported) {
+				await Linking.openURL(url);
+			} else {
+				Alert.alert('Error', 'Unable to open the privacy policy link');
+			}
+		} catch (error) {
+			Alert.alert('Error', 'Failed to open the privacy policy link');
+		}
+	}, []);
 
 	const styles = useMemo(
 		() =>
@@ -66,6 +83,28 @@ export default function LegalScreen() {
 					backgroundColor: theme.colors.borderDefault,
 					marginVertical: theme.spacing.xl,
 				} as ViewStyle,
+				privacyLinkContainer: {
+					marginTop: theme.spacing.md,
+					paddingTop: theme.spacing.md,
+					borderTopWidth: 1,
+					borderTopColor: theme.colors.borderDefault,
+				} as ViewStyle,
+				privacyLink: {
+					flexDirection: 'row',
+					alignItems: 'center',
+					paddingVertical: theme.spacing.sm,
+					paddingHorizontal: theme.spacing.md,
+					backgroundColor: theme.colors.surfaceVariant,
+					borderRadius: 8,
+					borderWidth: 1,
+					borderColor: theme.colors.borderDefault,
+				} as ViewStyle,
+				privacyLinkText: {
+					color: theme.colors.primary,
+					fontSize: 14,
+					fontWeight: '600',
+					marginLeft: theme.spacing.xs,
+				} as TextStyle,
 			}),
 		[theme],
 	);
@@ -110,6 +149,15 @@ export default function LegalScreen() {
 						</Text>
 					</View>
 					<Text style={styles.documentContent}>{legalContent.privacyPolicy}</Text>
+
+					<View style={styles.privacyLinkContainer}>
+						<Pressable style={styles.privacyLink} onPress={handleOpenPrivacyPolicy}>
+							<Icon name="open-outline" size="sm" color={theme.colors.primary} />
+							<Text style={styles.privacyLinkText}>
+								{intl.formatMessage(termsConditionsMessages.viewFullPrivacyPolicy)}
+							</Text>
+						</Pressable>
+					</View>
 				</View>
 			</ScrollView>
 		</Container>

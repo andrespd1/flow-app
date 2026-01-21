@@ -34,4 +34,8 @@ export default defineMessages({
 		id: `${SCOPE}.modalBackButton`,
 		defaultMessage: 'Back',
 	},
+	viewFullPrivacyPolicy: {
+		id: `${SCOPE}.viewFullPrivacyPolicy`,
+		defaultMessage: 'View full privacy policy',
+	},
 });

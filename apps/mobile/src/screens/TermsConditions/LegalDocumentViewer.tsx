@@ -8,10 +8,15 @@ import {
 	Animated,
 	ViewStyle,
 	TextStyle,
+	Linking,
+	Pressable,
+	Alert,
 } from 'react-native';
 import { Text, Icon } from '@src/components/base';
 import { useTheme } from '@src/theme';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useIntl } from 'react-intl';
+import termsConditionsMessages from './termsConditionsMessages';
 
 interface LegalDocumentViewerProps {
 	termsContent: string;
@@ -27,9 +32,24 @@ const LegalDocumentViewer = ({
 	scrollThreshold = 50,
 }: LegalDocumentViewerProps) => {
 	const { theme } = useTheme();
+	const intl = useIntl();
 	const scrollViewRef = useRef<ScrollView>(null);
 	const [hasScrolledToEnd, setHasScrolledToEnd] = useState(false);
 	const fadeAnim = useRef(new Animated.Value(1)).current;
+
+	const handleOpenPrivacyPolicy = useCallback(async () => {
+		const url = 'https://joinflow.app/privacy';
+		try {
+			const supported = await Linking.canOpenURL(url);
+			if (supported) {
+				await Linking.openURL(url);
+			} else {
+				Alert.alert('Error', 'Unable to open the privacy policy link');
+			}
+		} catch (error) {
+			Alert.alert('Error', 'Failed to open the privacy policy link');
+		}
+	}, []);
 
 	const handleScroll = useCallback(
 		(event: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -114,6 +134,28 @@ const LegalDocumentViewer = ({
 					borderWidth: 1,
 					borderColor: theme.colors.borderDefault,
 				} as ViewStyle,
+				privacyLinkContainer: {
+					marginTop: theme.spacing.md,
+					paddingTop: theme.spacing.md,
+					borderTopWidth: 1,
+					borderTopColor: theme.colors.borderDefault,
+				} as ViewStyle,
+				privacyLink: {
+					flexDirection: 'row',
+					alignItems: 'center',
+					paddingVertical: theme.spacing.sm,
+					paddingHorizontal: theme.spacing.md,
+					backgroundColor: theme.colors.surfaceVariant,
+					borderRadius: 8,
+					borderWidth: 1,
+					borderColor: theme.colors.borderDefault,
+				} as ViewStyle,
+				privacyLinkText: {
+					color: theme.colors.primary,
+					fontSize: 14,
+					fontWeight: '600',
+					marginLeft: theme.spacing.xs,
+				} as TextStyle,
 			}),
 		[theme],
 	);
@@ -154,6 +196,15 @@ const LegalDocumentViewer = ({
 						</Text>
 					</View>
 					<Text style={styles.documentContent}>{privacyContent}</Text>
+
+					<View style={styles.privacyLinkContainer}>
+						<Pressable style={styles.privacyLink} onPress={handleOpenPrivacyPolicy}>
+							<Icon name="open-outline" size="sm" color={theme.colors.primary} />
+							<Text style={styles.privacyLinkText}>
+								{intl.formatMessage(termsConditionsMessages.viewFullPrivacyPolicy)}
+							</Text>
+						</Pressable>
+					</View>
 				</View>
 			</ScrollView>
 

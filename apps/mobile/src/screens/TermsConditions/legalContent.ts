@@ -17,7 +17,7 @@
 
 import { SupportedLocale } from '@src/locales';
 
-export const LEGAL_VERSION = '1.0.0';
+export const LEGAL_VERSION = '1.1.0';
 export const CONTACT_EMAIL = 'help.flowapp@gmail.com';
 
 interface LegalContent {
@@ -27,7 +27,7 @@ interface LegalContent {
 }
 
 const getLegalContent = (locale: SupportedLocale): LegalContent => {
-	const lastUpdated = locale === 'es' ? '12 de enero de 2026' : 'January 12, 2026';
+	const lastUpdated = locale === 'es' ? '21 de enero de 2026' : 'January 21, 2026';
 	const jurisdiction = 'Colombia';
 
 	if (locale === 'es') {
@@ -194,6 +194,8 @@ Usage Data (collected automatically):
 • Device type and unique identifiers
 • IP address and operating system
 • App usage patterns and diagnostic data
+• Crash reports and error logs (via Sentry)
+• Analytics data (via Mixpanel)
 
 
 2. HOW WE USE YOUR DATA
@@ -234,6 +236,8 @@ Service Providers:
 • SMS/OTP delivery (e.g., Twilio)
 • Cloud storage (e.g., Google Cloud Storage)
 • Image processing services
+• Analytics providers (Mixpanel)
+• Error tracking and monitoring (Sentry)
 
 Other Users:
 • Content shared within an Event is visible to participants
@@ -438,6 +442,8 @@ Datos de Uso (recopilados automáticamente):
 • Tipo de dispositivo e identificadores únicos
 • Dirección IP y sistema operativo
 • Patrones de uso de la App y datos de diagnóstico
+• Reportes de fallos y registros de errores (a través de Sentry)
+• Datos de análisis (a través de Mixpanel)
 
 
 2. CÓMO USAMOS SUS DATOS
@@ -478,6 +484,8 @@ Proveedores de Servicios:
 • Entrega de SMS/OTP (por ejemplo, Twilio)
 • Almacenamiento en la nube (por ejemplo, Google Cloud Storage)
 • Servicios de procesamiento de imágenes
+• Proveedores de análisis (Mixpanel)
+• Seguimiento y monitoreo de errores (Sentry)
 
 Otros Usuarios:
 • El Contenido compartido dentro de un Evento es visible para los participantes
@@ -535,5 +543,5 @@ Podemos actualizar esta Política de Privacidad de vez en cuando. Le notificarem
 Flow opera desde ${jurisdiction}.`;
 
 // Backward compatibility exports
-export const TERMS_AND_CONDITIONS = getTermsAndConditionsEN('January 12, 2026', 'Colombia');
-export const PRIVACY_POLICY = getPrivacyPolicyEN('January 12, 2026', 'Colombia');
+export const TERMS_AND_CONDITIONS = getTermsAndConditionsEN('January 21, 2026', 'Colombia');
+export const PRIVACY_POLICY = getPrivacyPolicyEN('January 21, 2026', 'Colombia');
