@@ -19,13 +19,30 @@ interface SpecLocaleKey {
 export class LocaleRenderingService {
 	/**
 	 * Main method: Render locales for all PhotoPromptInstances in an event
-	 * Groups by (spec, locale) and calls RENDER_LOCALES for missing renders
+	 * Renders all specs in all participant locales (creator + accepted/host invitations)
 	 */
 	async renderLocalesForEvent(eventId: string): Promise<RenderResult> {
 		try {
 			logger.info('Starting locale rendering for event', { eventId });
 
-			// Step 1: Get all PhotoPromptInstances for this event
+			// Step 1: Get all participant locales for this event
+			const participantLocales = await this.getParticipantLocales(eventId);
+
+			if (participantLocales.size === 0) {
+				logger.warn('No participant locales found for event', { eventId });
+				return {
+					success: true,
+					totalInstances: 0,
+					renderedCount: 0,
+				};
+			}
+
+			logger.info('Loaded participant locales', {
+				eventId,
+				locales: Array.from(participantLocales),
+			});
+
+			// Step 2: Get all PhotoPromptInstances for this event
 			const instances = await prisma.photoPromptInstance.findMany({
 				where: {
 					eventId,
@@ -33,12 +50,6 @@ export class LocaleRenderingService {
 				},
 				include: {
 					spec: true,
-					user: {
-						select: {
-							id: true,
-							language: true,
-						},
-					},
 				},
 			});
 
@@ -56,8 +67,8 @@ export class LocaleRenderingService {
 				totalInstances: instances.length,
 			});
 
-			// Step 2: Group instances by (spec, locale) to find what needs rendering
-			const renderNeeds = this.analyzeRenderNeeds(instances);
+			// Step 3: Analyze render needs with participant locales
+			const renderNeeds = this.analyzeRenderNeeds(instances, participantLocales);
 
 			logger.info('Analyzed render needs', {
 				eventId,
@@ -66,7 +77,7 @@ export class LocaleRenderingService {
 				specLocalePairs: renderNeeds.specLocalePairs.length,
 			});
 
-			// Step 3: Check which renders already exist (idempotency)
+			// Step 4: Check which renders already exist (idempotency)
 			const existingRenders = await this.getExistingRenders(renderNeeds.specLocalePairs);
 
 			const neededRenders = renderNeeds.specLocalePairs.filter(
@@ -91,7 +102,7 @@ export class LocaleRenderingService {
 				alreadyExists: existingRenders.size,
 			});
 
-			// Step 4: Group by locale and render (batch by locale)
+			// Step 5: Group by locale and render (batch by locale)
 			const renderedCount = await this.executeRendersByLocale(eventId, neededRenders, renderNeeds.specMap);
 
 			logger.info('Locale rendering completed successfully', {
@@ -122,9 +133,54 @@ export class LocaleRenderingService {
 	}
 
 	/**
-	 * Analyze what renders are needed based on instances
+	 * Get all participant locales for an event
+	 * Includes creator and users with ACCEPTED or HOST invitation status
 	 */
-	private analyzeRenderNeeds(instances: any[]): {
+	private async getParticipantLocales(eventId: string): Promise<Set<string>> {
+		const event = await prisma.event.findUnique({
+			where: { id: eventId },
+			include: {
+				creator: {
+					select: { language: true },
+				},
+				invitations: {
+					where: {
+						status: { in: ['ACCEPTED', 'HOST'] },
+					},
+					include: {
+						invitedUser: {
+							select: { language: true },
+						},
+					},
+				},
+			},
+		});
+
+		if (!event) {
+			return new Set(['en']);
+		}
+
+		const locales = new Set<string>();
+
+		locales.add(this.getUserLocale(event.creator.language));
+
+		for (const invitation of event.invitations) {
+			if (invitation.invitedUser) {
+				locales.add(this.getUserLocale(invitation.invitedUser.language));
+			}
+		}
+
+		return locales.size > 0 ? locales : new Set(['en']);
+	}
+
+	/**
+	 * Analyze what renders are needed based on instances and participant locales
+	 * Creates cartesian product of all unique specs × all participant locales
+	 */
+	private analyzeRenderNeeds(
+		instances: any[],
+		participantLocales: Set<string>,
+	): {
 		specLocalePairs: SpecLocaleKey[];
 		uniqueSpecs: Set<string>;
 		uniqueLocales: Set<string>;
@@ -132,28 +188,26 @@ export class LocaleRenderingService {
 	} {
 		const specLocalePairs: SpecLocaleKey[] = [];
 		const uniqueSpecs = new Set<string>();
-		const uniqueLocales = new Set<string>();
 		const specMap = new Map<string, PhotoPromptSpec>();
-		const seen = new Set<string>();
 
 		for (const instance of instances) {
-			const locale = this.getUserLocale(instance.user.language);
 			const specId = instance.spec.id;
-			const key = `${specId}-${locale}`;
-
-			if (!seen.has(key)) {
-				seen.add(key);
-				specLocalePairs.push({ specId, locale });
+			if (!uniqueSpecs.has(specId)) {
 				uniqueSpecs.add(specId);
-				uniqueLocales.add(locale);
 				specMap.set(specId, instance.spec);
+			}
+		}
+
+		for (const specId of uniqueSpecs) {
+			for (const locale of participantLocales) {
+				specLocalePairs.push({ specId, locale });
 			}
 		}
 
 		return {
 			specLocalePairs,
 			uniqueSpecs,
-			uniqueLocales,
+			uniqueLocales: participantLocales,
 			specMap,
 		};
 	}
