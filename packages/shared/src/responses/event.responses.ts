@@ -50,6 +50,10 @@ export interface GetEventDetailsResponse extends BaseResponse {
 		photoPrompts: Array<{
 			id: string;
 			title: string;
+			body: string;
+			description: string;
+			locale: string;
+			hash: string;
 			scheduledAt: string;
 			assignedUsers: Array<{
 				userId: string;

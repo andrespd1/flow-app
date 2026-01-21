@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { prisma } from '@config/db-client';
 import logger from '@config/logger';
 import {
@@ -439,10 +440,25 @@ export class EventsService {
 				const assignedUserIds = new Set([instance.userId, ...(instance.sharedWith || [])]);
 				const assignedUsers = acceptedUsers.filter((user) => assignedUserIds.has(user.userId));
 
+				// Compute deterministic hash (exclude assignedUsers and hash itself to avoid order-only changes)
+				const hashContent = JSON.stringify({
+					id: instance.id,
+					title: render.title,
+					body: render.body,
+					description: render.description,
+					locale: render.locale,
+					scheduledAt: instance.scheduledAtUtc.toISOString(),
+				});
+				const hash = createHash('sha256').update(hashContent).digest('hex');
+
 				// Store prompt info
 				photoPromptsMap.set(instance.id, {
 					id: instance.id,
-					title: render.body,
+					title: render.title,
+					body: render.body,
+					description: render.description,
+					locale: render.locale,
+					hash,
 					scheduledAt: instance.scheduledAtUtc.toISOString(),
 					assignedUsers,
 				});
@@ -452,7 +468,7 @@ export class EventsService {
 					submissions.push({
 						id: photo.id,
 						photoPromptId: instance.id,
-						photoPromptTitle: render.body,
+						photoPromptTitle: render.title,
 						photoPromptScheduledAt: instance.scheduledAtUtc.toISOString(),
 						submittedBy: {
 							userId: photo.user.id,
