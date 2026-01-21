@@ -58,6 +58,7 @@
 	},
 	"devDependencies": {
 		"@babel/core": "^7.25.2",
+		"@sentry/cli": "^3.1.0",
 		"@types/react": "~19.1.10",
 		"babel-plugin-module-resolver": "^5.0.2",
 		"typescript": "~5.9.2"
