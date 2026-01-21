@@ -1,6 +1,6 @@
 import { prisma } from '@config/db-client';
 import logger from '@config/logger';
-import { createHash } from 'crypto';
+import { createHash } from 'node:crypto';
 import { EventPromptPipelineRun, EventPromptPipelineStep, PromptPipelineStepStatus } from '@prisma/client';
 
 export interface StepConfig {
@@ -23,7 +23,7 @@ export class PipelineStepExecutor {
 	}
 
 	private computeInputHash(input: Record<string, any>): string {
-		const sortedKeys = Object.keys(input).sort();
+		const sortedKeys = Object.keys(input).sort((a, b) => a.localeCompare(b));
 		const normalized = sortedKeys.reduce(
 			(acc, key) => {
 				acc[key] = input[key];

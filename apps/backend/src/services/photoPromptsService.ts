@@ -33,7 +33,12 @@ import {
 	parseQualityGateResponse,
 	parseSpecPoolResponse,
 } from '@src/schemas/openai.schema';
-import { pipelineStepExecutor, pipelineConcurrencyGuard, pipelinePrerequisiteValidator, distributionService } from './pipeline';
+import {
+	pipelineStepExecutor,
+	pipelineConcurrencyGuard,
+	pipelinePrerequisiteValidator,
+	distributionService,
+} from './pipeline';
 import { PIPELINE_RETRY_CONFIG, PIPELINE_TRIGGER_SOURCES } from '@constants/pipeline';
 
 export class PhotoPromptsService {
@@ -1426,15 +1431,8 @@ export class PhotoPromptsService {
 					{
 						contextJson: JSON.stringify(eventContext),
 						qualityGateJson: JSON.stringify(qualityGate),
+						keepPhase: 'false',
 						originalSpecJson: JSON.stringify(originalSpec),
-						criticDecision: mission.decision,
-						criticScoresJson: JSON.stringify({
-							feasibilityScore: mission.feasibilityScore,
-							contextAlignmentScore: mission.contextAlignmentScore,
-							noveltyScore: mission.noveltyScore,
-							dualCameraScore: mission.dualCameraScore,
-							riskScore: mission.riskScore,
-						}),
 						reasonCodesJson: JSON.stringify(mission.reasonCodes),
 						patchHintsJson: JSON.stringify(mission.patchHints),
 					},
