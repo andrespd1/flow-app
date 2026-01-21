@@ -215,8 +215,6 @@ const FeedScreen = () => {
 		return unsubscribe;
 	}, [handleRefresh]);
 
-	console.log('final value', refreshing);
-
 	// Determine if we should show the banner (permission denied but can't ask again)
 	const shouldShowBanner =
 		!bannerDismissed &&
