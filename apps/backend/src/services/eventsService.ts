@@ -136,7 +136,7 @@ export class EventsService {
 				eventType ?? (await openaiService.classifyEvent(title.trim(), startDateObj, description?.trim()));
 
 			// Upsert LocationPlace (insert if new, update if exists)
-			const locationEntity = await prisma.locationPlace.upsert({
+			await prisma.locationPlace.upsert({
 				where: { id: locationPlace.id },
 				update: {
 					displayName: locationPlace.displayName,
@@ -258,7 +258,7 @@ export class EventsService {
 		}
 	}
 
-	async getEventDetails(eventId: string): Promise<GetEventDetailsResponse> {
+	async getEventDetails(eventId: string, requestingUserId: string): Promise<GetEventDetailsResponse> {
 		try {
 			const event = await prisma.event.findUnique({
 				where: {
@@ -396,6 +396,11 @@ export class EventsService {
 					profilePictureUrl: inv.invitedUser.profilePhotoUrl,
 				}));
 
+				const requestingUser = await prisma.user.findUnique({
+				where: { id: requestingUserId },
+				select: { language: true },
+			});
+
 			// Helper function to get user locale
 			const getUserLocale = (language: string | null): string => {
 				if (!language) return 'en';
@@ -403,10 +408,12 @@ export class EventsService {
 				return normalized.startsWith('es') ? 'es' : 'en';
 			};
 
+			const requestingUserLocale = getUserLocale(requestingUser?.language ?? null);
+
 			// Process photoPromptInstances
 			for (const instance of event.photoPromptInstances || []) {
-				// Get the appropriate localized render for the user
-				const userLocale = getUserLocale(instance.user.language);
+				// Use the requesting user's locale (not the assigned user's locale)
+				const userLocale = requestingUserLocale;
 				let render = instance.spec.renders.find((r) => r.locale === userLocale);
 
 				// If render not found for user's locale and locale is not 'en', try to render on-demand

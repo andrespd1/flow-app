@@ -56,7 +56,7 @@ export class EventsController {
 				return;
 			}
 
-			const result = await eventsService.getEventDetails(eventId);
+			const result = await eventsService.getEventDetails(eventId, req.user.userId);
 
 			if (result.success) {
 				res.status(200).json(result);
