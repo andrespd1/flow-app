@@ -22,6 +22,7 @@ import { useNavigation, useRoute, RouteProp, CompositeNavigationProp } from '@re
 import { StackNavigationProp } from '@react-navigation/stack';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { FeedStackParamList, MainTabParamList } from '@src/navigation/types';
+import { subscribeToEventCreated } from '@src/utils';
 
 type FeedScreenNavigationProp = CompositeNavigationProp<
 	StackNavigationProp<FeedStackParamList, 'FeedRoot'>,
@@ -205,6 +206,16 @@ const FeedScreen = () => {
 	const handlePipDragEnd = useCallback(() => {
 		setIsScrollEnabled(true);
 	}, []);
+
+	useEffect(() => {
+		const unsubscribe = subscribeToEventCreated(() => {
+			upcomingEventsRefreshRef.current?.();
+		});
+
+		return unsubscribe;
+	}, [handleRefresh]);
+
+	console.log('final value', refreshing);
 
 	// Determine if we should show the banner (permission denied but can't ask again)
 	const shouldShowBanner =

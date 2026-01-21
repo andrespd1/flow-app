@@ -2,7 +2,7 @@ import { View, Keyboard, Alert, ScrollView } from 'react-native';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { FormattedMessage, useIntl } from 'react-intl';
-import { CommonActions, useNavigation, useRoute, RouteProp } from '@react-navigation/native';
+import { CommonActions, useNavigation, useRoute, RouteProp, useFocusEffect } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import * as Localization from 'expo-localization';
 
@@ -10,6 +10,7 @@ import { BottomSheet, Button, Container, PaginationDots, Stack } from '@src/comp
 import CreateEventProvider from '@src/contexts/CreateEventContext';
 import type { StackScreenOptions } from '@src/navigation/types';
 import { eventsService, analyticsService } from '@src/services';
+import { emitEventCreated } from '@src/utils';
 import messages from './createEventScreenMessages';
 import EventTitleStep from './steps/EventTitleStep';
 import EventDateStep from './steps/EventDateStep';
@@ -172,6 +173,7 @@ const CreateEventScreen = () => {
 
 						setIsEventCreated(true);
 						setEventCreated(response.event);
+						emitEventCreated();
 					} else {
 						analyticsService.track('event_creation_failed', {
 							error_type: response.error || 'unknown_error',
@@ -299,6 +301,14 @@ const CreateEventScreen = () => {
 			},
 		} as Partial<StackScreenOptions>);
 	}, [navigation, unsavedChanges, isEventCreated, handleGoBack]);
+
+	useFocusEffect(() => {
+		return () => {
+			if (isEventCreated) {
+				resetFormState();
+			}
+		};
+	});
 
 	return (
 		<Container
