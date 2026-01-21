@@ -38,7 +38,7 @@ module.exports = {
 				ITSAppUsesNonExemptEncryption: false,
 			},
 			config: {
-				googleMapsApiKey: process.env.GCP_MAPS_API_KEY,
+				googleMapsApiKey: process.env.GCP_MAPS_API_KEY_IOS,
 			},
 			bundleIdentifier: 'com.floweventsapp.flow',
 		},
@@ -51,7 +51,7 @@ module.exports = {
 			permissions: ['READ_EXTERNAL_STORAGE', 'READ_MEDIA_IMAGES'],
 			config: {
 				googleMaps: {
-					apiKey: process.env.GCP_MAPS_API_KEY,
+					apiKey: process.env.GCP_MAPS_API_KEY_ANDROID,
 				},
 			},
 			package: 'com.floweventsapp.flow',
