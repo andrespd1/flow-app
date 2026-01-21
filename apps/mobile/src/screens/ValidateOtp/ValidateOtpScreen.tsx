@@ -64,7 +64,7 @@ const ValidateOtpScreen = () => {
 					navigation.navigate('CompleteProfile');
 				}
 			} else {
-				setError(response.error || 'Verification failed');
+				setError('Verification failed');
 				setOtpCode(''); // Clear code on error
 			}
 		} catch (error) {
