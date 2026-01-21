@@ -3,7 +3,7 @@ import { apiService } from '@src/services/api';
 import { optimisticMissionService } from './optimisticMissionService';
 import { QueueActionHandler, PhotoUploadQueueItem, ActionResult } from '../types';
 import { UploadPhotoResponse } from '@flow/shared/responses';
-import { analyticsService } from '@src/services';
+import { analyticsService } from '@src/services/analytics';
 
 export class PhotoUploadHandler implements QueueActionHandler<PhotoUploadQueueItem> {
 	readonly type = 'PHOTO_UPLOAD';

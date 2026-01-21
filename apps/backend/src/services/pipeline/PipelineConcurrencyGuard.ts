@@ -11,8 +11,6 @@ export interface AcquireLockResult {
 export class PipelineConcurrencyGuard {
 	async acquireLock(
 		eventId: string,
-		eventVersion: number,
-		planVersion: number,
 		runMode: string,
 		triggerSource: string,
 	): Promise<AcquireLockResult> {
@@ -39,7 +37,7 @@ export class PipelineConcurrencyGuard {
 			};
 		}
 
-		const resumableRun = await this.findResumableRun(eventId, eventVersion, planVersion);
+		const resumableRun = await this.findResumableRun(eventId);
 
 		if (resumableRun) {
 			logger.info('Resuming existing pipeline run', {
@@ -82,8 +80,6 @@ export class PipelineConcurrencyGuard {
 				const run = await tx.eventPromptPipelineRun.create({
 					data: {
 						eventId,
-						eventVersion,
-						planVersion,
 						status: PromptPipelineRunStatus.RUNNING,
 						runMode,
 						triggerSource,
@@ -117,8 +113,6 @@ export class PipelineConcurrencyGuard {
 				const existingRun = await prisma.eventPromptPipelineRun.findFirstOrThrow({
 					where: {
 						eventId,
-						eventVersion,
-						planVersion,
 						status: {
 							in: [PromptPipelineRunStatus.RUNNING, PromptPipelineRunStatus.PENDING],
 						},
@@ -158,14 +152,10 @@ export class PipelineConcurrencyGuard {
 
 	async findResumableRun(
 		eventId: string,
-		eventVersion: number,
-		planVersion: number,
 	): Promise<EventPromptPipelineRun | null> {
 		return prisma.eventPromptPipelineRun.findFirst({
 			where: {
 				eventId,
-				eventVersion,
-				planVersion,
 				status: {
 					in: [PromptPipelineRunStatus.FAILED],
 				},

@@ -1,13 +1,7 @@
-import { UploadPhotoResponse, GetEventPhotoPromptsResponse } from '@flow/shared/responses';
+import { UploadPhotoResponse } from '@flow/shared/responses';
 import { apiService } from './api';
 
 class PhotoPromptsService {
-	async getEventPhotoPrompts(eventId: string): Promise<GetEventPhotoPromptsResponse> {
-		return apiService.get<GetEventPhotoPromptsResponse>(`/photo-prompts/${eventId}`, {
-			requireAuth: true,
-		});
-	}
-
 	async uploadPhotos(
 		promptId: string,
 		backImageUri: string,

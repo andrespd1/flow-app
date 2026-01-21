@@ -16,6 +16,24 @@ CREATE TYPE "public"."token_platform" AS ENUM ('IOS', 'ANDROID');
 -- CreateEnum
 CREATE TYPE "public"."prompt_generation_status" AS ENUM ('DISTRIBUTION_PENDING', 'DISTRIBUTION_COMPLETE', 'GENERATION_COMPLETE', 'SUCCESS', 'FAILED');
 
+-- CreateEnum
+CREATE TYPE "public"."PromptPhase" AS ENUM ('ARRIVAL', 'WARMUP', 'PEAK', 'CLOSING', 'ANY');
+
+-- CreateEnum
+CREATE TYPE "public"."ShotType" AS ENUM ('GROUP_SELFIE', 'CANDID', 'DETAIL', 'TWO_PERSPECTIVE', 'REACTION', 'STORY', 'LOCATION_ESTABLISHING');
+
+-- CreateEnum
+CREATE TYPE "public"."SocialRisk" AS ENUM ('LOW', 'MED', 'HIGH');
+
+-- CreateEnum
+CREATE TYPE "public"."PhotoPromptStatus" AS ENUM ('PENDING', 'COMPLETED', 'SKIPPED', 'EXPIRED', 'CANCELLED');
+
+-- CreateEnum
+CREATE TYPE "public"."PromptRunStatus" AS ENUM ('PENDING', 'RUNNING', 'SUCCEEDED', 'FAILED');
+
+-- CreateEnum
+CREATE TYPE "public"."PromptStepStatus" AS ENUM ('PENDING', 'RUNNING', 'SUCCEEDED', 'FAILED', 'SKIPPED');
+
 -- CreateTable
 CREATE TABLE "public"."users" (
     "id" TEXT NOT NULL,
@@ -83,6 +101,7 @@ CREATE TABLE "public"."events" (
     "visibility" "public"."event_visibility" NOT NULL DEFAULT 'PRIVATE',
     "status" "public"."event_status" NOT NULL DEFAULT 'UPCOMING',
     "prompts_generated" BOOLEAN NOT NULL DEFAULT false,
+    "active_pipeline_run_id" TEXT,
     "creator_id" TEXT NOT NULL,
     "deleted_at_utc" TIMESTAMP(3),
     "created_at_utc" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -108,21 +127,21 @@ CREATE TABLE "public"."invitations" (
 );
 
 -- CreateTable
-CREATE TABLE "public"."photo_prompts" (
+CREATE TABLE "public"."photo_prompt_instances" (
     "id" TEXT NOT NULL,
     "event_id" TEXT NOT NULL,
+    "spec_id" TEXT NOT NULL,
     "user_id" TEXT NOT NULL,
-    "perspective" TEXT NOT NULL,
-    "description" TEXT NOT NULL,
     "scheduled_at_utc" TIMESTAMP(3) NOT NULL,
     "timezone" TEXT NOT NULL,
+    "status" "public"."PhotoPromptStatus" NOT NULL DEFAULT 'PENDING',
     "is_shared" BOOLEAN NOT NULL DEFAULT false,
     "shared_with" TEXT[],
-    "is_dual_camera" BOOLEAN NOT NULL DEFAULT true,
     "deleted_at_utc" TIMESTAMP(3),
     "created_at_utc" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at_utc" TIMESTAMP(3) NOT NULL,
 
-    CONSTRAINT "photo_prompts_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "photo_prompt_instances_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -130,7 +149,7 @@ CREATE TABLE "public"."event_photos" (
     "id" TEXT NOT NULL,
     "event_id" TEXT NOT NULL,
     "user_id" TEXT NOT NULL,
-    "photo_prompt_id" TEXT,
+    "photo_prompt_instance_id" TEXT,
     "front_image_url" TEXT,
     "back_image_url" TEXT NOT NULL,
     "front_thumbnail_url" TEXT,
@@ -223,20 +242,78 @@ CREATE TABLE "public"."notification_settings" (
 );
 
 -- CreateTable
-CREATE TABLE "public"."event_prompt_generations" (
+CREATE TABLE "public"."photo_prompt_specs" (
     "id" TEXT NOT NULL,
     "event_id" TEXT NOT NULL,
-    "status" "public"."prompt_generation_status" NOT NULL,
-    "locale" TEXT NOT NULL,
-    "distribution_response" JSONB,
-    "generation_response" JSONB,
-    "attempt_count" INTEGER NOT NULL DEFAULT 0,
-    "last_attempt_at" TIMESTAMP(3),
-    "last_error" TEXT,
-    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updated_at" TIMESTAMP(3) NOT NULL,
+    "spec_id" TEXT NOT NULL,
+    "phase" "public"."PromptPhase" NOT NULL,
+    "shot_type" "public"."ShotType" NOT NULL,
+    "social_risk" "public"."SocialRisk" NOT NULL,
+    "tags" TEXT[],
+    "spec_json" JSONB NOT NULL,
+    "spec_version" INTEGER NOT NULL DEFAULT 1,
+    "idempotency_key" TEXT NOT NULL,
+    "created_at_utc" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at_utc" TIMESTAMP(3) NOT NULL,
 
-    CONSTRAINT "event_prompt_generations_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "photo_prompt_specs_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "public"."photo_prompt_renders" (
+    "id" TEXT NOT NULL,
+    "spec_id" TEXT NOT NULL,
+    "locale" TEXT NOT NULL,
+    "title" TEXT NOT NULL,
+    "body" TEXT NOT NULL,
+    "description" TEXT NOT NULL,
+    "tone" TEXT NOT NULL,
+    "render_version" INTEGER NOT NULL DEFAULT 1,
+    "created_at_utc" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at_utc" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "photo_prompt_renders_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "public"."event_prompt_pipeline_runs" (
+    "id" TEXT NOT NULL,
+    "event_id" TEXT NOT NULL,
+    "pipeline_version" INTEGER NOT NULL DEFAULT 1,
+    "status" "public"."PromptRunStatus" NOT NULL,
+    "attempt_count" INTEGER NOT NULL DEFAULT 0,
+    "last_error" TEXT,
+    "summary_json" JSONB,
+    "run_mode" TEXT NOT NULL DEFAULT 'AUTO',
+    "trigger_source" TEXT,
+    "started_at_utc" TIMESTAMP(3),
+    "completed_at_utc" TIMESTAMP(3),
+    "created_at_utc" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at_utc" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "event_prompt_pipeline_runs_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "public"."event_prompt_pipeline_steps" (
+    "id" TEXT NOT NULL,
+    "pipeline_run_id" TEXT NOT NULL,
+    "step_key" TEXT NOT NULL,
+    "status" "public"."PromptStepStatus" NOT NULL,
+    "model" TEXT,
+    "params_json" JSONB,
+    "input_json" JSONB,
+    "output_json" JSONB,
+    "metrics_json" JSONB,
+    "error" TEXT,
+    "input_hash" TEXT,
+    "attempt_count" INTEGER NOT NULL DEFAULT 0,
+    "started_at_utc" TIMESTAMP(3),
+    "completed_at_utc" TIMESTAMP(3),
+    "created_at_utc" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at_utc" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "event_prompt_pipeline_steps_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -283,7 +360,19 @@ CREATE UNIQUE INDEX "users_phone_number_key" ON "public"."users"("phone_number")
 CREATE UNIQUE INDEX "users_username_key" ON "public"."users"("username");
 
 -- CreateIndex
+CREATE UNIQUE INDEX "events_active_pipeline_run_id_key" ON "public"."events"("active_pipeline_run_id");
+
+-- CreateIndex
 CREATE UNIQUE INDEX "invitations_event_id_invited_user_id_key" ON "public"."invitations"("event_id", "invited_user_id");
+
+-- CreateIndex
+CREATE INDEX "photo_prompt_instances_event_id_scheduled_at_utc_idx" ON "public"."photo_prompt_instances"("event_id", "scheduled_at_utc");
+
+-- CreateIndex
+CREATE INDEX "photo_prompt_instances_user_id_scheduled_at_utc_idx" ON "public"."photo_prompt_instances"("user_id", "scheduled_at_utc");
+
+-- CreateIndex
+CREATE INDEX "photo_prompt_instances_spec_id_idx" ON "public"."photo_prompt_instances"("spec_id");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "push_tokens_user_id_token_key" ON "public"."push_tokens"("user_id", "token");
@@ -307,10 +396,37 @@ CREATE INDEX "blacklisted_tokens_expires_at_utc_idx" ON "public"."blacklisted_to
 CREATE UNIQUE INDEX "notification_settings_user_id_notification_type_key" ON "public"."notification_settings"("user_id", "notification_type");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "event_prompt_generations_event_id_key" ON "public"."event_prompt_generations"("event_id");
+CREATE INDEX "photo_prompt_specs_event_id_idx" ON "public"."photo_prompt_specs"("event_id");
 
 -- CreateIndex
-CREATE INDEX "event_prompt_generations_status_idx" ON "public"."event_prompt_generations"("status");
+CREATE INDEX "photo_prompt_specs_event_id_spec_id_idx" ON "public"."photo_prompt_specs"("event_id", "spec_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "photo_prompt_specs_event_id_idempotency_key_spec_id_key" ON "public"."photo_prompt_specs"("event_id", "idempotency_key", "spec_id");
+
+-- CreateIndex
+CREATE INDEX "photo_prompt_renders_locale_idx" ON "public"."photo_prompt_renders"("locale");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "photo_prompt_renders_spec_id_locale_render_version_key" ON "public"."photo_prompt_renders"("spec_id", "locale", "render_version");
+
+-- CreateIndex
+CREATE INDEX "event_prompt_pipeline_runs_status_idx" ON "public"."event_prompt_pipeline_runs"("status");
+
+-- CreateIndex
+CREATE INDEX "event_prompt_pipeline_runs_event_id_status_idx" ON "public"."event_prompt_pipeline_runs"("event_id", "status");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "event_prompt_pipeline_runs_event_id_pipeline_version_key" ON "public"."event_prompt_pipeline_runs"("event_id", "pipeline_version");
+
+-- CreateIndex
+CREATE INDEX "event_prompt_pipeline_steps_step_key_status_idx" ON "public"."event_prompt_pipeline_steps"("step_key", "status");
+
+-- CreateIndex
+CREATE INDEX "event_prompt_pipeline_steps_step_key_input_hash_status_idx" ON "public"."event_prompt_pipeline_steps"("step_key", "input_hash", "status");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "event_prompt_pipeline_steps_pipeline_run_id_step_key_key" ON "public"."event_prompt_pipeline_steps"("pipeline_run_id", "step_key");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "waitlist_email_key" ON "public"."waitlist"("email");
@@ -334,6 +450,9 @@ ALTER TABLE "public"."events" ADD CONSTRAINT "events_creator_id_fkey" FOREIGN KE
 ALTER TABLE "public"."events" ADD CONSTRAINT "events_location_place_id_fkey" FOREIGN KEY ("location_place_id") REFERENCES "public"."location_places"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
+ALTER TABLE "public"."events" ADD CONSTRAINT "events_active_pipeline_run_id_fkey" FOREIGN KEY ("active_pipeline_run_id") REFERENCES "public"."event_prompt_pipeline_runs"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "public"."invitations" ADD CONSTRAINT "invitations_event_id_fkey" FOREIGN KEY ("event_id") REFERENCES "public"."events"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
@@ -343,10 +462,13 @@ ALTER TABLE "public"."invitations" ADD CONSTRAINT "invitations_invited_user_id_f
 ALTER TABLE "public"."invitations" ADD CONSTRAINT "invitations_inviter_user_id_fkey" FOREIGN KEY ("inviter_user_id") REFERENCES "public"."users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "public"."photo_prompts" ADD CONSTRAINT "photo_prompts_event_id_fkey" FOREIGN KEY ("event_id") REFERENCES "public"."events"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "public"."photo_prompt_instances" ADD CONSTRAINT "photo_prompt_instances_event_id_fkey" FOREIGN KEY ("event_id") REFERENCES "public"."events"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "public"."photo_prompts" ADD CONSTRAINT "photo_prompts_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "public"."photo_prompt_instances" ADD CONSTRAINT "photo_prompt_instances_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "public"."photo_prompt_instances" ADD CONSTRAINT "photo_prompt_instances_spec_id_fkey" FOREIGN KEY ("spec_id") REFERENCES "public"."photo_prompt_specs"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "public"."event_photos" ADD CONSTRAINT "event_photos_event_id_fkey" FOREIGN KEY ("event_id") REFERENCES "public"."events"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -355,7 +477,7 @@ ALTER TABLE "public"."event_photos" ADD CONSTRAINT "event_photos_event_id_fkey" 
 ALTER TABLE "public"."event_photos" ADD CONSTRAINT "event_photos_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "public"."event_photos" ADD CONSTRAINT "event_photos_photo_prompt_id_fkey" FOREIGN KEY ("photo_prompt_id") REFERENCES "public"."photo_prompts"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "public"."event_photos" ADD CONSTRAINT "event_photos_photo_prompt_instance_id_fkey" FOREIGN KEY ("photo_prompt_instance_id") REFERENCES "public"."photo_prompt_instances"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "public"."notifications" ADD CONSTRAINT "notifications_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -388,7 +510,16 @@ ALTER TABLE "public"."blacklisted_tokens" ADD CONSTRAINT "blacklisted_tokens_use
 ALTER TABLE "public"."notification_settings" ADD CONSTRAINT "notification_settings_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "public"."event_prompt_generations" ADD CONSTRAINT "event_prompt_generations_event_id_fkey" FOREIGN KEY ("event_id") REFERENCES "public"."events"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "public"."photo_prompt_specs" ADD CONSTRAINT "photo_prompt_specs_event_id_fkey" FOREIGN KEY ("event_id") REFERENCES "public"."events"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "public"."photo_prompt_renders" ADD CONSTRAINT "photo_prompt_renders_spec_id_fkey" FOREIGN KEY ("spec_id") REFERENCES "public"."photo_prompt_specs"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "public"."event_prompt_pipeline_runs" ADD CONSTRAINT "event_prompt_pipeline_runs_event_id_fkey" FOREIGN KEY ("event_id") REFERENCES "public"."events"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "public"."event_prompt_pipeline_steps" ADD CONSTRAINT "event_prompt_pipeline_steps_pipeline_run_id_fkey" FOREIGN KEY ("pipeline_run_id") REFERENCES "public"."event_prompt_pipeline_runs"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "public"."short_link_events" ADD CONSTRAINT "short_link_events_short_link_id_fkey" FOREIGN KEY ("short_link_id") REFERENCES "public"."short_links"("id") ON DELETE CASCADE ON UPDATE CASCADE;

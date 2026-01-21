@@ -99,9 +99,9 @@ export class PhotoUploadService {
 					error: PHOTO_ERRORS.NOT_AUTHORIZED_FOR_EVENT,
 				};
 			}
-			// Step 2: Check if photo already exists for this prompt
+			// Step 2: Check if photo already exists for this prompt instance
 			const existingPhoto = await prisma.eventPhoto.findFirst({
-				where: { photoPromptId: photoPromptId, userId },
+				where: { photoPromptInstanceId: photoPromptId, userId },
 			});
 
 			// Step 3: Upload images to GCS

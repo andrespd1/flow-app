@@ -46,8 +46,8 @@ export class DistributionService {
 			return 0;
 		}
 
-		// Step 2: Cleanup old instances for this planVersion
-		await this.cleanupOldInstances(eventId, event.promptPlanVersion);
+		// Step 2: Cleanup old instances
+		await this.cleanupOldInstances(eventId);
 
 		// Step 3: Load and sample specs
 		const specs = await this.loadAndSampleSpecs(eventId, budgetProposal.totalMissionsTarget, criticResults);
@@ -146,19 +146,17 @@ export class DistributionService {
 	}
 
 	/**
-	 * Delete old instances for this event + planVersion
+	 * Delete old instances for this event
 	 */
-	private async cleanupOldInstances(eventId: string, planVersion: number): Promise<void> {
+	private async cleanupOldInstances(eventId: string): Promise<void> {
 		const result = await prisma.photoPromptInstance.deleteMany({
 			where: {
 				eventId,
-				planVersion,
 			},
 		});
 
 		logger.info('Cleaned up old instances', {
 			eventId,
-			planVersion,
 			deletedCount: result.count,
 		});
 	}
@@ -457,7 +455,6 @@ export class DistributionService {
 				scheduledAtUtc: a.scheduledAtUtc,
 				timezone: event.timezone,
 				status: 'PENDING',
-				planVersion: event.promptPlanVersion,
 				isShared: false,
 				sharedWith: [],
 			})),
@@ -466,7 +463,6 @@ export class DistributionService {
 		logger.info('Created PhotoPromptInstance rows', {
 			eventId: event.id,
 			count: assignments.length,
-			planVersion: event.promptPlanVersion,
 		});
 
 		return assignments.length;

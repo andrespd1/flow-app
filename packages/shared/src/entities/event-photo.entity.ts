@@ -3,7 +3,7 @@ export interface EventPhoto {
 	id: string;
 	eventId: string;
 	userId: string;
-	photoPromptId: string | null;
+	photoPromptInstanceId: string | null;
 	frontImageUrl: string | null;
 	backImageUrl: string;
 	frontThumbnailUrl: string | null;

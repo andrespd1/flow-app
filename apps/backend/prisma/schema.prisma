@@ -30,7 +30,6 @@ model User {
   createdEvents        Event[]               @relation("EventCreator")
   sentInvitations      Invitation[]          @relation("InvitationSender")
   receivedInvitations  Invitation[]          @relation("InvitationReceiver")
-  photoPrompts         PhotoPrompt[]
   photoPromptInstances PhotoPromptInstance[]
   eventPhotos          EventPhoto[]
   notifications        Notification[]
@@ -90,8 +89,6 @@ model Event {
   visibility          EventVisibility @default(PRIVATE)
   status              EventStatus     @default(UPCOMING)
   promptsGenerated    Boolean         @default(false) @map("prompts_generated")
-  promptEventVersion  Int             @default(1) @map("prompt_event_version")
-  promptPlanVersion   Int             @default(1) @map("prompt_plan_version")
   activePipelineRunId String?         @unique @map("active_pipeline_run_id")
   creatorId           String          @map("creator_id")
   deletedAtUtc        DateTime?       @map("deleted_at_utc")
@@ -102,13 +99,11 @@ model Event {
   creator              User                     @relation("EventCreator", fields: [creatorId], references: [id], onDelete: Cascade)
   locationPlace        LocationPlace            @relation(fields: [locationPlaceId], references: [id])
   invitations          Invitation[]
-  photoPrompts         PhotoPrompt[]
   photoPromptInstances PhotoPromptInstance[]
   eventPhotos          EventPhoto[]
   notifications        Notification[]
   weatherCache         WeatherCache[]
   userRemovals         UserEventRemoval[]
-  promptGeneration     EventPromptGeneration?
   promptSpecs          PhotoPromptSpec[]        @relation("EventPromptSpecs")
   promptRuns           EventPromptPipelineRun[] @relation("EventPromptRuns")
   activePipelineRun    EventPromptPipelineRun?  @relation("EventActivePipelineRun", fields: [activePipelineRunId], references: [id])
@@ -138,27 +133,6 @@ model Invitation {
   @@map("invitations")
 }
 
-model PhotoPrompt {
-  id             String    @id @default(cuid())
-  eventId        String    @map("event_id")
-  userId         String    @map("user_id")
-  perspective    String // HOST, SOCIAL_CONNECTOR, etc.
-  description    String    @map("description")
-  scheduledAtUtc DateTime  @map("scheduled_at_utc")
-  timezone       String
-  isShared       Boolean   @default(false) @map("is_shared")
-  sharedWith     String[]  @map("shared_with")
-  isDualCamera   Boolean   @default(true) @map("is_dual_camera")
-  deletedAtUtc   DateTime? @map("deleted_at_utc")
-  createdAtUtc   DateTime  @default(now()) @map("created_at_utc")
-
-  // Relations remain the same
-  event Event @relation(fields: [eventId], references: [id])
-  user  User  @relation(fields: [userId], references: [id])
-
-  @@map("photo_prompts")
-}
-
 model PhotoPromptInstance {
   id             String            @id @default(cuid())
   eventId        String            @map("event_id")
@@ -172,7 +146,6 @@ model PhotoPromptInstance {
   deletedAtUtc   DateTime?         @map("deleted_at_utc")
   createdAtUtc   DateTime          @default(now()) @map("created_at_utc")
   updatedAtUtc   DateTime          @updatedAt @map("updated_at_utc")
-  planVersion    Int               @default(1) @map("plan_version")
 
   // relations
   event       Event           @relation(fields: [eventId], references: [id])
@@ -190,7 +163,6 @@ model EventPhoto {
   id                    String   @id @default(cuid())
   eventId               String   @map("event_id")
   userId                String   @map("user_id")
-  photoPromptId         String?  @map("photo_prompt_id")
   photoPromptInstanceId String?  @map("photo_prompt_instance_id")
   frontImageUrl         String?  @map("front_image_url")
   backImageUrl          String   @map("back_image_url")
@@ -311,26 +283,6 @@ model NotificationSetting {
   @@map("notification_settings")
 }
 
-model EventPromptGeneration {
-  id                   String                 @id @default(cuid())
-  eventId              String                 @unique @map("event_id")
-  status               PromptGenerationStatus
-  locale               String // 'en' | 'es'
-  distributionResponse Json?                  @map("distribution_response")
-  generationResponse   Json?                  @map("generation_response")
-  attemptCount         Int                    @default(0) @map("attempt_count")
-  lastAttemptAtUtc     DateTime?              @map("last_attempt_at")
-  lastError            String?                @map("last_error")
-  createdAtUtc         DateTime               @default(now()) @map("created_at")
-  updatedAtUtc         DateTime               @updatedAt @map("updated_at")
-
-  // Relations
-  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
-
-  @@index([status])
-  @@map("event_prompt_generations")
-}
-
 model PhotoPromptSpec {
   id             String      @id @default(cuid())
   eventId        String      @map("event_id")
@@ -381,8 +333,6 @@ model EventPromptPipelineRun {
   eventId String @map("event_id")
 
   pipelineVersion Int                     @default(1) @map("pipeline_version")
-  eventVersion    Int                     @default(1) @map("event_version")
-  planVersion     Int                     @default(1) @map("plan_version")
   status          PromptPipelineRunStatus
   attemptCount    Int                     @default(0) @map("attempt_count")
   lastError       String?                 @map("last_error")
@@ -400,7 +350,7 @@ model EventPromptPipelineRun {
   steps          EventPromptPipelineStep[]
   activeForEvent Event?                    @relation("EventActivePipelineRun")
 
-  @@unique([eventId, eventVersion, pipelineVersion])
+  @@unique([eventId, pipelineVersion])
   @@index([status])
   @@index([eventId, status])
   @@map("event_prompt_pipeline_runs")
