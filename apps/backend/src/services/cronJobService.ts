@@ -5,7 +5,6 @@ import logger from '@config/logger';
 import { photoPromptsService } from './photoPromptsService';
 import { pushNotificationService } from './pushNotificationService';
 import { notificationSettingsService } from './notificationSettingsService';
-import { localeRenderingService } from './LocaleRenderingService';
 import { cleanupExpiredBlacklistedTokens, getBlacklistedTokenStats } from '@utilities';
 import { EventStatus, NotificationType, InvitationStatus } from '@flow/shared/enums';
 import { PIPELINE_TRIGGER_SOURCES } from '@constants/pipeline';
@@ -64,11 +63,11 @@ export class CronJobService {
 			},
 		);
 
-		// Pipeline starter job - runs every minute
-		const pipelineStarterJob = cron.schedule(
+		// Pipeline retry job - runs every minute to retry failed pipelines
+		const pipelineRetryJob = cron.schedule(
 			'* * * * *',
 			async () => {
-				await this.runPhotoPromptPipelineStartJob();
+				await this.runPipelineRetryJob();
 			},
 			{
 				scheduled: true,
@@ -80,210 +79,40 @@ export class CronJobService {
 		this.jobs.set('event-completion', eventCompletionJob);
 		this.jobs.set('token-cleanup', tokenCleanupJob);
 		this.jobs.set('event-activation', eventActivationJob);
-		this.jobs.set('pipeline-starter', pipelineStarterJob);
+		this.jobs.set('pipeline-retry', pipelineRetryJob);
 
 		logger.info('Notification sender cron job initialized');
 		logger.info('Event completion cron job initialized');
 		logger.info('Token cleanup cron job initialized (daily at 2:00 AM UTC)');
 		logger.info('Event activation cron job initialized');
-		logger.info('Pipeline starter cron job initialized');
-	}
-
-	private async runPhotoPromptGenerationJob() {
-		logger.debug('Starting photo prompt generation job');
-
-		try {
-			const eventsNeedingPrompts = await this.findEventsNeedingPrompts();
-
-			if (eventsNeedingPrompts.length === 0) {
-				logger.debug('No events found needing photo prompts');
-				return;
-			}
-
-			logger.info(`Found ${eventsNeedingPrompts.length} events needing photo prompts`);
-
-			let processedCount = 0;
-			let errorCount = 0;
-
-			for (const event of eventsNeedingPrompts) {
-				try {
-					await this.processEventPrompts(event);
-					processedCount++;
-					logger.info(`Successfully processed prompts for event: ${event.id}`);
-				} catch (error: any) {
-					errorCount++;
-					logger.error('Error processing event prompts', {
-						eventId: event.id,
-						error: error.message,
-					});
-				}
-			}
-
-			logger.info('Photo prompt generation job completed', {
-				totalEvents: eventsNeedingPrompts.length,
-				processedCount,
-				errorCount,
-			});
-		} catch (error: any) {
-			logger.error('Error in photo prompt generation job', {
-				error: error.message,
-			});
-		}
-	}
-
-	private async findEventsNeedingPrompts() {
-		const utcNow = DateTime.utc();
-
-		// Get all events that haven't had prompts generated yet
-		const candidateEvents = await prisma.event.findMany({
-			where: {
-				promptsGenerated: false,
-				deletedAtUtc: null,
-				status: EventStatus.UPCOMING,
-			},
-			select: {
-				id: true,
-				title: true,
-				startDateUtc: true,
-				timezone: true,
-				creatorId: true,
-			},
-		});
-
-		const eventsNeedingPrompts = [];
-
-		for (const event of candidateEvents) {
-			// Convert event start time to the appropriate timezone, then to UTC for comparison
-			let eventStartTimeUTC: DateTime;
-
-			if (event.timezone) {
-				// Interpret the startDateUtc in the event's timezone, then convert to UTC
-				eventStartTimeUTC = DateTime.fromJSDate(event.startDateUtc, {
-					zone: event.timezone,
-				}).toUTC();
-			} else {
-				// Fallback: treat as UTC if no timezone specified
-				eventStartTimeUTC = DateTime.fromJSDate(event.startDateUtc, { zone: 'UTC' });
-				logger.debug('Event has no timezone specified, treating as UTC', {
-					eventId: event.id,
-					startDateUtc: event.startDateUtc.toISOString(),
-				});
-			}
-
-			if (utcNow >= eventStartTimeUTC) {
-				logger.info('Event qualifies for prompt generation and activation', {
-					eventId: event.id,
-					title: event.title,
-					timezone: event.timezone,
-					eventStartTimeUTC: eventStartTimeUTC.toISO(),
-					utcNow: utcNow.toISO(),
-				});
-
-				eventsNeedingPrompts.push({
-					id: event.id,
-					title: event.title,
-					startDateUtc: event.startDateUtc,
-					timezone: event.timezone,
-					creatorId: event.creatorId,
-				});
-			}
-		}
-
-		return eventsNeedingPrompts;
-	}
-
-	private async processEventPrompts(event: any) {
-		logger.info(`Processing photo prompts for event: ${event.id} - ${event.title}`, {
-			timezone: event.timezone,
-			startDateUtc: event.startDateUtc,
-		});
-
-		try {
-			// Step 1: Generate and distribute prompts
-			const result = await photoPromptsService.generateAndDistributePhotoPrompts(event.id);
-
-			if (!result.success) {
-				throw new Error(`Failed to generate and distribute prompts: ${result.error}`);
-			}
-
-			logger.info(`Generated and distributed prompts for event: ${event.id}`, {
-				createdPromptsCount: result.createdPromptsCount,
-				createdNotificationsCount: result.createdNotificationsCount,
-			});
-
-			// Step 2: Update event status to ACTIVE and mark prompts as generated
-			await prisma.event.update({
-				where: { id: event.id },
-				data: {
-					status: 'ACTIVE',
-					promptsGenerated: true,
-				},
-			});
-
-			logger.info(`Successfully activated event and generated prompts: ${event.id}`);
-		} catch (error: any) {
-			logger.error('Error in processEventPrompts', {
-				eventId: event.id,
-				error: error.message,
-			});
-			throw error;
-		}
+		logger.info('Pipeline retry cron job initialized');
 	}
 
 	private async findEventsToComplete() {
 		const utcNow = DateTime.utc();
 
-		// Get all ACTIVE events that haven't been deleted
-		const candidateEvents = await prisma.event.findMany({
+		const eventsToComplete = await prisma.event.findMany({
 			where: {
 				status: 'ACTIVE',
 				deletedAtUtc: null,
+				endDateUtc: {
+					lt: utcNow.toJSDate(),
+				},
 			},
 			select: {
 				id: true,
 				title: true,
 				endDateUtc: true,
-				timezone: true,
 			},
 		});
 
-		const eventsToComplete = [];
-
-		for (const event of candidateEvents) {
-			// Convert event end time to UTC for comparison
-			let eventEndTimeUTC: DateTime;
-
-			if (event.timezone) {
-				// Interpret the endDateUtc in the event's timezone, then convert to UTC
-				eventEndTimeUTC = DateTime.fromJSDate(event.endDateUtc, {
-					zone: event.timezone,
-				}).toUTC();
-			} else {
-				// Fallback: treat as UTC if no timezone specified
-				eventEndTimeUTC = DateTime.fromJSDate(event.endDateUtc, { zone: 'UTC' });
-				logger.debug('Event has no timezone specified, treating as UTC', {
-					eventId: event.id,
-					endDateUtc: event.endDateUtc.toISOString(),
-				});
-			}
-
-			// Check if the current time (UTC) has passed the event end time (in UTC)
-			if (utcNow > eventEndTimeUTC) {
-				logger.info('Event qualifies for completion', {
-					eventId: event.id,
-					title: event.title,
-					timezone: event.timezone,
-					eventEndTimeUTC: eventEndTimeUTC.toISO(),
-					utcNow: utcNow.toISO(),
-				});
-
-				eventsToComplete.push({
-					id: event.id,
-					title: event.title,
-					endDateUtc: event.endDateUtc,
-					timezone: event.timezone,
-				});
-			}
+		for (const event of eventsToComplete) {
+			logger.info('Event qualifies for completion', {
+				eventId: event.id,
+				title: event.title,
+				endDateUtc: event.endDateUtc.toISOString(),
+				utcNow: utcNow.toISO(),
+			});
 		}
 
 		return eventsToComplete;
@@ -505,11 +334,6 @@ export class CronJobService {
 	}
 
 	// Methods to manually trigger jobs for testing
-	async triggerPhotoPromptGeneration() {
-		logger.info('Manually triggering photo prompt generation job');
-		await this.runPhotoPromptGenerationJob();
-	}
-
 	async triggerNotificationSender() {
 		logger.info('Manually triggering notification sender job');
 		await this.runNotificationSenderJob();
@@ -530,6 +354,11 @@ export class CronJobService {
 		await this.runEventActivationJob();
 	}
 
+	async triggerPipelineRetry() {
+		logger.info('Manually triggering pipeline retry job');
+		await this.runPipelineRetryJob();
+	}
+
 	private async runEventActivationJob() {
 		logger.debug('Starting event activation job');
 
@@ -544,16 +373,32 @@ export class CronJobService {
 			logger.info(`Found ${eventsNeedingActivation.length} events needing activation`);
 
 			let activatedCount = 0;
+			let pipelineStartedCount = 0;
 			let errorCount = 0;
 
 			for (const event of eventsNeedingActivation) {
 				try {
-					await this.activateEventWithLocaleRendering(event);
-					activatedCount++;
-					logger.info(`Successfully activated event: ${event.id} - ${event.title}`);
+					// Step 1: Start pipeline if not already running
+					if (!event.activePipelineRun) {
+						await this.startPipelineForEvent(event);
+						pipelineStartedCount++;
+						logger.info(`Started pipeline for event: ${event.id}`);
+					}
+
+					// Step 2: If pipeline succeeded, activate event
+					if (event.activePipelineRun?.status === 'SUCCEEDED') {
+						await this.activateEvent(event);
+						activatedCount++;
+						logger.info(`Successfully activated event: ${event.id} - ${event.title}`);
+					} else {
+						logger.info('Event pipeline not ready for activation yet', {
+							eventId: event.id,
+							pipelineStatus: event.activePipelineRun?.status || 'PENDING',
+						});
+					}
 				} catch (error: any) {
 					errorCount++;
-					logger.error('Error activating event', {
+					logger.error('Error in event activation sequence', {
 						eventId: event.id,
 						error: error.message,
 					});
@@ -562,6 +407,7 @@ export class CronJobService {
 
 			logger.info('Event activation job completed', {
 				totalEvents: eventsNeedingActivation.length,
+				pipelineStartedCount,
 				activatedCount,
 				errorCount,
 			});
@@ -575,88 +421,95 @@ export class CronJobService {
 	private async findEventsNeedingActivation() {
 		const utcNow = DateTime.utc();
 
-		// Get UPCOMING events that have completed pipeline
+		// Get UPCOMING events at or past their start time
 		const candidateEvents = await prisma.event.findMany({
 			where: {
 				status: EventStatus.UPCOMING,
 				deletedAtUtc: null,
-				activePipelineRunId: { not: null },
+				startDateUtc: {
+					lte: utcNow.toJSDate(),
+				},
 			},
 			include: {
 				activePipelineRun: true,
+				locationPlace: true,
+				invitations: {
+					where: {
+						status: {
+							in: [InvitationStatus.ACCEPTED, InvitationStatus.HOST],
+						},
+						revokedAtUtc: null,
+					},
+				},
 			},
 		});
 
 		const eventsNeedingActivation = [];
 
 		for (const event of candidateEvents) {
-			// Only activate if pipeline succeeded
-			if (!event.activePipelineRun?.status || event.activePipelineRun.status !== 'SUCCEEDED') {
-				logger.debug('Event pipeline not completed, skipping', {
-					eventId: event.id,
-					pipelineStatus: event.activePipelineRun?.status || 'NO_RUN',
-				});
-				continue;
-			}
+			logger.info('Event qualifies for activation', {
+				eventId: event.id,
+				title: event.title,
+				startDateUtc: event.startDateUtc.toISOString(),
+				utcNow: utcNow.toISO(),
+				hasPipeline: !!event.activePipelineRunId,
+				pipelineStatus: event.activePipelineRun?.status || 'NO_RUN',
+			});
 
-			// Convert event start time to UTC for comparison
-			let eventStartTimeUTC: DateTime;
-
-			if (event.timezone) {
-				eventStartTimeUTC = DateTime.fromJSDate(event.startDateUtc, {
-					zone: event.timezone,
-				}).toUTC();
-			} else {
-				eventStartTimeUTC = DateTime.fromJSDate(event.startDateUtc, { zone: 'UTC' });
-				logger.debug('Event has no timezone specified, treating as UTC', {
-					eventId: event.id,
-					startDateUtc: event.startDateUtc.toISOString(),
-				});
-			}
-
-			if (utcNow >= eventStartTimeUTC) {
-				logger.info('Event qualifies for activation', {
-					eventId: event.id,
-					title: event.title,
-					timezone: event.timezone,
-					eventStartTimeUTC: eventStartTimeUTC.toISO(),
-					utcNow: utcNow.toISO(),
-					pipelineRunId: event.activePipelineRun.id,
-				});
-
-				eventsNeedingActivation.push({
-					id: event.id,
-					title: event.title,
-					startDateUtc: event.startDateUtc,
-					timezone: event.timezone,
-				});
-			}
+			eventsNeedingActivation.push({
+				id: event.id,
+				title: event.title,
+				startDateUtc: event.startDateUtc,
+				timezone: event.timezone,
+				activePipelineRun: event.activePipelineRun,
+				locationPlace: event.locationPlace,
+				participantsCount: event.invitations.length,
+			});
 		}
 
 		return eventsNeedingActivation;
 	}
 
-	private async activateEventWithLocaleRendering(event: any) {
-		logger.info(`Activating event with locale rendering: ${event.id} - ${event.title}`, {
+	private async startPipelineForEvent(event: any) {
+		logger.info(`Starting pipeline for event: ${event.id} - ${event.title}`, {
+			participantsCount: event.participantsCount,
+			startDateUtc: event.startDateUtc,
+		});
+
+		try {
+			// Fetch the full event object for pipeline
+			const fullEvent = await prisma.event.findUnique({
+				where: { id: event.id },
+			});
+
+			if (!fullEvent) {
+				throw new Error(`Event not found: ${event.id}`);
+			}
+
+			await photoPromptsService.startPhotoPromptGenerationPipeline(
+				fullEvent,
+				event.locationPlace,
+				event.participantsCount,
+				PIPELINE_TRIGGER_SOURCES.CRON,
+			);
+
+			logger.info(`Pipeline started successfully for event: ${event.id}`);
+		} catch (error: any) {
+			logger.error('Error starting pipeline for event', {
+				eventId: event.id,
+				error: error.message,
+			});
+			throw error;
+		}
+	}
+
+	private async activateEvent(event: any) {
+		logger.info(`Activating event: ${event.id} - ${event.title}`, {
 			timezone: event.timezone,
 			startDateUtc: event.startDateUtc,
 		});
 
 		try {
-			// Step 1: Render locales for all PhotoPromptInstances
-			const renderResult = await localeRenderingService.renderLocalesForEvent(event.id);
-
-			if (!renderResult.success) {
-				throw new Error(`Locale rendering failed: ${renderResult.error}`);
-			}
-
-			logger.info('Locale rendering completed for event', {
-				eventId: event.id,
-				totalInstances: renderResult.totalInstances,
-				renderedCount: renderResult.renderedCount,
-			});
-
-			// Step 2: Update event status to ACTIVE
 			await prisma.event.update({
 				where: { id: event.id },
 				data: {
@@ -667,7 +520,7 @@ export class CronJobService {
 
 			logger.info(`Successfully activated event: ${event.id}`);
 		} catch (error: any) {
-			logger.error('Error in activateEventWithLocaleRendering', {
+			logger.error('Error in activateEvent', {
 				eventId: event.id,
 				error: error.message,
 			});
@@ -675,87 +528,149 @@ export class CronJobService {
 		}
 	}
 
-	private async runPhotoPromptPipelineStartJob() {
-		logger.debug('Starting photo prompt pipeline start job');
+	private async runPipelineRetryJob() {
+		logger.debug('Starting pipeline retry job');
 
 		try {
-			const nowUtc = DateTime.utc();
-			const windowEnd = nowUtc.plus({ minutes: 30 });
+			const eventsNeedingRetry = await this.findEventsNeedingPipelineRetry();
 
-			// Query candidate events
-			const candidateEvents = await prisma.event.findMany({
-				where: {
-					status: EventStatus.UPCOMING,
-					deletedAtUtc: null,
-					activePipelineRunId: null,
-					startDateUtc: {
-						gte: nowUtc.toJSDate(),
-						lte: windowEnd.toJSDate(),
-					},
-				},
-				include: {
-					locationPlace: true,
-					invitations: {
-						where: {
-							status: {
-								in: [InvitationStatus.ACCEPTED, InvitationStatus.HOST],
-							},
-							revokedAtUtc: null,
-						},
-					},
-				},
-			});
-
-			if (candidateEvents.length === 0) {
-				logger.debug('No events found needing pipeline start');
+			if (eventsNeedingRetry.length === 0) {
+				logger.debug('No events found needing pipeline retry');
 				return;
 			}
 
-			logger.info(`Found ${candidateEvents.length} events needing pipeline start`);
+			logger.info(`Found ${eventsNeedingRetry.length} events needing pipeline retry`);
 
-			let processedCount = 0;
+			let retriedCount = 0;
 			let errorCount = 0;
 
-			for (const event of candidateEvents) {
+			for (const event of eventsNeedingRetry) {
 				try {
-					const participantsCount = event.invitations.length;
-
-					logger.info('Starting pipeline for event', {
-						eventId: event.id,
-						title: event.title,
-						startDateUtc: event.startDateUtc.toISOString(),
-						participantsCount,
-					});
-
-					await photoPromptsService.startPhotoPromptGenerationPipeline(
-						event,
-						event.locationPlace,
-						participantsCount,
-						PIPELINE_TRIGGER_SOURCES.CRON,
-					);
-
-					processedCount++;
-					logger.info(`Successfully started pipeline for event: ${event.id}`);
+					await this.retryPipelineForEvent(event);
+					retriedCount++;
+					logger.info(`Successfully retried pipeline for event: ${event.id}`);
 				} catch (error: any) {
 					errorCount++;
-					logger.error('Error starting pipeline for event', {
+					logger.error('Error retrying pipeline for event', {
 						eventId: event.id,
 						error: error.message,
 					});
 				}
 			}
 
-			logger.info('Photo prompt pipeline start job completed', {
-				totalEvents: candidateEvents.length,
-				processedCount,
+			logger.info('Pipeline retry job completed', {
+				totalEvents: eventsNeedingRetry.length,
+				retriedCount,
 				errorCount,
 			});
 		} catch (error: any) {
-			logger.error('Error in photo prompt pipeline start job', {
+			logger.error('Error in pipeline retry job', {
 				error: error.message,
 			});
 		}
 	}
+
+	private async findEventsNeedingPipelineRetry() {
+		// Find ACTIVE events with failed pipelines and no prompts generated
+		const candidateEvents = await prisma.event.findMany({
+			where: {
+				status: EventStatus.ACTIVE,
+				deletedAtUtc: null,
+				promptsGenerated: false,
+				activePipelineRunId: { not: null },
+			},
+			include: {
+				activePipelineRun: true,
+				locationPlace: true,
+				invitations: {
+					where: {
+						status: {
+							in: [InvitationStatus.ACCEPTED, InvitationStatus.HOST],
+						},
+						revokedAtUtc: null,
+					},
+				},
+			},
+		});
+
+		const eventsNeedingRetry = [];
+
+		for (const event of candidateEvents) {
+			// Only retry if pipeline failed and hasn't exceeded max attempts
+			if (event.activePipelineRun?.status === 'FAILED') {
+				const attemptCount = event.activePipelineRun.attemptCount || 0;
+				const maxAttempts = 3;
+
+				if (attemptCount < maxAttempts) {
+					logger.info('Event qualifies for pipeline retry', {
+						eventId: event.id,
+						title: event.title,
+						attemptCount,
+						maxAttempts,
+					});
+
+					eventsNeedingRetry.push({
+						id: event.id,
+						title: event.title,
+						activePipelineRun: event.activePipelineRun,
+						locationPlace: event.locationPlace,
+						participantsCount: event.invitations.length,
+					});
+				} else {
+					logger.warn('Event exceeded max pipeline retry attempts', {
+						eventId: event.id,
+						attemptCount,
+						maxAttempts,
+					});
+				}
+			}
+		}
+
+		return eventsNeedingRetry;
+	}
+
+	private async retryPipelineForEvent(event: any) {
+		logger.info(`Retrying pipeline for event: ${event.id} - ${event.title}`, {
+			previousAttempts: event.activePipelineRun.attemptCount,
+		});
+
+		try {
+			// Fetch the full event object for pipeline
+			const fullEvent = await prisma.event.findUnique({
+				where: { id: event.id },
+			});
+
+			if (!fullEvent) {
+				throw new Error(`Event not found: ${event.id}`);
+			}
+
+			// Update the pipeline run attempt count
+			await prisma.eventPromptPipelineRun.update({
+				where: { id: event.activePipelineRun.id },
+				data: {
+					attemptCount: { increment: 1 },
+					status: 'PENDING',
+				},
+			});
+
+			// Start a new pipeline run
+			await photoPromptsService.startPhotoPromptGenerationPipeline(
+				fullEvent,
+				event.locationPlace,
+				event.participantsCount,
+				PIPELINE_TRIGGER_SOURCES.RETRY,
+			);
+
+			logger.info(`Pipeline retry started successfully for event: ${event.id}`);
+		} catch (error: any) {
+			logger.error('Error retrying pipeline for event', {
+				eventId: event.id,
+				error: error.message,
+			});
+			throw error;
+		}
+	}
+
 }
 
 export const cronJobService = new CronJobService();

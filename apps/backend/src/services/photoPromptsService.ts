@@ -40,6 +40,7 @@ import {
 	distributionService,
 } from './pipeline';
 import { PIPELINE_RETRY_CONFIG, PIPELINE_TRIGGER_SOURCES } from '@constants/pipeline';
+import { localeRenderingService } from './LocaleRenderingService';
 
 export class PhotoPromptsService {
 	/**
@@ -1043,6 +1044,15 @@ export class PhotoPromptsService {
 				return;
 			}
 
+			const renderLocalesResult = await this.executeRenderLocalesStepWithExecutor(pipelineRun);
+			if (!renderLocalesResult.success) {
+				await pipelineConcurrencyGuard.markAsFailed(
+					pipelineRun.id,
+					renderLocalesResult.error || 'Render locales step failed',
+				);
+				return;
+			}
+
 			await pipelineConcurrencyGuard.releaseLock(pipelineRun.id, PromptPipelineRunStatus.SUCCEEDED);
 
 			logger.info('Photo prompt pipeline completed successfully', {
@@ -1515,6 +1525,36 @@ export class PhotoPromptsService {
 				return {
 					instancesCreated,
 					eventId,
+				};
+			},
+		);
+	}
+
+	private async executeRenderLocalesStepWithExecutor(pipelineRun: EventPromptPipelineRun) {
+		return pipelineStepExecutor.executeStep(
+			pipelineRun,
+			{
+				stepKey: 'RENDER_LOCALES',
+				model: 'gpt-5-mini',
+				retryAttempts: PIPELINE_RETRY_CONFIG.RENDER_LOCALES.attempts,
+				retryDelayMs: PIPELINE_RETRY_CONFIG.RENDER_LOCALES.delayMs,
+			},
+			{
+				eventId: pipelineRun.eventId,
+			},
+			async (inputs) => {
+				const eventId = inputs.eventId as string;
+
+				const renderResult = await localeRenderingService.renderLocalesForEvent(eventId);
+
+				if (!renderResult.success) {
+					throw new Error(renderResult.error || 'Locale rendering failed');
+				}
+
+				return {
+					eventId,
+					totalInstances: renderResult.totalInstances,
+					renderedCount: renderResult.renderedCount,
 				};
 			},
 		);
