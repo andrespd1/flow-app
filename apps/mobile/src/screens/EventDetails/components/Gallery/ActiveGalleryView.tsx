@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
-import { Stack, Text, Icon } from '@src/components';
+import { Stack, Text, Icon, Button } from '@src/components';
 import PhotoPromptItem, { Submission } from '@src/components/PhotoPromptItem/PhotoPromptItem';
 import SubmissionPickerBottomSheet from './components/SubmissionPickerBottomSheet';
 import { useTheme } from '@src/theme';
@@ -8,6 +8,7 @@ import { useIntl, defineMessages } from 'react-intl';
 import { GetEventDetailsResponse } from '@flow/shared/responses';
 import { useNavigation, CommonActions } from '@react-navigation/native';
 import { optimisticMissionService, photoUploadQueue, PhotoUploadQueueItem } from '@src/services/queues';
+import { useEventDetails } from '../../EventDetailsContext';
 
 const SCOPE = 'flow.screens.EventDetails.ActiveGalleryView';
 const ActiveGalleryViewMessages = defineMessages({
@@ -31,6 +32,19 @@ const ActiveGalleryViewMessages = defineMessages({
 		id: `${SCOPE}.notificationHint`,
 		defaultMessage: "We'll ping you when it's time to snap some photos!",
 	},
+	preparingMissionsTitle: {
+		id: `${SCOPE}.preparingMissionsTitle`,
+		defaultMessage: 'Preparing your missions',
+	},
+	preparingMissionsHint: {
+		id: `${SCOPE}.preparingMissionsHint`,
+		defaultMessage:
+			"We're creating personalized photo prompts for your event. This usually takes just a moment.",
+	},
+	refreshButton: {
+		id: `${SCOPE}.refreshButton`,
+		defaultMessage: 'Refresh',
+	},
 });
 
 interface ActiveGalleryViewProps {
@@ -53,6 +67,7 @@ const ActiveGalleryView = ({
 	const { theme } = useTheme();
 	const intl = useIntl();
 	const navigation = useNavigation();
+	const { refetch, isLoading } = useEventDetails();
 
 	// BottomSheet state
 	const [bottomSheetVisible, setBottomSheetVisible] = useState(false);
@@ -170,130 +185,174 @@ const ActiveGalleryView = ({
 	};
 
 	const showEmptyState = yourMissions.length === 0 && fromOthers.length === 0;
+	const noPhotoPrompts = !gallery.photoPrompts || gallery.photoPrompts.length === 0;
+
+	const renderContent = () => {
+		if (noPhotoPrompts) {
+			return (
+				<View style={styles.emptyStateContainer}>
+					<View style={[styles.iconContainer, { backgroundColor: theme.colors.galleryTab.itemBackground }]}>
+						<Icon name="time-outline" size={64} color={theme.colors.notification.emptyStateIcon} />
+					</View>
+
+					<Text
+						size="3xl"
+						weight="semibold"
+						style={[styles.primaryText, { color: theme.colors.notification.emptyStateText }]}
+					>
+						{intl.formatMessage(ActiveGalleryViewMessages.preparingMissionsTitle)}
+					</Text>
+
+					<Text
+						size="md"
+						style={[styles.secondaryText, { color: theme.colors.notification.emptyStateSubtext }]}
+					>
+						{intl.formatMessage(ActiveGalleryViewMessages.preparingMissionsHint)}
+					</Text>
+
+					<Button
+						onPress={() => refetch()}
+						icon={{ name: 'refresh-outline' }}
+						iconDirection="left"
+						disabled={isLoading}
+						style={{ marginTop: 8 }}
+					>
+						{intl.formatMessage(ActiveGalleryViewMessages.refreshButton)}
+					</Button>
+				</View>
+			);
+		}
+
+		if (showEmptyState) {
+			return (
+				<View style={styles.emptyStateContainer}>
+					<View style={[styles.iconContainer, { backgroundColor: theme.colors.galleryTab.itemBackground }]}>
+						<Icon name="albums-outline" size={64} color={theme.colors.notification.emptyStateIcon} />
+					</View>
+
+					<Text
+						size="3xl"
+						weight="semibold"
+						style={[styles.primaryText, { color: theme.colors.notification.emptyStateText }]}
+					>
+						{intl.formatMessage(ActiveGalleryViewMessages.missionsComingSoon)}
+					</Text>
+
+					<Text
+						size="md"
+						style={[styles.secondaryText, { color: theme.colors.notification.emptyStateSubtext }]}
+					>
+						{intl.formatMessage(ActiveGalleryViewMessages.notificationHint)}
+					</Text>
+				</View>
+			);
+		}
+
+		return (
+			<>
+				<Text
+					size="4xl"
+					style={{ textAlign: 'center', color: theme.colors.textOnBackground, marginBottom: 12 }}
+					weight="bold"
+				>
+					{intl.formatMessage(ActiveGalleryViewMessages.headerTitle)}
+				</Text>
+
+				{yourMissions.length > 0 && (
+					<Stack style={{ width: '100%' }} spacing={{ marginBottom: 'xl' }}>
+						<Text weight="semibold" style={{ color: theme.colors.textSecondary }}>
+							{intl.formatMessage(ActiveGalleryViewMessages.yourMissions)}
+						</Text>
+						<Stack gap="sm" align="center">
+							{yourMissions.map((mission) => (
+								<PhotoPromptItem
+									key={mission.id}
+									title={mission.body}
+									participants={mission.assignedUsers.map((user) => ({
+										userId: user.userId,
+										name: user.name,
+										profilePictureUrl: user.profilePictureUrl ?? '',
+									}))}
+									submissions={getSubmissionsForPrompt(mission.id)}
+									onOpenSubmissionPicker={(submissions) => {
+										handleOpenSubmissionPicker(
+											mission.id,
+											submissions,
+											mission.assignedUsers.map((u) => ({
+												userId: u.userId,
+												name: u.name,
+												profilePictureUrl: u.profilePictureUrl,
+											})),
+										);
+									}}
+									onOpenCamera={() => {
+										navigation.dispatch(
+											CommonActions.navigate({
+												name: 'CameraStack',
+												params: {
+													screen: 'Camera',
+													params: {
+														promptId: mission.id,
+														promptTitle: mission.body,
+														eventId,
+														eventDetails: { details, gallery, guests },
+													},
+												},
+											}),
+										);
+									}}
+									variant={'pending'}
+									currentUserId={currentUserId}
+									hasCurrentUserSubmitted={hasCurrentUserSubmittedForPrompt(mission.id)}
+									isUploading={isMissionUploading(mission.id)}
+								/>
+							))}
+						</Stack>
+					</Stack>
+				)}
+
+				{fromOthers.length > 0 && (
+					<Stack>
+						<Text weight="semibold" style={{ color: theme.colors.textSecondary }}>
+							{intl.formatMessage(ActiveGalleryViewMessages.fromOthers)}
+						</Text>
+						<Stack gap="sm">
+							{fromOthers.map((mission) => (
+								<PhotoPromptItem
+									key={mission.id}
+									title={mission.body}
+									participants={mission.assignedUsers.map((user) => ({
+										userId: user.userId,
+										name: user.name,
+										profilePictureUrl: user.profilePictureUrl ?? '',
+									}))}
+									submissions={getSubmissionsForPrompt(mission.id)}
+									onOpenSubmissionPicker={(submissions) => {
+										handleOpenSubmissionPicker(
+											mission.id,
+											submissions,
+											mission.assignedUsers.map((u) => ({
+												userId: u.userId,
+												name: u.name,
+												profilePictureUrl: u.profilePictureUrl,
+											})),
+										);
+									}}
+									variant="others"
+									currentUserId={currentUserId}
+								/>
+							))}
+						</Stack>
+					</Stack>
+				)}
+			</>
+		);
+	};
 
 	return (
 		<>
 			<Stack justify="center" align="center" gap="lg" spacing={{ paddingHorizontal: 'xl' }}>
-				{showEmptyState ? (
-					<View style={styles.emptyStateContainer}>
-						<View style={[styles.iconContainer, { backgroundColor: theme.colors.galleryTab.itemBackground }]}>
-							<Icon name="albums-outline" size={64} color={theme.colors.notification.emptyStateIcon} />
-						</View>
-
-						<Text
-							size="3xl"
-							weight="semibold"
-							style={[styles.primaryText, { color: theme.colors.notification.emptyStateText }]}
-						>
-							{intl.formatMessage(ActiveGalleryViewMessages.missionsComingSoon)}
-						</Text>
-
-						<Text
-							size="md"
-							style={[styles.secondaryText, { color: theme.colors.notification.emptyStateSubtext }]}
-						>
-							{intl.formatMessage(ActiveGalleryViewMessages.notificationHint)}
-						</Text>
-					</View>
-				) : (
-					<>
-						<Text
-							size="4xl"
-							style={{ textAlign: 'center', color: theme.colors.textOnBackground, marginBottom: 12 }}
-							weight="bold"
-						>
-							{intl.formatMessage(ActiveGalleryViewMessages.headerTitle)}
-						</Text>
-
-						{yourMissions.length > 0 && (
-							<Stack style={{ width: '100%' }} spacing={{ marginBottom: 'xl' }}>
-								<Text weight="semibold" style={{ color: theme.colors.textSecondary }}>
-									{intl.formatMessage(ActiveGalleryViewMessages.yourMissions)}
-								</Text>
-								<Stack gap="sm" align="center">
-									{yourMissions.map((mission) => (
-										<PhotoPromptItem
-											key={mission.id}
-											title={mission.title}
-											participants={mission.assignedUsers.map((user) => ({
-												userId: user.userId,
-												name: user.name,
-												profilePictureUrl: user.profilePictureUrl ?? '',
-											}))}
-											submissions={getSubmissionsForPrompt(mission.id)}
-											onOpenSubmissionPicker={(submissions) => {
-												handleOpenSubmissionPicker(
-													mission.id,
-													submissions,
-													mission.assignedUsers.map((u) => ({
-														userId: u.userId,
-														name: u.name,
-														profilePictureUrl: u.profilePictureUrl,
-													})),
-												);
-											}}
-											onOpenCamera={() => {
-												navigation.dispatch(
-													CommonActions.navigate({
-														name: 'CameraStack',
-														params: {
-															screen: 'Camera',
-															params: {
-																promptId: mission.id,
-																promptTitle: mission.title,
-																eventId,
-																eventDetails: { details, gallery, guests },
-															},
-														},
-													}),
-												);
-											}}
-											variant={'pending'}
-											currentUserId={currentUserId}
-											hasCurrentUserSubmitted={hasCurrentUserSubmittedForPrompt(mission.id)}
-											isUploading={isMissionUploading(mission.id)}
-										/>
-									))}
-								</Stack>
-							</Stack>
-						)}
-
-						{fromOthers.length > 0 && (
-							<Stack>
-								<Text weight="semibold" style={{ color: theme.colors.textSecondary }}>
-									{intl.formatMessage(ActiveGalleryViewMessages.fromOthers)}
-								</Text>
-								<Stack gap="sm">
-									{fromOthers.map((mission) => (
-										<PhotoPromptItem
-											key={mission.id}
-											title={mission.title}
-											participants={mission.assignedUsers.map((user) => ({
-												userId: user.userId,
-												name: user.name,
-												profilePictureUrl: user.profilePictureUrl ?? '',
-											}))}
-											submissions={getSubmissionsForPrompt(mission.id)}
-											onOpenSubmissionPicker={(submissions) => {
-												handleOpenSubmissionPicker(
-													mission.id,
-													submissions,
-													mission.assignedUsers.map((u) => ({
-														userId: u.userId,
-														name: u.name,
-														profilePictureUrl: u.profilePictureUrl,
-													})),
-												);
-											}}
-											variant="others"
-											currentUserId={currentUserId}
-										/>
-									))}
-								</Stack>
-							</Stack>
-						)}
-					</>
-				)}
+				{renderContent()}
 			</Stack>
 
 			{selectedPrompt && (
