@@ -28,6 +28,15 @@ if (!JWT_SECRET) {
 	throw new Error('JWT_SECRET environment variable is required');
 }
 
+// App Review Demo Account Configuration
+const APP_REVIEW_MODE = process.env.APP_REVIEW_MODE === 'true';
+const APP_REVIEW_PHONE = process.env.APP_REVIEW_PHONE ?? '';
+const APP_REVIEW_OTP = process.env.APP_REVIEW_OTP ?? '';
+
+if (APP_REVIEW_MODE && (!APP_REVIEW_PHONE || !APP_REVIEW_OTP)) {
+	throw new Error('APP_REVIEW_PHONE and APP_REVIEW_OTP are required when APP_REVIEW_MODE is enabled');
+}
+
 export class AuthService {
 	async sendOTP(phoneNumber: string, channel: OTPChannel): Promise<SimpleResponse> {
 		try {
@@ -37,6 +46,27 @@ export class AuthService {
 				return {
 					success: false,
 					error: validation.error!,
+				};
+			}
+
+			// Handle demo account for app review
+			if (APP_REVIEW_MODE && phoneNumber === APP_REVIEW_PHONE) {
+				logger.info('Demo account OTP request - skipping Twilio', {
+					phoneNumber: phoneNumber.replaceAll(/\d(?=\d{4})/g, '*'),
+					channel,
+				});
+
+				await prisma.verificationCode.create({
+					data: {
+						phoneNumber,
+						status: 'sent',
+						twilioSid: 'demo-account',
+					},
+				});
+
+				return {
+					success: true,
+					message: SUCCESS_MESSAGES.OTP_SENT,
 				};
 			}
 
@@ -102,28 +132,56 @@ export class AuthService {
 				phoneNumber: phoneNumber.replaceAll(/\d(?=\d{4})/g, '*'),
 			});
 
-			const result = await validateOTP({
-				to: phoneNumber,
-				code,
-			});
+			// Handle demo account for app review
+			if (APP_REVIEW_MODE && phoneNumber === APP_REVIEW_PHONE) {
+				if (code !== APP_REVIEW_OTP) {
+					logger.warn('Demo account invalid OTP attempt', {
+						phoneNumber: phoneNumber.replaceAll(/\d(?=\d{4})/g, '*'),
+					});
+					return {
+						success: false,
+						error: AUTH_ERRORS.INVALID_VERIFICATION_CODE,
+					};
+				}
 
-			if (!result.success) {
-				return {
-					success: false,
-					error: result.error ?? AUTH_ERRORS.INVALID_VERIFICATION_CODE,
-				};
+				logger.info('Demo account OTP verified - skipping Twilio', {
+					phoneNumber: phoneNumber.replaceAll(/\d(?=\d{4})/g, '*'),
+				});
+
+				await prisma.verificationCode.updateMany({
+					where: {
+						phoneNumber,
+						status: 'sent',
+					},
+					data: {
+						status: 'verified',
+						verifiedAtUtc: getUtcNow(),
+					},
+				});
+			} else {
+				const result = await validateOTP({
+					to: phoneNumber,
+					code,
+				});
+
+				if (!result.success) {
+					return {
+						success: false,
+						error: result.error ?? AUTH_ERRORS.INVALID_VERIFICATION_CODE,
+					};
+				}
+
+				await prisma.verificationCode.updateMany({
+					where: {
+						phoneNumber,
+						status: 'sent',
+					},
+					data: {
+						status: 'verified',
+						verifiedAtUtc: getUtcNow(),
+					},
+				});
 			}
-
-			await prisma.verificationCode.updateMany({
-				where: {
-					phoneNumber,
-					status: 'sent',
-				},
-				data: {
-					status: 'verified',
-					verifiedAtUtc: getUtcNow(),
-				},
-			});
 
 			let user = await prisma.user.findUnique({
 				where: { phoneNumber, deletedAtUtc: null },
@@ -140,6 +198,7 @@ export class AuthService {
 				logger.info('New user created', {
 					userId: user.id,
 					phoneNumber: phoneNumber.replaceAll(/\d(?=\d{4})/g, '*'),
+					isDemoAccount: APP_REVIEW_MODE && phoneNumber === APP_REVIEW_PHONE,
 				});
 			}
 
