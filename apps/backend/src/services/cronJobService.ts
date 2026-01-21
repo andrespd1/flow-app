@@ -7,7 +7,8 @@ import { pushNotificationService } from './pushNotificationService';
 import { notificationSettingsService } from './notificationSettingsService';
 import { localeRenderingService } from './LocaleRenderingService';
 import { cleanupExpiredBlacklistedTokens, getBlacklistedTokenStats } from '@utilities';
-import { EventStatus, NotificationType } from '@flow/shared/enums';
+import { EventStatus, NotificationType, InvitationStatus } from '@flow/shared/enums';
+import { PIPELINE_TRIGGER_SOURCES } from '@constants/pipeline';
 
 export class CronJobService {
 	private readonly jobs: Map<string, cron.ScheduledTask> = new Map();
@@ -63,15 +64,29 @@ export class CronJobService {
 			},
 		);
 
+		// Pipeline starter job - runs every minute
+		const pipelineStarterJob = cron.schedule(
+			'* * * * *',
+			async () => {
+				await this.runPhotoPromptPipelineStartJob();
+			},
+			{
+				scheduled: true,
+				timezone: 'UTC',
+			},
+		);
+
 		this.jobs.set('notification-sender', notificationSenderJob);
 		this.jobs.set('event-completion', eventCompletionJob);
 		this.jobs.set('token-cleanup', tokenCleanupJob);
 		this.jobs.set('event-activation', eventActivationJob);
+		this.jobs.set('pipeline-starter', pipelineStarterJob);
 
 		logger.info('Notification sender cron job initialized');
 		logger.info('Event completion cron job initialized');
 		logger.info('Token cleanup cron job initialized (daily at 2:00 AM UTC)');
 		logger.info('Event activation cron job initialized');
+		logger.info('Pipeline starter cron job initialized');
 	}
 
 	private async runPhotoPromptGenerationJob() {
@@ -657,6 +672,88 @@ export class CronJobService {
 				error: error.message,
 			});
 			throw error;
+		}
+	}
+
+	private async runPhotoPromptPipelineStartJob() {
+		logger.debug('Starting photo prompt pipeline start job');
+
+		try {
+			const nowUtc = DateTime.utc();
+			const windowEnd = nowUtc.plus({ minutes: 30 });
+
+			// Query candidate events
+			const candidateEvents = await prisma.event.findMany({
+				where: {
+					status: EventStatus.UPCOMING,
+					deletedAtUtc: null,
+					activePipelineRunId: null,
+					startDateUtc: {
+						gte: nowUtc.toJSDate(),
+						lte: windowEnd.toJSDate(),
+					},
+				},
+				include: {
+					locationPlace: true,
+					invitations: {
+						where: {
+							status: {
+								in: [InvitationStatus.ACCEPTED, InvitationStatus.HOST],
+							},
+							revokedAtUtc: null,
+						},
+					},
+				},
+			});
+
+			if (candidateEvents.length === 0) {
+				logger.debug('No events found needing pipeline start');
+				return;
+			}
+
+			logger.info(`Found ${candidateEvents.length} events needing pipeline start`);
+
+			let processedCount = 0;
+			let errorCount = 0;
+
+			for (const event of candidateEvents) {
+				try {
+					const participantsCount = event.invitations.length;
+
+					logger.info('Starting pipeline for event', {
+						eventId: event.id,
+						title: event.title,
+						startDateUtc: event.startDateUtc.toISOString(),
+						participantsCount,
+					});
+
+					await photoPromptsService.startPhotoPromptGenerationPipeline(
+						event,
+						event.locationPlace,
+						participantsCount,
+						PIPELINE_TRIGGER_SOURCES.CRON,
+					);
+
+					processedCount++;
+					logger.info(`Successfully started pipeline for event: ${event.id}`);
+				} catch (error: any) {
+					errorCount++;
+					logger.error('Error starting pipeline for event', {
+						eventId: event.id,
+						error: error.message,
+					});
+				}
+			}
+
+			logger.info('Photo prompt pipeline start job completed', {
+				totalEvents: candidateEvents.length,
+				processedCount,
+				errorCount,
+			});
+		} catch (error: any) {
+			logger.error('Error in photo prompt pipeline start job', {
+				error: error.message,
+			});
 		}
 	}
 }

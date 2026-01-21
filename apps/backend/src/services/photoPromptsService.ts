@@ -1129,11 +1129,11 @@ export class PhotoPromptsService {
 				weekday,
 				localStartDate,
 				localEndDate,
+				participantsCount,
 			},
 			venue: {
 				venueType: location.primaryType ?? location.placeTypes,
 				cityCountry: location.city && location.country ? `${location.city}, ${location.country}` : null,
-				participants: { participantsCount },
 			},
 		};
 	}

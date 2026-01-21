@@ -28,7 +28,6 @@ import { openaiService } from './openaiService';
 import { calculatePagination, getUtcNow, convertToUtc, isNullOrUndefined, encodeCursor } from '@utilities';
 import { eventPhotosService } from './eventPhotosService';
 import { DateTime } from 'luxon';
-import { photoPromptsService } from './photoPromptsService';
 import { parseFlowRenderLocalesResponse } from '@src/schemas/openai.schema';
 
 export class EventsService {
@@ -198,8 +197,6 @@ export class EventsService {
 					locationPlace: true,
 				},
 			});
-
-			photoPromptsService.startPhotoPromptGenerationPipeline(event, locationEntity, 1);
 
 			logger.info('Event created successfully', {
 				eventId: event.id,
