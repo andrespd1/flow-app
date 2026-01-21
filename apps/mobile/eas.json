@@ -30,6 +30,7 @@
       }
     },
     "production": {
+      "channel": "production",
       "autoIncrement": true,
       "env": {
         "API_URL": "https://api.joinflow.app"
