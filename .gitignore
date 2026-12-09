@@ -1,8 +1,29 @@
 node_modules/
 dist/
-.env
 *.log
 *.tsbuildinfo
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Credentials & signing keys
+*.pem
+*.key
+*.p8
+*.p12
+*.jks
+*.keystore
+*.mobileprovision
+*-key.json
+*credentials*.json
+service-account*.json
+google-services.json
+GoogleService-Info.plist
+
+# OS
+.DS_Store
 
 # Expo
 apps/mobile/ios/
