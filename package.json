@@ -7,7 +7,7 @@
 	"license": "MIT",
 	"repository": {
 		"type": "git",
-		"url": "https://github.com/flow-events-app/flow-app.git"
+		"url": "https://github.com/andrespd1/flow-app.git"
 	},
 	"workspaces": [
 		"apps/*",
