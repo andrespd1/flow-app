@@ -4,9 +4,7 @@ Flow is a mobile-first event coordination app. You create an event, invite frien
 
 > **Status:** Development has stopped and the app was never publicly released. The code is published as-is for reference and learning. It isn't maintained, and issues and PRs probably won't get a response.
 
-
-https://github.com/user-attachments/assets/006414c2-eff2-46d2-a100-b2934fe297c6
-
+https://github.com/user-attachments/assets/e80f7887-90d0-43ac-a7f8-dd5c6a7d6ffc
 
 <p align="center">
   <img src="docs/screenshots/01-welcome.png" width="200" alt="Welcome screen" />
